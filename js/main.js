@@ -13,6 +13,7 @@ import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
 import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
+import { vytvorArenu } from './svet.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -29,11 +30,12 @@ platno.height = VYSKA_PLATNA;
 
 // --- Herní objekty ---
 const vstup = new Vstup(platno);
-const hrac = new Hrac(200, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+const svet = vytvorArenu();
+const hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
-  hrac.aktualizuj(dt, vstup);
+  hrac.aktualizuj(dt, vstup, svet);
   // Až všichni zpracují vstup, smažeme "nové stisky".
   vstup.konecKroku();
 }
@@ -50,20 +52,25 @@ function vykresli() {
   ctx.fillStyle = BARVY.podlaha;
   ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
 
-  // 3) Hráč.
+  // 3) Plošiny.
+  for (const plosina of svet.plosiny) {
+    plosina.vykresli(ctx);
+  }
+
+  // 4) Hráč (až po plošinách, aby byl před nimi).
   hrac.vykresli(ctx);
 
-  // 4) Nápověda k ovládání (dočasná, pro testování).
+  // 5) Nápověda k ovládání (dočasná, pro testování).
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A / D – chůze    W – skok    (fáze 0: prototyp)', 24, 40);
+  ctx.fillText('A / D – chůze    W – skok    S + W – seskok z plošiny    (fáze 1: prototyp)', 24, 40);
 }
 
 // --- Ladění ---
 // Zpřístupníme si herní objekty v konzoli prohlížeče (F12 → Console).
 // Napíšeš-li tam např. "ladeni.hrac", uvidíš aktuální pozici a rychlost
 // Sahura. Hodí se při ladění i při automatickém testování.
-window.ladeni = { hrac, vstup, aktualizuj };
+window.ladeni = { hrac, vstup, svet, aktualizuj };
 
 // --- Start ---
 spustSmycku(aktualizuj, vykresli);

@@ -17,6 +17,7 @@ import {
   MAX_RYCHLOST_PADU,
   UROVEN_PODLAHY,
   SIRKA_PLATNA,
+  PLOSINA,
   BARVY,
 } from './config.js';
 
@@ -34,14 +35,20 @@ export class Hrac {
     this.vy = 0;
     this.naZemi = false; // stojí právě na pevné zemi? (smí skočit)
     this.smer = 1;       // kam se kouká: 1 = doprava, -1 = doleva
+
+    // Na čem právě stojí: 'podlaha', konkrétní objekt Plosina, nebo null (je ve vzduchu).
+    this.podlozka = null;
+    // Odpočet (v sekundách), po který Sahur propadá plošinami po S + W.
+    this.casPropadavani = 0;
   }
 
   /**
    * Posune hráče o jeden herní krok.
    * @param {number} dt – délka kroku v sekundách (1/60)
    * @param {import('./vstup.js').Vstup} vstup
+   * @param {{plosiny: import('./svet.js').Plosina[]}} svet
    */
-  aktualizuj(dt, vstup) {
+  aktualizuj(dt, vstup, svet) {
     // --- 1) Vodorovný pohyb podle kláves ---
     let smerPohybu = 0;
     if (vstup.drzi(OVLADANI.vlevo)) smerPohybu -= 1;
@@ -56,12 +63,22 @@ export class Hrac {
       this.smer = smerPohybu;
     }
 
-    // --- 2) Skok ---
+    // --- 2) Skok, nebo seskok z plošiny ---
     // Skočit smí jen ze země (žádný dvojskok – zatím).
     if (vstup.stiskl(OVLADANI.skok) && this.naZemi) {
-      this.vy = -HRAC.silaSkoku; // záporná = nahoru
+      const stojiNaPlosine = this.podlozka !== null && this.podlozka !== 'podlaha';
+      if (vstup.drzi(OVLADANI.skrceni) && stojiNaPlosine) {
+        // S + W na plošině = seskok. Na chvíli vypneme kolize
+        // s plošinami, gravitace se postará o pád.
+        this.casPropadavani = PLOSINA.dobaPropadavani;
+      } else {
+        this.vy = -HRAC.silaSkoku; // záporná = nahoru
+      }
       this.naZemi = false;
     }
+
+    // Odpočet propadávání (nikdy pod nulu).
+    this.casPropadavani = Math.max(0, this.casPropadavani - dt);
 
     // --- 3) Gravitace ---
     // Každý krok přičteme k rychlosti pádu kousek gravitace.
@@ -72,25 +89,56 @@ export class Hrac {
     }
 
     // --- 4) Posun podle rychlosti ---
+    // Než se pohneme, zapamatujeme si, kde byla spodní hrana (nohy).
+    // Potřebujeme to u plošin: dopadnout smí jen ten, kdo byl
+    // v minulém kroku NAD plošinou.
+    const predchoziSpodek = this.y + this.vyska;
+
     // dráha = rychlost × čas (fyzika ze základky)
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // --- 5) Kolize s podlahou ---
-    // Pokud spodní hrana hráče (y + výška) je pod podlahou,
-    // vrátíme ho přesně na podlahu a zastavíme pád.
-    if (this.y + this.vyska >= UROVEN_PODLAHY) {
-      this.y = UROVEN_PODLAHY - this.vyska;
-      this.vy = 0;
-      this.naZemi = true;
-    } else {
-      this.naZemi = false;
+    // --- 5) Kolize s podlahou a plošinami ---
+    this.naZemi = false;
+    this.podlozka = null;
+    const spodek = this.y + this.vyska;
+
+    if (spodek >= UROVEN_PODLAHY) {
+      // Podlaha je pevná – nedá se jí propadnout.
+      this.postavNa(UROVEN_PODLAHY, 'podlaha');
+    } else if (this.vy >= 0 && this.casPropadavani === 0) {
+      // Na plošinu se dá dopadnout jen při pádu (vy >= 0).
+      // Při výskoku (vy < 0) plošinami proletíme zespodu.
+      for (const plosina of svet.plosiny) {
+        // Překrývá se Sahur s plošinou vodorovně?
+        const nadPlosinou =
+          this.x < plosina.x + plosina.sirka && this.x + this.sirka > plosina.x;
+        // Prošly nohy během tohoto kroku přes horní hranu plošiny?
+        const protnulHranu = predchoziSpodek <= plosina.y && spodek >= plosina.y;
+
+        if (nadPlosinou && protnulHranu) {
+          this.postavNa(plosina.y, plosina);
+          break; // stojíme – další plošiny už nás nezajímají
+        }
+      }
     }
 
     // --- 6) Okraje obrazovky ---
     // Boss aréna je jedna obrazovka, hráč z ní nesmí utéct.
     if (this.x < 0) this.x = 0;
     if (this.x + this.sirka > SIRKA_PLATNA) this.x = SIRKA_PLATNA - this.sirka;
+  }
+
+  /**
+   * Postaví hráče nohama přesně na zadanou výšku a zastaví pád.
+   * @param {number} vyskaPovrchu – Y horní hrany podlahy/plošiny
+   * @param {'podlaha'|import('./svet.js').Plosina} podlozka – na čem stojí
+   */
+  postavNa(vyskaPovrchu, podlozka) {
+    this.y = vyskaPovrchu - this.vyska;
+    this.vy = 0;
+    this.naZemi = true;
+    this.podlozka = podlozka;
   }
 
   /**

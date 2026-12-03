@@ -31,6 +31,12 @@ export const MAX_RYCHLOST_PADU = 1400; // strop rychlosti pádu, aby postava "ne
 // SMĚREM DOLŮ, takže 0 je horní okraj a 720 dolní okraj plátna.
 export const UROVEN_PODLAHY = 620;
 
+// --- Plošiny ---
+export const PLOSINA = {
+  tloustka: 18,          // jak tlusté prkno nakreslíme
+  dobaPropadavani: 0.25, // jak dlouho (s) po S + W Sahur plošiny ignoruje
+};
+
 // --- Hráč (Tung Tung Tung Sahur) ---
 export const HRAC = {
   sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
@@ -58,6 +64,7 @@ export const OVLADANI = {
 export const BARVY = {
   pozadi: '#e8d9b5',
   podlaha: '#6b4a2b',
+  plosina: '#a8763e',
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   text: '#2b1a0e',
