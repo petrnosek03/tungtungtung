@@ -92,22 +92,24 @@ export const BOMBARDINO = {
 // Útok "nálet": přelet horem obrazovky se shazováním bomb.
 export const NALET = {
   vyska: 30,            // y letadla při přeletu
-  rychlost: 900,        // px/s
-  rozestupBomb: 160,    // px mezi bombami
+  rychlost: 1200,       // px/s
+  // px mezi bombami. Musí být víc než šířka výbuchu + šířka Sahura
+  // (170 + 50), jinak mezi výbuchy nezbude mezera, kam uhnout.
+  rozestupBomb: 250,
   // O kolik px se rozestup zmenší s každým stupněm vzteku. Teď 0:
-  // test ukázal, že s většími a rychlejšími bombami už i rozestup
-  // 150 px dělá z některých míst nepřežitelnou past. Vztek se proto
+  // test ukázal, že s velkými rychlými bombami i malé zúžení
+  // rozestupu dělá z některých míst nepřežitelnou past. Vztek se proto
   // projevuje jen kratšími pauzami mezi útoky (BOMBARDINO.pauzaMeziUtoky).
   zuzeniRozestupu: 0,
 };
 
 export const BOMBA = {
-  polomer: 20,
-  pocatecniRychlost: 700, // px/s – bomba je "vystřelená" dolů, nejen puštěná
-  gravitace: 6000,        // silnější než u Sahura → dopadne asi za 0,3 s
-  maxRychlost: 2600,
-  sirkaVybuchu: 130,
-  vyskaVybuchu: 110,
+  polomer: 32,
+  pocatecniRychlost: 1200, // px/s – bomba je "vystřelená" dolů, nejen puštěná
+  gravitace: 9000,         // mnohem silnější než u Sahura → dopadne asi za 0,2 s
+  maxRychlost: 3600,
+  sirkaVybuchu: 170,
+  vyskaVybuchu: 130,
   trvaniVybuchu: 0.25,    // s – jak dlouho výbuch zraňuje
 };
 
