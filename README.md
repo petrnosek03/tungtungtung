@@ -1,4 +1,4 @@
-# TungTung.cz
+# TungTungTung.cz
 
 Prohlížečová 2D plošinovka s boss souboji. Hlavní postava Tung Tung Tung Sahur
 bojuje baseballovou pálkou proti brainrot bossům. Každý boss má pevné
