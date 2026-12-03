@@ -56,7 +56,11 @@ export const HRAC = {
 // --- Kotoul (pravé tlačítko myši) ---
 export const KOTOUL = {
   rychlost: 900,  // px/s – za 0,25 s tedy urazí 225 px
-  trvani: 0.25,   // jak dlouho kotoul trvá (a jak dlouho je Sahur nezranitelný)
+  trvani: 0.25,   // jak dlouho kotoul trvá
+  // Nezranitelný je Sahur jen v PRVNÍ části kotoulu. Zbytek kotoulu
+  // je "zranitelný dojezd" – kotoul tedy chce správné načasování,
+  // nestačí ho jen zmáčknout kdykoli.
+  nezranitelnost: 0.15,
   prodleva: 0.35, // pauza po kotoulu, než jde udělat další
 };
 
@@ -89,15 +93,22 @@ export const BOMBARDINO = {
 export const NALET = {
   vyska: 30,            // y letadla při přeletu
   rychlost: 900,        // px/s
-  rozestupBomb: 150,    // px mezi bombami při plných životech
-  zuzeniRozestupu: 20,  // o kolik px se rozestup zmenší s každým stupněm vzteku
+  rozestupBomb: 160,    // px mezi bombami
+  // O kolik px se rozestup zmenší s každým stupněm vzteku. Teď 0:
+  // test ukázal, že s většími a rychlejšími bombami už i rozestup
+  // 150 px dělá z některých míst nepřežitelnou past. Vztek se proto
+  // projevuje jen kratšími pauzami mezi útoky (BOMBARDINO.pauzaMeziUtoky).
+  zuzeniRozestupu: 0,
 };
 
 export const BOMBA = {
-  polomer: 14,
-  sirkaVybuchu: 100,
-  vyskaVybuchu: 90,
-  trvaniVybuchu: 0.3,   // s – jak dlouho výbuch zraňuje
+  polomer: 20,
+  pocatecniRychlost: 700, // px/s – bomba je "vystřelená" dolů, nejen puštěná
+  gravitace: 6000,        // silnější než u Sahura → dopadne asi za 0,3 s
+  maxRychlost: 2600,
+  sirkaVybuchu: 130,
+  vyskaVybuchu: 110,
+  trvaniVybuchu: 0.25,    // s – jak dlouho výbuch zraňuje
 };
 
 // --- Ovládání ---

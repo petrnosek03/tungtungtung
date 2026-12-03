@@ -53,10 +53,12 @@ export class Plosina {
  */
 export function vytvorArenu(nahoda = Math.random) {
   return {
+    // ZKOUŠKA: aréna bez plošin (těžší – žádný kryt před bombami).
+    // Plošiny vrátíš odkomentováním řádků níže (smaž "//" na začátku).
     plosiny: [
-      new Plosina(170, 470, 230),  // levá   (150 px nad podlahou)
-      new Plosina(525, 360, 230),  // střední (260 px nad podlahou)
-      new Plosina(880, 470, 230),  // pravá
+      // new Plosina(170, 470, 230),  // levá   (150 px nad podlahou)
+      // new Plosina(525, 360, 230),  // střední (260 px nad podlahou)
+      // new Plosina(880, 470, 230),  // pravá
     ],
     micky: [],
     boss: new Bombardino(nahoda),

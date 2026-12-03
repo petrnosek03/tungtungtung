@@ -12,7 +12,7 @@
 //   hitbox, zivy, aktualizuj(dt, svet), vykresli(ctx)
 // =============================================================
 
-import { BOMBA, GRAVITACE, MAX_RYCHLOST_PADU, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { BOMBA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 /**
@@ -41,7 +41,7 @@ export class Bomba {
   constructor(x, y, svet) {
     this.x = x;
     this.y = y;
-    this.vy = 0;
+    this.vy = BOMBA.pocatecniRychlost;
     this.polomer = BOMBA.polomer;
     this.vyskaStartu = y;
     this.povrch = najdiPovrch(x, y, svet.plosiny);
@@ -58,7 +58,8 @@ export class Bomba {
   }
 
   aktualizuj(dt, svet) {
-    this.vy = Math.min(this.vy + GRAVITACE * dt, MAX_RYCHLOST_PADU);
+    // Bomba má vlastní (silnější) gravitaci než Sahur – padá rychleji.
+    this.vy = Math.min(this.vy + BOMBA.gravitace * dt, BOMBA.maxRychlost);
     this.y += this.vy * dt;
 
     // Dopad: spodek bomby se dotkl povrchu → bomba zmizí, vznikne výbuch.
@@ -72,13 +73,15 @@ export class Bomba {
     // Stín: elipsa na povrchu. "postup" = 0 při vypuštění, 1 při dopadu.
     const postup = (this.y - this.vyskaStartu) / (this.povrch - this.vyskaStartu);
     ctx.beginPath();
-    ctx.ellipse(this.x, this.povrch, 10 + postup * 30, 4 + postup * 6, 0, 0, Math.PI * 2);
+    // Stín na konci zhruba odpovídá šířce výbuchu – hráč vidí, kam až to dosáhne.
+    const sirkaStinu = BOMBA.sirkaVybuchu / 2;
+    ctx.ellipse(this.x, this.povrch, 10 + postup * (sirkaStinu - 10), 4 + postup * 8, 0, 0, Math.PI * 2);
     ctx.fillStyle = BARVY.stin;
     ctx.fill();
 
     // Bomba: tmavý kruh se stabilizátorem nahoře.
     ctx.fillStyle = BARVY.bomba;
-    ctx.fillRect(this.x - 8, this.y - this.polomer - 10, 16, 10);
+    ctx.fillRect(this.x - this.polomer * 0.6, this.y - this.polomer - 12, this.polomer * 1.2, 12);
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.polomer, 0, Math.PI * 2);
     ctx.fill();

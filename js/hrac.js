@@ -55,6 +55,7 @@ export class Hrac {
     this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
     this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit
     this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
+    this.casOchranyKotoulu = 0; // > 0 = nezranitelná část kotoulu (jen jeho začátek)
     this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
 
     this.smerKotoulu = 1;               // kam se právě kutálí
@@ -66,11 +67,12 @@ export class Hrac {
   }
 
   /**
-   * Je hráč právě nezranitelný? Během kotoulu a chvíli po zásahu.
+   * Je hráč právě nezranitelný? V ochranné (první) části kotoulu
+   * a chvíli po zásahu.
    * "get" = čte se jako vlastnost: hrac.nezranitelny (bez závorek).
    */
   get nezranitelny() {
-    return this.casKotoulu > 0 || this.casNezranitelnosti > 0;
+    return this.casOchranyKotoulu > 0 || this.casNezranitelnosti > 0;
   }
 
   /** Došly životy? */
@@ -140,6 +142,7 @@ export class Hrac {
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
     this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
+    this.casOchranyKotoulu = odectiCas(this.casOchranyKotoulu, dt);
 
     if (this.casKotoulu > 0) {
       this.casKotoulu = odectiCas(this.casKotoulu, dt);
@@ -170,6 +173,7 @@ export class Hrac {
     this.smerKotoulu = smerPohybu !== 0 ? smerPohybu : this.smer;
     this.smer = this.smerKotoulu;
     this.casKotoulu = KOTOUL.trvani;
+    this.casOchranyKotoulu = KOTOUL.nezranitelnost;
     if (!this.naZemi) {
       this.kotoulVeVzduchuPouzit = true;
     }
@@ -374,9 +378,9 @@ export class Hrac {
       return;
     }
 
-    // Během kotoulu je Sahur světlejší a zakulacený – hráč tak
-    // na první pohled vidí, že je právě nezranitelný.
-    ctx.fillStyle = this.casKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
+    // Během kotoulu je Sahur zakulacený. Světlý je ale jen v ochranné
+    // části kotoulu – hráč tak přesně vidí, kdy je nezranitelný.
+    ctx.fillStyle = this.casOchranyKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
 
