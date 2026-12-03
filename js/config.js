@@ -23,8 +23,12 @@ export const KROKU_ZA_SEKUNDU = 60;
 
 // --- Fyzika ---
 // Jednotky: pixely za sekundu (rychlost) a pixely za sekundu² (zrychlení).
-export const GRAVITACE = 2400;        // jak silně padá vše dolů
-export const MAX_RYCHLOST_PADU = 1400; // strop rychlosti pádu, aby postava "neprolétla" podlahou
+// Silná gravitace + silný odraz = skok stejně vysoký, ale rychlejší
+// a "ostřejší". Výška skoku ≈ silaSkoku² / (2 × GRAVITACE),
+// doba letu ≈ 2 × silaSkoku / GRAVITACE. (Ve hře vyjde skok o pár
+// pixelů nižší, protože se počítá po krocích 1/60 s, ne plynule.)
+export const GRAVITACE = 3800;        // jak silně padá vše dolů
+export const MAX_RYCHLOST_PADU = 1900; // strop rychlosti pádu, aby postava "neprolétla" podlahou
 
 // --- Svět ---
 // Y-ová souřadnice horní hrany podlahy. Pozor: na Canvasu roste osa Y
@@ -42,32 +46,32 @@ export const HRAC = {
   sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
   vyska: 90,          // výška obdélníku
   vyskaSkrcena: 55,   // výška při skrčení (S)
-  rychlostChuze: 380, // vodorovná rychlost v px/s
-  silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
+  rychlostChuze: 480, // vodorovná rychlost v px/s
+  silaSkoku: 1200,    // počáteční rychlost nahoru → skok ≈ 180 px, let ≈ 0,62 s
   zivoty: 3,
   nezranitelnostPoZasahu: 1.5, // s – ochranná doba po zásahu (bliká)
-  odskokPoZasahu: 500,         // px/s – malý poskok nahoru po zásahu
+  odskokPoZasahu: 650,         // px/s – malý poskok nahoru po zásahu
 };
 
 // --- DOČASNÝ sud (zkouška životů; ve fázi 2 ho nahradí boss) ---
 export const SUD = {
   velikost: 50,   // průměr v px
-  rychlost: 320,  // px/s, kutálí se zprava doleva
-  interval: 3,    // s mezi dvěma sudy
+  rychlost: 480,  // px/s, kutálí se zprava doleva
+  interval: 2,    // s mezi dvěma sudy
 };
 
 // --- Kotoul (pravé tlačítko myši) ---
 export const KOTOUL = {
-  rychlost: 750,  // px/s – za 0,3 s tedy urazí asi 225 px
-  trvani: 0.3,    // jak dlouho kotoul trvá (a jak dlouho je Sahur nezranitelný)
+  rychlost: 900,  // px/s – za 0,25 s tedy urazí 225 px
+  trvani: 0.25,   // jak dlouho kotoul trvá (a jak dlouho je Sahur nezranitelný)
   prodleva: 0.35, // pauza po kotoulu, než jde udělat další
 };
 
 // --- Baseballový míček (útok) ---
 export const MIC = {
-  rychlost: 900,   // px/s
+  rychlost: 1300,  // px/s
   polomer: 10,     // velikost míčku
-  prodleva: 0.22,  // nejkratší čas (s) mezi dvěma výstřely při držení tlačítka
+  prodleva: 0.2,   // nejkratší čas (s) mezi dvěma výstřely při držení tlačítka
   // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
   // skrčený, temeno je níž – a tím pádem i míček letí níž.
   odTemene: 30,
