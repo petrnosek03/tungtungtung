@@ -41,6 +41,7 @@ export const PLOSINA = {
 export const HRAC = {
   sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
   vyska: 90,          // výška obdélníku
+  vyskaSkrcena: 55,   // výška při skrčení (S)
   rychlostChuze: 380, // vodorovná rychlost v px/s
   silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
 };
@@ -54,7 +55,7 @@ export const OVLADANI = {
   vlevo: 'KeyA',
   vpravo: 'KeyD',
   skok: 'KeyW',
-  skrceni: 'KeyS',      // zatím nevyužito – přijde ve fázi 1
+  skrceni: 'KeyS',      // skrčení; na plošině S + W = seskok
   utok: 'MysLeva',      // zatím nevyužito – úder pálkou do míčku
   kotoul: 'MysPrava',   // zatím nevyužito – kotoul s nezranitelností
 };

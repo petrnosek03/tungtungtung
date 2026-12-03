@@ -35,6 +35,7 @@ export class Hrac {
     this.vy = 0;
     this.naZemi = false; // stojí právě na pevné zemi? (smí skočit)
     this.smer = 1;       // kam se kouká: 1 = doprava, -1 = doleva
+    this.skrceny = false; // je právě skrčený (drží S na zemi)?
 
     // Na čem právě stojí: 'podlaha', konkrétní objekt Plosina, nebo null (je ve vzduchu).
     this.podlozka = null;
@@ -61,6 +62,14 @@ export class Hrac {
     // Sahur se dál kouká tam, kam šel naposledy (důležité pro střelbu).
     if (smerPohybu !== 0) {
       this.smer = smerPohybu;
+    }
+
+    // --- 1b) Skrčení ---
+    // Skrčit se dá jen na zemi. Skrčený Sahur nechodí (jen se otáčí),
+    // ale je nižší, takže pod ním proletí střely mířené výš.
+    this.nastavSkrceni(vstup.drzi(OVLADANI.skrceni) && this.naZemi);
+    if (this.skrceny) {
+      this.vx = 0;
     }
 
     // --- 2) Skok, nebo seskok z plošiny ---
@@ -139,6 +148,21 @@ export class Hrac {
     this.vy = 0;
     this.naZemi = true;
     this.podlozka = podlozka;
+  }
+
+  /**
+   * Skrčí hráče, nebo ho zase narovná.
+   * Výška se mění tak, aby NOHY zůstaly na místě: když se obdélník
+   * zmenší o 35 px, posuneme jeho horní hranu (y) o 35 px dolů.
+   * @param {boolean} skrcit – true = skrčit, false = narovnat
+   */
+  nastavSkrceni(skrcit) {
+    const novaVyska = skrcit ? HRAC.vyskaSkrcena : HRAC.vyska;
+    if (novaVyska !== this.vyska) {
+      this.y += this.vyska - novaVyska;
+      this.vyska = novaVyska;
+    }
+    this.skrceny = skrcit;
   }
 
   /**
