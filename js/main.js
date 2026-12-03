@@ -14,6 +14,7 @@ import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
 import { vytvorArenu } from './svet.js';
+import { prekryvaji } from './kolize.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -36,6 +37,20 @@ const hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a do
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
   hrac.aktualizuj(dt, vstup, svet);
+  svet.terc.aktualizuj(dt);
+
+  // Míčky: posunout a zkontrolovat zásah terče.
+  for (const mic of svet.micky) {
+    mic.aktualizuj(dt);
+    if (mic.zivy && prekryvaji(mic.hitbox, svet.terc)) {
+      svet.terc.zasazen();
+      mic.zivy = false; // míček se o terč "rozbije"
+    }
+  }
+  // filter() vytvoří nový seznam jen z míčků, které jsou pořád živé.
+  // Tím se zbavíme těch, co vyletěly z obrazovky nebo něco trefily.
+  svet.micky = svet.micky.filter((mic) => mic.zivy);
+
   // Až všichni zpracují vstup, smažeme "nové stisky".
   vstup.konecKroku();
 }
@@ -57,13 +72,17 @@ function vykresli() {
     plosina.vykresli(ctx);
   }
 
-  // 4) Hráč (až po plošinách, aby byl před nimi).
+  // 4) Terč, hráč a míčky (míčky navrch, ať jsou vždy vidět).
+  svet.terc.vykresli(ctx);
   hrac.vykresli(ctx);
+  for (const mic of svet.micky) {
+    mic.vykresli(ctx);
+  }
 
   // 5) Nápověda k ovládání (dočasná, pro testování).
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A / D – chůze    W – skok    S – skrčení    S + W – seskok z plošiny    (fáze 1: prototyp)', 24, 40);
+  ctx.fillText('A / D – chůze    W – skok    S – skrčení    S + W – seskok    levé tlačítko – střelba    (fáze 1)', 24, 40);
 }
 
 // --- Ladění ---

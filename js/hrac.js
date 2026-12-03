@@ -18,8 +18,10 @@ import {
   UROVEN_PODLAHY,
   SIRKA_PLATNA,
   PLOSINA,
+  MIC,
   BARVY,
 } from './config.js';
+import { Mic } from './mic.js';
 
 export class Hrac {
   /**
@@ -41,13 +43,15 @@ export class Hrac {
     this.podlozka = null;
     // Odpočet (v sekundách), po který Sahur propadá plošinami po S + W.
     this.casPropadavani = 0;
+    // Odpočet do dalšího možného výstřelu.
+    this.casDoVystrelu = 0;
   }
 
   /**
    * Posune hráče o jeden herní krok.
    * @param {number} dt – délka kroku v sekundách (1/60)
    * @param {import('./vstup.js').Vstup} vstup
-   * @param {{plosiny: import('./svet.js').Plosina[]}} svet
+   * @param {{plosiny: import('./svet.js').Plosina[], micky: Mic[]}} svet
    */
   aktualizuj(dt, vstup, svet) {
     // --- 1) Vodorovný pohyb podle kláves ---
@@ -136,6 +140,33 @@ export class Hrac {
     // Boss aréna je jedna obrazovka, hráč z ní nesmí utéct.
     if (this.x < 0) this.x = 0;
     if (this.x + this.sirka > SIRKA_PLATNA) this.x = SIRKA_PLATNA - this.sirka;
+
+    // --- 7) Střelba ---
+    // Střílí se DRŽENÍM tlačítka; prodleva hlídá, aby z pálky
+    // nevyletělo 60 míčků za sekundu. Střílíme až po pohybu,
+    // aby míček vyletěl z místa, kde Sahur v tomto kroku opravdu je.
+    // Ptáme se na "drží" NEBO "stiskl": rychlé kliknutí totiž může
+    // trvat kratší dobu než jeden herní krok – tlačítko je stisknuté
+    // i puštěné dřív, než se hra stihne zeptat "drží?", a výstřel
+    // by se ztratil. "stiskl" si ho zapamatuje až do dalšího kroku.
+    this.casDoVystrelu = Math.max(0, this.casDoVystrelu - dt);
+    const chceStrilet = vstup.drzi(OVLADANI.utok) || vstup.stiskl(OVLADANI.utok);
+    if (chceStrilet && this.casDoVystrelu === 0) {
+      svet.micky.push(this.vystrel());
+      this.casDoVystrelu = MIC.prodleva;
+    }
+  }
+
+  /**
+   * Vytvoří nový míček před Sahurem ve směru pohledu.
+   * @returns {Mic}
+   */
+  vystrel() {
+    // Vodorovně: těsně před přední hranou těla.
+    const x = this.smer === 1 ? this.x + this.sirka + MIC.polomer : this.x - MIC.polomer;
+    // Svisle: kousek pod temenem (skrčený → níž).
+    const y = this.y + MIC.odTemene;
+    return new Mic(x, y, this.smer);
   }
 
   /**

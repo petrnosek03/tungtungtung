@@ -9,7 +9,8 @@
 // plošiny – stačí hlídat jen dopad shora (viz hrac.js).
 // =============================================================
 
-import { PLOSINA, BARVY } from './config.js';
+import { PLOSINA, BARVY, UROVEN_PODLAHY } from './config.js';
+import { Terc } from './terc.js';
 
 export class Plosina {
   /**
@@ -35,10 +36,12 @@ export class Plosina {
 }
 
 /**
- * Vytvoří zkušební arénu: tři plošiny – dvě po stranách níž,
- * jedna uprostřed výš. Výšky jsou zvolené tak, aby šlo skočit
- * z podlahy na boční plošinu a z ní na prostřední
- * (Sahur vyskočí asi 180 px).
+ * Vytvoří zkušební arénu. Svět drží všechno, co v aréně je:
+ *   - plosiny: tři plošiny – dvě po stranách níž, jedna uprostřed výš.
+ *     Výšky jsou zvolené tak, aby šlo skočit z podlahy na boční
+ *     plošinu a z ní na prostřední (Sahur vyskočí asi 180 px).
+ *   - micky: míčky, které právě letí (na začátku žádné).
+ *   - terc: dočasný cvičný terč u pravého okraje, na podlaze.
  */
 export function vytvorArenu() {
   return {
@@ -47,5 +50,7 @@ export function vytvorArenu() {
       new Plosina(525, 360, 230),  // střední (260 px nad podlahou)
       new Plosina(880, 470, 230),  // pravá
     ],
+    micky: [],
+    terc: new Terc(1160, UROVEN_PODLAHY - 120, 60, 120),
   };
 }

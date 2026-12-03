@@ -46,6 +46,16 @@ export const HRAC = {
   silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
 };
 
+// --- Baseballový míček (útok) ---
+export const MIC = {
+  rychlost: 900,   // px/s
+  polomer: 10,     // velikost míčku
+  prodleva: 0.22,  // nejkratší čas (s) mezi dvěma výstřely při držení tlačítka
+  // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
+  // skrčený, temeno je níž – a tím pádem i míček letí níž.
+  odTemene: 30,
+};
+
 // --- Ovládání ---
 // Používáme "kódy kláves" (KeyW, KeyA…), ne znaky ("w", "a").
 // Kód označuje FYZICKOU klávesu, takže ovládání funguje stejně
@@ -56,7 +66,7 @@ export const OVLADANI = {
   vpravo: 'KeyD',
   skok: 'KeyW',
   skrceni: 'KeyS',      // skrčení; na plošině S + W = seskok
-  utok: 'MysLeva',      // zatím nevyužito – úder pálkou do míčku
+  utok: 'MysLeva',      // úder pálkou do míčku (lze držet)
   kotoul: 'MysPrava',   // zatím nevyužito – kotoul s nezranitelností
 };
 
@@ -66,6 +76,9 @@ export const BARVY = {
   pozadi: '#e8d9b5',
   podlaha: '#6b4a2b',
   plosina: '#a8763e',
+  mic: '#fbf6e9',
+  svyMicku: '#a3261b',
+  terc: '#7a2a1f',
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   text: '#2b1a0e',
