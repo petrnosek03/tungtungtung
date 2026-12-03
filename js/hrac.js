@@ -30,24 +30,7 @@ import {
   BARVY,
 } from './config.js';
 import { Mic } from './mic.js';
-
-/**
- * Odečte od časovače uplynulý čas a nikdy nejde pod nulu.
- *
- * Proč ne jen "cas - dt"? Počítač ukládá desetinná čísla ve dvojkové
- * soustavě a 1/60 v ní nejde zapsat přesně (stejně jako 1/3 nejde
- * přesně zapsat desetinně: 0,333…). Po 18 odečtech 1/60 od 0,3 tak
- * nezbyde přesně 0, ale nepatrné 0,00000000000000005 – a časovač by
- * běžel o celý krok déle. Zbytky menší než miliardtina sekundy proto
- * bereme jako nulu.
- * @param {number} cas – současná hodnota časovače
- * @param {number} dt – uplynulý čas
- * @returns {number} nová hodnota (>= 0)
- */
-function odectiCas(cas, dt) {
-  const zbytek = cas - dt;
-  return zbytek > 1e-9 ? zbytek : 0;
-}
+import { odectiCas } from './casovac.js';
 
 export class Hrac {
   /**
@@ -76,15 +59,40 @@ export class Hrac {
 
     this.smerKotoulu = 1;               // kam se právě kutálí
     this.kotoulVeVzduchuPouzit = false; // ve vzduchu smí jen jeden kotoul za skok
+
+    // --- Životy ---
+    this.zivoty = HRAC.zivoty;
+    this.casNezranitelnosti = 0; // ochranná doba po zásahu (Sahur bliká)
   }
 
   /**
-   * Je hráč právě nezranitelný? (Zatím jen během kotoulu,
-   * v dalším kroku přibude krátká nezranitelnost po zásahu.)
+   * Je hráč právě nezranitelný? Během kotoulu a chvíli po zásahu.
    * "get" = čte se jako vlastnost: hrac.nezranitelny (bez závorek).
    */
   get nezranitelny() {
-    return this.casKotoulu > 0;
+    return this.casKotoulu > 0 || this.casNezranitelnosti > 0;
+  }
+
+  /** Došly životy? */
+  get mrtvy() {
+    return this.zivoty <= 0;
+  }
+
+  /**
+   * Zavolá se, když hráče něco zasáhne.
+   * @returns {boolean} true = zásah se počítal, false = hráč byl
+   *   nezranitelný (kotoul / ochranná doba) a nic se nestalo.
+   */
+  zasah() {
+    if (this.nezranitelny || this.mrtvy) {
+      return false;
+    }
+    this.zivoty -= 1;
+    this.casNezranitelnosti = HRAC.nezranitelnostPoZasahu;
+    // Malý odskok nahoru – hráč zásah nejen vidí, ale i "cítí".
+    this.vy = -HRAC.odskokPoZasahu;
+    this.naZemi = false;
+    return true;
   }
 
   /**
@@ -131,6 +139,7 @@ export class Hrac {
     this.casPropadavani = odectiCas(this.casPropadavani, dt);
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
+    this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
 
     if (this.casKotoulu > 0) {
       this.casKotoulu = odectiCas(this.casKotoulu, dt);
@@ -358,6 +367,13 @@ export class Hrac {
    * @param {CanvasRenderingContext2D} ctx – "štětec" plátna
    */
   vykresli(ctx) {
+    // Blikání po zásahu: čas rozdělíme na úseky po 0,1 s a v každém
+    // druhém úseku Sahura nenakreslíme. Math.floor zaokrouhluje dolů,
+    // "% 2" je zbytek po dělení dvěma (střídá se 0 a 1).
+    if (this.casNezranitelnosti > 0 && Math.floor(this.casNezranitelnosti * 10) % 2 === 1) {
+      return;
+    }
+
     // Během kotoulu je Sahur světlejší a zakulacený – hráč tak
     // na první pohled vidí, že je právě nezranitelný.
     ctx.fillStyle = this.casKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;

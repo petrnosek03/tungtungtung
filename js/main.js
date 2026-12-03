@@ -2,19 +2,18 @@
 // main.js – vstupní bod hry
 // =============================================================
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
-// "poskládat" hru z jednotlivých dílů:
-//   - najít plátno (canvas) na stránce,
-//   - vytvořit vstup (klávesnice, myš) a hráče,
-//   - spustit herní smyčku.
+// "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
+//   'hra'    – normálně se hraje,
+//   'prohra' – Sahurovi došly životy; svět stojí a čeká na W.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
-import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
+import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, BARVY } from './config.js';
 import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
-import { vytvorArenu } from './svet.js';
-import { prekryvaji } from './kolize.js';
+import { vytvorArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta } from './svet.js';
+import { vykresliZivoty, vykresliProhru } from './rozhrani.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -30,26 +29,40 @@ platno.width = SIRKA_PLATNA;
 platno.height = VYSKA_PLATNA;
 
 // --- Herní objekty ---
+// "let" místo "const", protože při novém pokusu je vytvoříme znovu.
 const vstup = new Vstup(platno);
-const svet = vytvorArenu();
-const hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+let svet;
+let hrac;
+let stav;
+// Jak dlouho už trvá obrazovka prohry. W začne fungovat až po
+// PAUZA_PO_PROHRE sekundách – jinak by hráč, který zrovna mačká W
+// kvůli skákání, obrazovku hned "proklikl" a ani by ji neviděl.
+let casProhry = 0;
+const PAUZA_PO_PROHRE = 0.8;
+
+/** Připraví hru od začátku (první spuštění i každý nový pokus). */
+function novaHra() {
+  svet = vytvorArenu();
+  hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+  stav = 'hra';
+  casProhry = 0;
+}
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
-  hrac.aktualizuj(dt, vstup, svet);
-  svet.terc.aktualizuj(dt);
-
-  // Míčky: posunout a zkontrolovat zásah terče.
-  for (const mic of svet.micky) {
-    mic.aktualizuj(dt);
-    if (mic.zivy && prekryvaji(mic.hitbox, svet.terc)) {
-      svet.terc.zasazen();
-      mic.zivy = false; // míček se o terč "rozbije"
+  if (stav === 'hra') {
+    hrac.aktualizuj(dt, vstup, svet);
+    aktualizujSvet(dt, svet, hrac);
+    if (hrac.mrtvy) {
+      stav = 'prohra';
+    }
+  } else if (stav === 'prohra') {
+    // Svět stojí. Po krátké pauze čekáme, až hráč stiskne W.
+    casProhry += dt;
+    if (casProhry >= PAUZA_PO_PROHRE && vstup.stiskl(OVLADANI.skok)) {
+      novaHra();
     }
   }
-  // filter() vytvoří nový seznam jen z míčků, které jsou pořád živé.
-  // Tím se zbavíme těch, co vyletěly z obrazovky nebo něco trefily.
-  svet.micky = svet.micky.filter((mic) => mic.zivy);
 
   // Až všichni zpracují vstup, smažeme "nové stisky".
   vstup.konecKroku();
@@ -67,29 +80,37 @@ function vykresli() {
   ctx.fillStyle = BARVY.podlaha;
   ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
 
-  // 3) Plošiny.
-  for (const plosina of svet.plosiny) {
-    plosina.vykresli(ctx);
-  }
-
-  // 4) Terč, hráč a míčky (míčky navrch, ať jsou vždy vidět).
-  svet.terc.vykresli(ctx);
+  // 3) Aréna za hráčem (plošiny, sudy, terč), hráč, aréna před hráčem (míčky).
+  vykresliPozadiSveta(ctx, svet);
   hrac.vykresli(ctx);
-  for (const mic of svet.micky) {
-    mic.vykresli(ctx);
-  }
+  vykresliPoprediSveta(ctx, svet);
 
-  // 5) Nápověda k ovládání (dočasná, pro testování).
+  // 4) Rozhraní: životy a nápověda.
+  vykresliZivoty(ctx, hrac.zivoty);
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
   ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. střelba   pravé tl. kotoul   (fáze 1)', 24, 40);
+
+  // 5) Při prohře přes vše ztmavení a nápis.
+  if (stav === 'prohra') {
+    vykresliProhru(ctx);
+  }
 }
 
 // --- Ladění ---
 // Zpřístupníme si herní objekty v konzoli prohlížeče (F12 → Console).
 // Napíšeš-li tam např. "ladeni.hrac", uvidíš aktuální pozici a rychlost
 // Sahura. Hodí se při ladění i při automatickém testování.
-window.ladeni = { hrac, vstup, svet, aktualizuj };
+// Používáme "get", protože hráč a svět se při novém pokusu mění –
+// ladeni.hrac tak vždy vrátí toho aktuálního.
+window.ladeni = {
+  get hrac() { return hrac; },
+  get svet() { return svet; },
+  get stav() { return stav; },
+  vstup,
+  aktualizuj,
+};
 
 // --- Start ---
+novaHra();
 spustSmycku(aktualizuj, vykresli);

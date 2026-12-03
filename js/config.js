@@ -44,6 +44,16 @@ export const HRAC = {
   vyskaSkrcena: 55,   // výška při skrčení (S)
   rychlostChuze: 380, // vodorovná rychlost v px/s
   silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
+  zivoty: 3,
+  nezranitelnostPoZasahu: 1.5, // s – ochranná doba po zásahu (bliká)
+  odskokPoZasahu: 500,         // px/s – malý poskok nahoru po zásahu
+};
+
+// --- DOČASNÝ sud (zkouška životů; ve fázi 2 ho nahradí boss) ---
+export const SUD = {
+  velikost: 50,   // průměr v px
+  rychlost: 320,  // px/s, kutálí se zprava doleva
+  interval: 3,    // s mezi dvěma sudy
 };
 
 // --- Kotoul (pravé tlačítko myši) ---
@@ -86,6 +96,8 @@ export const BARVY = {
   mic: '#fbf6e9',
   svyMicku: '#a3261b',
   terc: '#7a2a1f',
+  sud: '#5a3a1e',
+  srdce: '#a3261b',
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',
