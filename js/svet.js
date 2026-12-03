@@ -1,5 +1,5 @@
 // =============================================================
-// svet.js – herní svět (aréna): plošiny, míčky, terč, sudy
+// svet.js – herní svět (aréna): plošiny, míčky, boss a jeho střely
 // =============================================================
 // Svět drží všechno, co je v aréně, kromě hráče, a umí to
 // posunout o jeden krok (aktualizujSvet) i nakreslit
@@ -13,11 +13,9 @@
 // plošiny – stačí hlídat jen dopad shora (viz hrac.js).
 // =============================================================
 
-import { PLOSINA, SUD, BARVY, UROVEN_PODLAHY } from './config.js';
-import { Terc } from './terc.js';
-import { Sud } from './sud.js';
+import { PLOSINA, MIC, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
-import { odectiCas } from './casovac.js';
+import { Bombardino } from './bombardino/bombardino.js';
 
 export class Plosina {
   /**
@@ -47,11 +45,13 @@ export class Plosina {
  *   - plosiny: tři plošiny – dvě po stranách níž, jedna uprostřed výš.
  *     Výšky jsou zvolené tak, aby šlo skočit z podlahy na boční
  *     plošinu a z ní na prostřední (Sahur vyskočí asi 180 px).
- *   - micky: míčky, které právě letí (na začátku žádné).
- *   - terc: dočasný cvičný terč u pravého okraje, na podlaze.
- *   - sudy: dočasné kutálející se sudy + odpočet do dalšího sudu.
+ *   - micky: Sahurovy míčky, které právě letí (na začátku žádné).
+ *   - boss: Bombardino Crocodilo.
+ *   - strelyBosse: všechno, co boss vypustil (bomby, výbuchy…).
+ *   - cas: jak dlouho souboj trvá (s) – pro výsledný čas.
+ * @param {function():number} [nahoda] – zdroj náhody pro bosse (pro testy)
  */
-export function vytvorArenu() {
+export function vytvorArenu(nahoda = Math.random) {
   return {
     plosiny: [
       new Plosina(170, 470, 230),  // levá   (150 px nad podlahou)
@@ -59,9 +59,9 @@ export function vytvorArenu() {
       new Plosina(880, 470, 230),  // pravá
     ],
     micky: [],
-    terc: new Terc(1160, UROVEN_PODLAHY - 120, 60, 120),
-    sudy: [],
-    casDoSudu: SUD.interval, // první sud až po chvíli, ať se hráč rozkouká
+    boss: new Bombardino(nahoda),
+    strelyBosse: [],
+    cas: 0,
   };
 }
 
@@ -72,28 +72,35 @@ export function vytvorArenu() {
  * @param {import('./hrac.js').Hrac} hrac
  */
 export function aktualizujSvet(dt, svet, hrac) {
-  svet.terc.aktualizuj(dt);
+  svet.cas += dt;
+  const boss = svet.boss;
 
-  // --- Míčky: posunout a zkontrolovat zásah terče ---
+  // --- Boss (vybírá a provádí útoky, může přidávat střely) ---
+  boss.aktualizuj(dt, svet, hrac);
+
+  // Dotek s tělem bosse zraňuje (důležité u střemhlavého útoku).
+  if (prekryvaji(boss, hrac)) {
+    hrac.zasah();
+  }
+
+  // --- Míčky: posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
-    if (mic.zivy && prekryvaji(mic.hitbox, svet.terc)) {
-      svet.terc.zasazen();
-      mic.zivy = false; // míček se o terč "rozbije"
+    if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, boss)) {
+      boss.zasah(MIC.poskozeni);
+      mic.zivy = false; // míček se o bosse "rozbije"
     }
   }
 
-  // --- Sudy: občas pustit nový, posunout, zkontrolovat srážku s hráčem ---
-  svet.casDoSudu = odectiCas(svet.casDoSudu, dt);
-  if (svet.casDoSudu === 0) {
-    svet.sudy.push(new Sud());
-    svet.casDoSudu = SUD.interval;
-  }
-  for (const sud of svet.sudy) {
-    sud.aktualizuj(dt);
-    if (prekryvaji(sud, hrac)) {
-      // Když je hráč nezranitelný, zasah() nic neudělá – sud jím
-      // prostě projede. O to se stará hrac.zasah(), ne my tady.
+  // --- Střely bosse: posunout a zkontrolovat zásah hráče ---
+  // Procházíme KOPII seznamu ([...]), protože bomba při dopadu přidá
+  // do původního seznamu výbuch. Měnit seznam, který právě
+  // procházíme, je zdroj záludných chyb – kopie tomu předejde.
+  for (const strela of [...svet.strelyBosse]) {
+    strela.aktualizuj(dt, svet);
+    // Když je hráč nezranitelný, zasah() nic neudělá – o to se
+    // stará hrac.zasah(), ne my tady.
+    if (strela.zivy && prekryvaji(strela.hitbox, hrac)) {
       hrac.zasah();
     }
   }
@@ -101,12 +108,12 @@ export function aktualizujSvet(dt, svet, hrac) {
   // filter() vytvoří nový seznam jen z objektů, které jsou pořád živé.
   // Tím se zbavíme těch, co vyletěly z obrazovky nebo něco trefily.
   svet.micky = svet.micky.filter((mic) => mic.zivy);
-  svet.sudy = svet.sudy.filter((sud) => sud.zivy);
+  svet.strelyBosse = svet.strelyBosse.filter((strela) => strela.zivy);
 }
 
 /**
- * Nakreslí arénu (bez hráče – toho kreslí main.js, aby mohl
- * určit, co je před ním a co za ním).
+ * Nakreslí arénu za hráčem: plošiny a bosse.
+ * (Hráče kreslí main.js, aby mohl určit, co je před ním a co za ním.)
  * @param {CanvasRenderingContext2D} ctx
  * @param {ReturnType<typeof vytvorArenu>} svet
  */
@@ -114,19 +121,19 @@ export function vykresliPozadiSveta(ctx, svet) {
   for (const plosina of svet.plosiny) {
     plosina.vykresli(ctx);
   }
-  for (const sud of svet.sudy) {
-    sud.vykresli(ctx);
-  }
-  svet.terc.vykresli(ctx);
+  svet.boss.vykresli(ctx);
 }
 
 /**
- * Nakreslí věci, které mají být PŘED hráčem (míčky).
+ * Nakreslí věci PŘED hráčem: míčky a střely bosse.
  * @param {CanvasRenderingContext2D} ctx
  * @param {ReturnType<typeof vytvorArenu>} svet
  */
 export function vykresliPoprediSveta(ctx, svet) {
   for (const mic of svet.micky) {
     mic.vykresli(ctx);
+  }
+  for (const strela of svet.strelyBosse) {
+    strela.vykresli(ctx);
   }
 }

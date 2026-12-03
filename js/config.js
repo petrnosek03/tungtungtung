@@ -53,13 +53,6 @@ export const HRAC = {
   odskokPoZasahu: 650,         // px/s – malý poskok nahoru po zásahu
 };
 
-// --- DOČASNÝ sud (zkouška životů; ve fázi 2 ho nahradí boss) ---
-export const SUD = {
-  velikost: 50,   // průměr v px
-  rychlost: 480,  // px/s, kutálí se zprava doleva
-  interval: 2,    // s mezi dvěma sudy
-};
-
 // --- Kotoul (pravé tlačítko myši) ---
 export const KOTOUL = {
   rychlost: 900,  // px/s – za 0,25 s tedy urazí 225 px
@@ -72,9 +65,39 @@ export const MIC = {
   rychlost: 1300,  // px/s
   polomer: 10,     // velikost míčku
   prodleva: 0.2,   // nejkratší čas (s) mezi dvěma výstřely při držení tlačítka
+  poskozeni: 1,    // kolik životů ubere bossovi
   // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
   // skrčený, temeno je níž – a tím pádem i míček letí níž.
   odTemene: 30,
+};
+
+// --- Boss: Bombardino Crocodilo ---
+export const BOMBARDINO = {
+  sirka: 220,
+  vyska: 100,
+  zivoty: 150,
+  klidX: 980,              // kde se vznáší mezi útoky (levý horní roh)
+  klidY: 50,
+  rychlostPresunu: 900,    // px/s – jak rychle přelétá na místo
+  pauzaNaZacatku: 1.2,     // s – než zaútočí poprvé
+  // Pauza mezi útoky podle "vzteku" (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
+  // Čím méně životů, tím rychleji útočí – bez viditelných fází.
+  pauzaMeziUtoky: [0.7, 0.5, 0.35],
+};
+
+// Útok "nálet": přelet horem obrazovky se shazováním bomb.
+export const NALET = {
+  vyska: 30,            // y letadla při přeletu
+  rychlost: 900,        // px/s
+  rozestupBomb: 150,    // px mezi bombami při plných životech
+  zuzeniRozestupu: 20,  // o kolik px se rozestup zmenší s každým stupněm vzteku
+};
+
+export const BOMBA = {
+  polomer: 14,
+  sirkaVybuchu: 100,
+  vyskaVybuchu: 90,
+  trvaniVybuchu: 0.3,   // s – jak dlouho výbuch zraňuje
 };
 
 // --- Ovládání ---
@@ -99,9 +122,16 @@ export const BARVY = {
   plosina: '#a8763e',
   mic: '#fbf6e9',
   svyMicku: '#a3261b',
-  terc: '#7a2a1f',
-  sud: '#5a3a1e',
   srdce: '#a3261b',
+  bombardino: '#6f7f4a',        // olivová – vojenské letadlo
+  bombardinoTmave: '#4a5732',
+  bombardinoZasah: '#e9edd9',   // krátké probliknutí při zásahu
+  zuby: '#fbf6e9',
+  bomba: '#2b2b2b',
+  vybuch: '#e8892b',
+  vybuchStred: '#f6d365',
+  stin: 'rgba(43, 26, 14, 0.35)',
+  zivotyBosse: '#a3261b',
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',

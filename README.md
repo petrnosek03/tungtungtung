@@ -24,36 +24,51 @@ ES moduly nefungují při otevření souboru dvojklikem (`file://`),
 stránku je potřeba servírovat přes lokální server. Ve složce projektu:
 
 ```
-python -m http.server 8080
+python server.py
 ```
 
 a pak otevřít http://localhost:8080
+
+`server.py` je obyčejný Python server, který navíc prohlížeči zakazuje
+ukládat soubory do mezipaměti – jinak by se po úpravě kódu mohla načíst
+stará verze některých souborů a hra by se rozbila.
 
 ## Struktura
 
 ```
 index.html      stránka se hrou (canvas)
+server.py       vývojový server bez mezipaměti
 css/styl.css    vycentrování a škálování plátna
-js/main.js      vstupní bod – poskládá hru, řídí stavy (hra / prohra), spustí smyčku
-js/config.js    všechna nastavitelná čísla (fyzika, ovládání, barvy)
+js/main.js      vstupní bod – poskládá hru, řídí stavy (hra / prohra / výhra), spustí smyčku
+js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy)
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
 js/hrac.js      postava hráče (chůze, skok, skrčení, kotoul, střelba, životy)
-js/svet.js      aréna: plošiny, míčky, terč, sudy a jejich srážky
+js/svet.js      aréna: plošiny, míčky, boss, střely bosse a jejich srážky
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
-js/rozhrani.js  srdíčka životů a obrazovka prohry
-js/terc.js      DOČASNÝ cvičný terč (ve fázi 2 ho nahradí boss)
-js/sud.js       DOČASNÝ kutálející se sud (ve fázi 2 ho nahradí boss)
+js/rozhrani.js  srdíčka, životy bosse, obrazovky konce, formát času
+js/bombardino/  boss Bombardino Crocodilo
+  bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
+  nalet.js        útok nálet – přelet horem a shazování bomb
+  bomba.js        bomba se stínem a její výbuch
 favicon.svg     ikona webu
 ```
+
+## Boss: jak vybírá útoky
+
+Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
+stejný dvakrát po sobě. Se ztrátou životů roste „vztek“ (0 / 1 / 2):
+kratší pauzy a hustší útoky – bez viditelných fází. Útok jde vynutit
+(`vynutUtok`), pak přijde hned po dokončení toho současného.
 
 ## Ladění
 
 V konzoli prohlížeče (F12 → Console) je dostupný objekt `ladeni`:
 `ladeni.hrac` (pozice, rychlost, životy…), `ladeni.svet`, `ladeni.stav`.
 Hru jde i ručně krokovat: `ladeni.aktualizuj(1/60)` posune hru o jeden krok.
+`ladeni.novaHra()` spustí nový souboj.
 
 ## Roadmapa
 

@@ -4,7 +4,8 @@
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
 //   'hra'    – normálně se hraje,
-//   'prohra' – Sahurovi došly životy; svět stojí a čeká na W.
+//   'prohra' – Sahurovi došly životy; svět stojí a čeká na W,
+//   'vyhra'  – boss je poražen; svět stojí, ukáže se čas a čeká na W.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
@@ -13,7 +14,7 @@ import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
 import { vytvorArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta } from './svet.js';
-import { vykresliZivoty, vykresliProhru } from './rozhrani.js';
+import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, formatujCas } from './rozhrani.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -34,18 +35,22 @@ const vstup = new Vstup(platno);
 let svet;
 let hrac;
 let stav;
-// Jak dlouho už trvá obrazovka prohry. W začne fungovat až po
-// PAUZA_PO_PROHRE sekundách – jinak by hráč, který zrovna mačká W
+// Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
+// až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna mačká W
 // kvůli skákání, obrazovku hned "proklikl" a ani by ji neviděl.
-let casProhry = 0;
-const PAUZA_PO_PROHRE = 0.8;
+let casKonce = 0;
+const PAUZA_PO_KONCI = 0.8;
 
-/** Připraví hru od začátku (první spuštění i každý nový pokus). */
-function novaHra() {
-  svet = vytvorArenu();
+/**
+ * Připraví hru od začátku (první spuštění i každý nový pokus).
+ * @param {function():number} [nahoda] – zdroj náhody pro bosse;
+ *   normálně Math.random, testy si sem dají vlastní.
+ */
+function novaHra(nahoda = Math.random) {
+  svet = vytvorArenu(nahoda);
   hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
   stav = 'hra';
-  casProhry = 0;
+  casKonce = 0;
 }
 
 // --- Jeden herní krok ---
@@ -53,13 +58,17 @@ function aktualizuj(dt) {
   if (stav === 'hra') {
     hrac.aktualizuj(dt, vstup, svet);
     aktualizujSvet(dt, svet, hrac);
-    if (hrac.mrtvy) {
+    // Výhra má přednost: když hráč dá bossovi poslední ránu ve stejném
+    // kroku, ve kterém sám přijde o poslední život, počítá se výhra.
+    if (svet.boss.porazen) {
+      stav = 'vyhra';
+    } else if (hrac.mrtvy) {
       stav = 'prohra';
     }
-  } else if (stav === 'prohra') {
-    // Svět stojí. Po krátké pauze čekáme, až hráč stiskne W.
-    casProhry += dt;
-    if (casProhry >= PAUZA_PO_PROHRE && vstup.stiskl(OVLADANI.skok)) {
+  } else {
+    // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W.
+    casKonce += dt;
+    if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.skok)) {
       novaHra();
     }
   }
@@ -80,20 +89,23 @@ function vykresli() {
   ctx.fillStyle = BARVY.podlaha;
   ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
 
-  // 3) Aréna za hráčem (plošiny, sudy, terč), hráč, aréna před hráčem (míčky).
+  // 3) Aréna za hráčem (plošiny, boss), hráč, aréna před hráčem (míčky, bomby).
   vykresliPozadiSveta(ctx, svet);
   hrac.vykresli(ctx);
   vykresliPoprediSveta(ctx, svet);
 
-  // 4) Rozhraní: životy a nápověda.
+  // 4) Rozhraní: životy hráče, životy bosse a nápověda.
   vykresliZivoty(ctx, hrac.zivoty);
+  vykresliZivotyBosse(ctx, svet.boss);
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. střelba   pravé tl. kotoul   (fáze 1)', 24, 40);
+  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. střelba   pravé tl. kotoul', 24, 40);
 
-  // 5) Při prohře přes vše ztmavení a nápis.
+  // 5) Konec hry: přes vše ztmavení a nápis.
   if (stav === 'prohra') {
-    vykresliProhru(ctx);
+    vykresliKonec(ctx, 'Sahur padl!', 'Stiskni W pro nový pokus');
+  } else if (stav === 'vyhra') {
+    vykresliKonec(ctx, 'Bombardino poražen!', `Čas: ${formatujCas(svet.cas)}   ·   W = hrát znovu`);
   }
 }
 
@@ -109,6 +121,7 @@ window.ladeni = {
   get stav() { return stav; },
   vstup,
   aktualizuj,
+  novaHra,
 };
 
 // --- Start ---

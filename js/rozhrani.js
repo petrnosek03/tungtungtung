@@ -48,10 +48,48 @@ function vykresliSrdce(ctx, x, y, r, plne) {
 }
 
 /**
- * Ztmaví celou obrazovku a napíše, že Sahur prohrál.
+ * Ukazatel životů bosse: pruh nahoře uprostřed obrazovky.
  * @param {CanvasRenderingContext2D} ctx
+ * @param {import('./bombardino/bombardino.js').Bombardino} boss
  */
-export function vykresliProhru(ctx) {
+export function vykresliZivotyBosse(ctx, boss) {
+  const sirka = 400;
+  const vyska = 16;
+  const x = (SIRKA_PLATNA - sirka) / 2;
+  const y = 70;
+  const podil = boss.zivoty / boss.maxZivoty; // 1 = plné, 0 = poražen
+
+  ctx.fillStyle = BARVY.stin;
+  ctx.fillRect(x, y, sirka, vyska);
+  ctx.fillStyle = BARVY.zivotyBosse;
+  ctx.fillRect(x, y, sirka * podil, vyska);
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, sirka, vyska);
+}
+
+/**
+ * Převede sekundy na text "minuty:sekundy,desetiny", např. 83.45 → "1:23,4".
+ * @param {number} sekundy
+ * @returns {string}
+ */
+export function formatujCas(sekundy) {
+  const minuty = Math.floor(sekundy / 60);
+  const zbytek = sekundy - minuty * 60;
+  // toFixed(1) = jedno desetinné místo; padStart doplní nulu zleva
+  // (7,3 → "07,3"), aby to vypadalo jako na stopkách.
+  const text = zbytek.toFixed(1).padStart(4, '0').replace('.', ',');
+  return `${minuty}:${text}`;
+}
+
+/**
+ * Ztmaví celou obrazovku a napíše velký nadpis a menší řádek pod něj.
+ * Používá se pro prohru i výhru.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} nadpis
+ * @param {string} podnadpis
+ */
+export function vykresliKonec(ctx, nadpis, podnadpis) {
   // Poloprůhledný tmavý obdélník přes celé plátno.
   // Čtvrté číslo v rgba() je průhlednost: 0 = nevidět, 1 = plné.
   ctx.fillStyle = 'rgba(29, 20, 12, 0.7)';
@@ -60,8 +98,8 @@ export function vykresliProhru(ctx) {
   ctx.fillStyle = BARVY.pozadi;
   ctx.textAlign = 'center';
   ctx.font = 'bold 64px Georgia, serif';
-  ctx.fillText('Sahur padl!', SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 - 20);
+  ctx.fillText(nadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 - 20);
   ctx.font = '28px Georgia, serif';
-  ctx.fillText('Stiskni W pro nový pokus', SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 40);
+  ctx.fillText(podnadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 40);
   ctx.textAlign = 'left'; // vrátíme výchozí zarovnání
 }

@@ -1,0 +1,264 @@
+// =============================================================
+// bombardino.js – boss Bombardino Crocodilo
+// =============================================================
+// Boss je krokodýl-bombardér. Mezi útoky se vznáší vpravo nahoře,
+// kam Sahurovy míčky (letí vodorovně) nedosáhnou.
+//
+// JAK SI VYBÍRÁ ÚTOKY
+//   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
+//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne stejný dvakrát
+//     po sobě (pokud má na výběr).
+//   - Podle zbývajících životů roste "vztek" (0, 1, 2): kratší pauzy,
+//     hustší bomby, později víc druhů útoků. Žádné viditelné fáze.
+//   - Útok jde i "vynutit" (vynutUtok): použije se hned, jak boss
+//     dokončí ten, který právě dělá. To využije RPG – po jeho sebrání
+//     musí přijít nálet.
+//
+// KAŽDÝ ÚTOK je samostatný objekt (např. Nalet v nalet.js) se dvěma
+// metodami:
+//   zacni(boss, svet, hrac)            – připraví se
+//   aktualizuj(dt, boss, svet, hrac)   – jeden krok; vrátí true = hotovo
+// Díky tomu je boss sám jednoduchý a útoky se dají přidávat jako
+// nové soubory, aniž bychom tenhle soubor přepisovali.
+// =============================================================
+
+import { BOMBARDINO, BARVY } from '../config.js';
+import { odectiCas } from '../casovac.js';
+import { Nalet } from './nalet.js';
+
+// "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
+// Nový útok = nový řádek tady + nový soubor.
+const TOVARNA_UTOKU = {
+  nalet: () => new Nalet(),
+};
+
+export class Bombardino {
+  /**
+   * @param {function():number} nahoda – zdroj náhody (0 až 1). Normálně
+   *   Math.random; při testování si sem můžeme dát vlastní funkci,
+   *   aby boss útočil předvídatelně.
+   */
+  constructor(nahoda = Math.random) {
+    this.sirka = BOMBARDINO.sirka;
+    this.vyska = BOMBARDINO.vyska;
+    this.x = BOMBARDINO.klidX;
+    this.y = BOMBARDINO.klidY;
+    this.smer = -1; // kam se dívá (a letí): -1 doleva, 1 doprava
+
+    this.maxZivoty = BOMBARDINO.zivoty;
+    this.zivoty = BOMBARDINO.zivoty;
+
+    this.utok = null;            // právě probíhající útok (objekt), nebo null
+    this.nazevUtoku = null;      // jeho název, např. 'nalet'
+    this.posledniUtok = null;    // název minulého útoku (aby se neopakoval)
+    this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
+    this.casPauzy = BOMBARDINO.pauzaNaZacatku;
+
+    this.casZasahu = 0; // krátké probliknutí po zásahu
+    this.cas = 0;       // celkový čas – pro houpání ve vzduchu
+    this.nahoda = nahoda;
+  }
+
+  /** Je boss poražený? */
+  get porazen() {
+    return this.zivoty <= 0;
+  }
+
+  /**
+   * "Vztek" podle zbývajících životů:
+   *   0 = víc než 2/3 životů, 1 = 1/3 až 2/3, 2 = méně než 1/3.
+   */
+  get vztek() {
+    const podil = this.zivoty / this.maxZivoty;
+    if (podil > 2 / 3) return 0;
+    if (podil > 1 / 3) return 1;
+    return 2;
+  }
+
+  /** Které útoky boss zrovna umí. (Kulomet a střemhlavý útok přibudou.) */
+  dostupneUtoky() {
+    return ['nalet'];
+  }
+
+  /** Vybere název dalšího útoku. */
+  vyberUtok() {
+    // Vynucený útok má přednost.
+    if (this.vynucenyUtok !== null) {
+      const nazev = this.vynucenyUtok;
+      this.vynucenyUtok = null;
+      return nazev;
+    }
+    let moznosti = this.dostupneUtoky();
+    // Neopakovat stejný útok dvakrát po sobě – pokud je z čeho vybírat.
+    if (moznosti.length > 1) {
+      moznosti = moznosti.filter((nazev) => nazev !== this.posledniUtok);
+    }
+    // Náhodný index: nahoda() je 0 až 0,999…, krát počet možností,
+    // zaokrouhleno dolů → 0 až (počet - 1).
+    const index = Math.floor(this.nahoda() * moznosti.length);
+    return moznosti[index];
+  }
+
+  /**
+   * Zařídí, že další útok bude tenhle – jakmile boss dokončí
+   * ten současný (pokud nějaký dělá).
+   * @param {string} nazev – např. 'nalet'
+   */
+  vynutUtok(nazev) {
+    this.vynucenyUtok = nazev;
+  }
+
+  /**
+   * Jeden herní krok bosse.
+   * @param {number} dt
+   * @param {object} svet
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  aktualizuj(dt, svet, hrac) {
+    this.cas += dt;
+    this.casZasahu = odectiCas(this.casZasahu, dt);
+
+    if (this.utok !== null) {
+      // --- Probíhá útok ---
+      const hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
+      if (hotovo) {
+        this.posledniUtok = this.nazevUtoku;
+        this.utok = null;
+        this.nazevUtoku = null;
+        this.casPauzy = BOMBARDINO.pauzaMeziUtoky[this.vztek];
+      }
+    } else {
+      // --- Pauza mezi útoky: vznáší se na místě a kouká na hráče ---
+      this.letNa(BOMBARDINO.klidX, BOMBARDINO.klidY, BOMBARDINO.rychlostPresunu, dt);
+      const stredBosse = this.x + this.sirka / 2;
+      const stredHrace = hrac.x + hrac.sirka / 2;
+      this.smer = stredHrace < stredBosse ? -1 : 1;
+
+      this.casPauzy = odectiCas(this.casPauzy, dt);
+      if (this.casPauzy === 0) {
+        this.nazevUtoku = this.vyberUtok();
+        this.utok = TOVARNA_UTOKU[this.nazevUtoku]();
+        this.utok.zacni(this, svet, hrac);
+      }
+    }
+  }
+
+  /**
+   * Posune bosse o jeden krok směrem k cíli stálou rychlostí.
+   * @returns {boolean} true = je v cíli
+   */
+  letNa(cilX, cilY, rychlost, dt) {
+    const dx = cilX - this.x;
+    const dy = cilY - this.y;
+    // Pythagorova věta: vzdálenost k cíli.
+    const vzdalenost = Math.hypot(dx, dy);
+    const krok = rychlost * dt;
+    if (vzdalenost <= krok) {
+      this.x = cilX;
+      this.y = cilY;
+      return true;
+    }
+    // dx / vzdalenost = jak velký díl kroku jde do osy X (a totéž pro Y).
+    this.x += (dx / vzdalenost) * krok;
+    this.y += (dy / vzdalenost) * krok;
+    return false;
+  }
+
+  /**
+   * Zásah míčkem (nebo později raketou).
+   * @param {number} poskozeni – kolik životů ubrat
+   */
+  zasah(poskozeni) {
+    if (this.porazen) return;
+    this.zivoty = Math.max(0, this.zivoty - poskozeni);
+    this.casZasahu = 0.06;
+  }
+
+  /**
+   * Nakreslí bosse. Zatím jednoduché tvary, ať je poznat
+   * letadlo s krokodýlí hlavou a kam se dívá.
+   * Kreslíme ho "otočeného doprava" kolem jeho středu
+   * a pro pohled doleva ho celé zrcadlíme (scale -1).
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  vykresli(ctx) {
+    // Houpání ve vzduchu – jen vizuální (hitbox se nehýbe).
+    const houpani = Math.sin(this.cas * 5) * 5;
+    const zasazen = this.casZasahu > 0;
+    const telo = zasazen ? BARVY.bombardinoZasah : BARVY.bombardino;
+    const tmave = zasazen ? BARVY.bombardinoZasah : BARVY.bombardinoTmave;
+
+    ctx.save();
+    ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2 + houpani);
+    ctx.scale(this.smer, 1); // zrcadlení: smer = -1 → otočí se doleva
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+
+    // Ocasní ploutev (vzadu = vlevo).
+    ctx.beginPath();
+    ctx.moveTo(-104, 0);
+    ctx.lineTo(-96, -46);
+    ctx.lineTo(-66, 0);
+    ctx.closePath();
+    ctx.fillStyle = tmave;
+    ctx.fill();
+    ctx.stroke();
+
+    // Trup.
+    ctx.beginPath();
+    ctx.roundRect(-104, -12, 170, 42, 20);
+    ctx.fillStyle = telo;
+    ctx.fill();
+    ctx.stroke();
+
+    // Křídlo s motorem a vrtulí.
+    ctx.beginPath();
+    ctx.roundRect(-44, 4, 92, 14, 6);
+    ctx.fillStyle = tmave;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(30, 22, 10, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.bomba;
+    ctx.fill();
+    // Vrtule – rychle se točící elipsa (šířka se mění s časem).
+    ctx.beginPath();
+    ctx.ellipse(42, 22, 3, 16 * Math.abs(Math.sin(this.cas * 40)) + 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Krokodýlí hlava vepředu: horní a dolní čelist.
+    ctx.beginPath();
+    ctx.roundRect(56, -10, 54, 22, 6);
+    ctx.fillStyle = telo;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(56, 14, 48, 12, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Zuby – bílé trojúhelníčky mezi čelistmi.
+    ctx.fillStyle = BARVY.zuby;
+    for (let zubX = 62; zubX <= 100; zubX += 8) {
+      ctx.beginPath();
+      ctx.moveTo(zubX, 12);
+      ctx.lineTo(zubX + 4, 18);
+      ctx.lineTo(zubX + 8, 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Oko na hlavě.
+    ctx.beginPath();
+    ctx.arc(68, -16, 8, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.zuby;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(71, -16, 3, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.hracObrys;
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
