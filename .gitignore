@@ -1,0 +1,4 @@
+# Systémové soubory, které do repozitáře nepatří
+Thumbs.db
+desktop.ini
+.DS_Store

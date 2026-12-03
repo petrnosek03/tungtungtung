@@ -1,0 +1,69 @@
+// =============================================================
+// main.js – vstupní bod hry
+// =============================================================
+// Tento soubor načítá stránka index.html. Jeho úkolem je jen
+// "poskládat" hru z jednotlivých dílů:
+//   - najít plátno (canvas) na stránce,
+//   - vytvořit vstup (klávesnice, myš) a hráče,
+//   - spustit herní smyčku.
+// Samotná logika žije v ostatních souborech.
+// =============================================================
+
+import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
+import { spustSmycku } from './smycka.js';
+import { Vstup } from './vstup.js';
+import { Hrac } from './hrac.js';
+
+// --- Plátno ---
+// <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
+const platno = document.getElementById('platno');
+
+// getContext('2d') nám dá "štětec" (kontext) s funkcemi
+// fillRect, drawImage, fillText… Všechno kreslení jde přes něj.
+const ctx = platno.getContext('2d');
+
+// Vnitřní rozlišení plátna = rozlišení herního světa.
+// (Velikost na obrazovce řeší CSS, viz css/styl.css.)
+platno.width = SIRKA_PLATNA;
+platno.height = VYSKA_PLATNA;
+
+// --- Herní objekty ---
+const vstup = new Vstup(platno);
+const hrac = new Hrac(200, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+
+// --- Jeden herní krok ---
+function aktualizuj(dt) {
+  hrac.aktualizuj(dt, vstup);
+  // Až všichni zpracují vstup, smažeme "nové stisky".
+  vstup.konecKroku();
+}
+
+// --- Vykreslení jednoho snímku ---
+// Kreslíme jako malíř: nejdřív pozadí, pak věci vpředu.
+// Co se nakreslí později, překryje to, co je pod tím.
+function vykresli() {
+  // 1) Pozadí – vyplníme celé plátno a tím smažeme minulý snímek.
+  ctx.fillStyle = BARVY.pozadi;
+  ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+
+  // 2) Podlaha – od úrovně podlahy až po spodní okraj.
+  ctx.fillStyle = BARVY.podlaha;
+  ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
+
+  // 3) Hráč.
+  hrac.vykresli(ctx);
+
+  // 4) Nápověda k ovládání (dočasná, pro testování).
+  ctx.fillStyle = BARVY.text;
+  ctx.font = '20px Georgia, serif';
+  ctx.fillText('A / D – chůze    W – skok    (fáze 0: prototyp)', 24, 40);
+}
+
+// --- Ladění ---
+// Zpřístupníme si herní objekty v konzoli prohlížeče (F12 → Console).
+// Napíšeš-li tam např. "ladeni.hrac", uvidíš aktuální pozici a rychlost
+// Sahura. Hodí se při ladění i při automatickém testování.
+window.ladeni = { hrac, vstup, aktualizuj };
+
+// --- Start ---
+spustSmycku(aktualizuj, vykresli);

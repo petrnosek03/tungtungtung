@@ -1,0 +1,64 @@
+// =============================================================
+// config.js – všechna nastavitelná čísla hry na jednom místě
+// =============================================================
+// Proč samostatný soubor? Když budeme ladit, jak vysoko Sahur
+// skáče nebo jak rychle běhá, nemusíme hledat čísla po celém
+// kódu – změníme je tady a projeví se všude.
+//
+// "export" znamená, že tyto konstanty mohou ostatní soubory
+// načíst pomocí "import { ... } from './config.js'".
+// =============================================================
+
+// --- Rozměry herního plátna (v pixelech) ---
+// Hra se vždy počítá v rozlišení 1280×720 (poměr stran 16:9).
+// Na obrazovce se pak plátno pomocí CSS zvětší nebo zmenší,
+// ale herní logika o tom vůbec neví – pro ni je svět vždy stejně velký.
+export const SIRKA_PLATNA = 1280;
+export const VYSKA_PLATNA = 720;
+
+// --- Herní smyčka ---
+// Hru aktualizujeme 60× za sekundu, bez ohledu na rychlost monitoru.
+// Díky tomu se hra chová stejně na 60Hz i 144Hz monitoru.
+export const KROKU_ZA_SEKUNDU = 60;
+
+// --- Fyzika ---
+// Jednotky: pixely za sekundu (rychlost) a pixely za sekundu² (zrychlení).
+export const GRAVITACE = 2400;        // jak silně padá vše dolů
+export const MAX_RYCHLOST_PADU = 1400; // strop rychlosti pádu, aby postava "neprolétla" podlahou
+
+// --- Svět ---
+// Y-ová souřadnice horní hrany podlahy. Pozor: na Canvasu roste osa Y
+// SMĚREM DOLŮ, takže 0 je horní okraj a 720 dolní okraj plátna.
+export const UROVEN_PODLAHY = 620;
+
+// --- Hráč (Tung Tung Tung Sahur) ---
+export const HRAC = {
+  sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
+  vyska: 90,          // výška obdélníku
+  rychlostChuze: 380, // vodorovná rychlost v px/s
+  silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
+};
+
+// --- Ovládání ---
+// Používáme "kódy kláves" (KeyW, KeyA…), ne znaky ("w", "a").
+// Kód označuje FYZICKOU klávesu, takže ovládání funguje stejně
+// na české i anglické klávesnici a nevadí ani zapnutý Caps Lock.
+// Tlačítka myši si pojmenováváme sami (viz vstup.js).
+export const OVLADANI = {
+  vlevo: 'KeyA',
+  vpravo: 'KeyD',
+  skok: 'KeyW',
+  skrceni: 'KeyS',      // zatím nevyužito – přijde ve fázi 1
+  utok: 'MysLeva',      // zatím nevyužito – úder pálkou do míčku
+  kotoul: 'MysPrava',   // zatím nevyužito – kotoul s nezranitelností
+};
+
+// --- Barvy (dočasné, než budeme mít grafiku) ---
+// Sépiové tóny už teď, ať si zvykáme na atmosféru starého filmu.
+export const BARVY = {
+  pozadi: '#e8d9b5',
+  podlaha: '#6b4a2b',
+  hrac: '#8a5a2e',
+  hracObrys: '#2b1a0e',
+  text: '#2b1a0e',
+};

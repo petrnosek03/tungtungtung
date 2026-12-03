@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tung Tung Tung Sahur – 2D plošinovka s boss souboji proti brainrot postavám. Hraj přímo v prohlížeči.">
+  <title>TungTung.cz – Dobrodružství Tung Tung Tung Sahura</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styl.css">
+  <!-- type="module" = moderní JavaScript s import/export.
+       Moduly se spouští až po načtení celé stránky, takže
+       <canvas> už v tu chvíli existuje. -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Nadpis je vizuálně skrytý (viz styl.css), ale stránka ho má
+       mít kvůli čtečkám obrazovky a vyhledávačům. -->
+  <h1>Dobrodružství Tung Tung Tung Sahura</h1>
+
+  <!-- Text uvnitř <canvas> se zobrazí jen v prohlížeči,
+       který plátno vůbec nepodporuje. -->
+  <canvas id="platno" width="1280" height="720">
+    Tvůj prohlížeč nepodporuje element canvas, hru proto nelze spustit.
+  </canvas>
+
+  <noscript>
+    <p class="upozorneni">Hra potřebuje zapnutý JavaScript. Zapni ho prosím v nastavení prohlížeče.</p>
+  </noscript>
+</body>
+</html>
