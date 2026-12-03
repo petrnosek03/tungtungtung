@@ -27,7 +27,7 @@ export const KROKU_ZA_SEKUNDU = 60;
 // a "ostřejší". Výška skoku ≈ silaSkoku² / (2 × GRAVITACE),
 // doba letu ≈ 2 × silaSkoku / GRAVITACE. (Ve hře vyjde skok o pár
 // pixelů nižší, protože se počítá po krocích 1/60 s, ne plynule.)
-export const GRAVITACE = 3800;        // jak silně padá vše dolů
+export const GRAVITACE = 4200;        // jak silně padá vše dolů
 export const MAX_RYCHLOST_PADU = 1900; // strop rychlosti pádu, aby postava "neprolétla" podlahou
 
 // --- Svět ---
@@ -46,8 +46,8 @@ export const HRAC = {
   sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
   vyska: 90,          // výška obdélníku
   vyskaSkrcena: 55,   // výška při skrčení (S)
-  rychlostChuze: 480, // vodorovná rychlost v px/s
-  silaSkoku: 1200,    // počáteční rychlost nahoru → skok ≈ 180 px, let ≈ 0,62 s
+  rychlostChuze: 530, // vodorovná rychlost v px/s
+  silaSkoku: 1260,    // počáteční rychlost nahoru → skok ≈ 180 px, let ≈ 0,6 s
   zivoty: 3,
   nezranitelnostPoZasahu: 1.5, // s – ochranná doba po zásahu (bliká)
   odskokPoZasahu: 650,         // px/s – malý poskok nahoru po zásahu
