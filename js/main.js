@@ -82,7 +82,7 @@ function vykresli() {
   // 5) Nápověda k ovládání (dočasná, pro testování).
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A / D – chůze    W – skok    S – skrčení    S + W – seskok    levé tlačítko – střelba    (fáze 1)', 24, 40);
+  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. střelba   pravé tl. kotoul   (fáze 1)', 24, 40);
 }
 
 // --- Ladění ---

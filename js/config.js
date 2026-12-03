@@ -46,6 +46,13 @@ export const HRAC = {
   silaSkoku: 950,     // počáteční rychlost směrem nahoru při skoku
 };
 
+// --- Kotoul (pravé tlačítko myši) ---
+export const KOTOUL = {
+  rychlost: 750,  // px/s – za 0,3 s tedy urazí asi 225 px
+  trvani: 0.3,    // jak dlouho kotoul trvá (a jak dlouho je Sahur nezranitelný)
+  prodleva: 0.35, // pauza po kotoulu, než jde udělat další
+};
+
 // --- Baseballový míček (útok) ---
 export const MIC = {
   rychlost: 900,   // px/s
@@ -67,7 +74,7 @@ export const OVLADANI = {
   skok: 'KeyW',
   skrceni: 'KeyS',      // skrčení; na plošině S + W = seskok
   utok: 'MysLeva',      // úder pálkou do míčku (lze držet)
-  kotoul: 'MysPrava',   // zatím nevyužito – kotoul s nezranitelností
+  kotoul: 'MysPrava',   // kotoul s nezranitelností
 };
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---
@@ -81,5 +88,6 @@ export const BARVY = {
   terc: '#7a2a1f',
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
+  hracKotoul: '#d9a066',
   text: '#2b1a0e',
 };

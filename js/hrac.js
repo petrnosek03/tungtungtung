@@ -8,10 +8,18 @@
 // Rychlost (vx, vy) je v pixelech za sekundu:
 //   vx > 0 → doprava, vx < 0 → doleva
 //   vy > 0 → dolů,    vy < 0 → nahoru (osa Y na Canvasu roste dolů!)
+//
+// Jeden herní krok (metoda aktualizuj) má tyto části:
+//   1) odpočet časovačů (prodlevy, trvání kotoulu…)
+//   2) zahájení kotoulu, pokud o něj hráč požádal
+//   3) BUĎ pohyb při kotoulu, NEBO běžné ovládání (chůze, skrčení, skok, gravitace)
+//   4) posun podle rychlosti + kolize s podlahou, plošinami a okraji
+//   5) střelba (ne během kotoulu)
 // =============================================================
 
 import {
   HRAC,
+  KOTOUL,
   OVLADANI,
   GRAVITACE,
   MAX_RYCHLOST_PADU,
@@ -22,6 +30,24 @@ import {
   BARVY,
 } from './config.js';
 import { Mic } from './mic.js';
+
+/**
+ * Odečte od časovače uplynulý čas a nikdy nejde pod nulu.
+ *
+ * Proč ne jen "cas - dt"? Počítač ukládá desetinná čísla ve dvojkové
+ * soustavě a 1/60 v ní nejde zapsat přesně (stejně jako 1/3 nejde
+ * přesně zapsat desetinně: 0,333…). Po 18 odečtech 1/60 od 0,3 tak
+ * nezbyde přesně 0, ale nepatrné 0,00000000000000005 – a časovač by
+ * běžel o celý krok déle. Zbytky menší než miliardtina sekundy proto
+ * bereme jako nulu.
+ * @param {number} cas – současná hodnota časovače
+ * @param {number} dt – uplynulý čas
+ * @returns {number} nová hodnota (>= 0)
+ */
+function odectiCas(cas, dt) {
+  const zbytek = cas - dt;
+  return zbytek > 1e-9 ? zbytek : 0;
+}
 
 export class Hrac {
   /**
@@ -35,16 +61,30 @@ export class Hrac {
     this.vyska = HRAC.vyska;
     this.vx = 0;
     this.vy = 0;
-    this.naZemi = false; // stojí právě na pevné zemi? (smí skočit)
-    this.smer = 1;       // kam se kouká: 1 = doprava, -1 = doleva
+    this.naZemi = false;  // stojí právě na pevné zemi? (smí skočit)
+    this.smer = 1;        // kam se kouká: 1 = doprava, -1 = doleva
     this.skrceny = false; // je právě skrčený (drží S na zemi)?
 
     // Na čem právě stojí: 'podlaha', konkrétní objekt Plosina, nebo null (je ve vzduchu).
     this.podlozka = null;
-    // Odpočet (v sekundách), po který Sahur propadá plošinami po S + W.
-    this.casPropadavani = 0;
-    // Odpočet do dalšího možného výstřelu.
-    this.casDoVystrelu = 0;
+
+    // --- Časovače (všechny v sekundách, odpočítávají se k nule) ---
+    this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
+    this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit
+    this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
+    this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
+
+    this.smerKotoulu = 1;               // kam se právě kutálí
+    this.kotoulVeVzduchuPouzit = false; // ve vzduchu smí jen jeden kotoul za skok
+  }
+
+  /**
+   * Je hráč právě nezranitelný? (Zatím jen během kotoulu,
+   * v dalším kroku přibude krátká nezranitelnost po zásahu.)
+   * "get" = čte se jako vlastnost: hrac.nezranitelny (bez závorek).
+   */
+  get nezranitelny() {
+    return this.casKotoulu > 0;
   }
 
   /**
@@ -54,12 +94,98 @@ export class Hrac {
    * @param {{plosiny: import('./svet.js').Plosina[], micky: Mic[]}} svet
    */
   aktualizuj(dt, vstup, svet) {
-    // --- 1) Vodorovný pohyb podle kláves ---
+    // --- 1) Časovače ---
+    this.odpocitejCasovace(dt);
+
+    // Kterým směrem hráč drží šipky: -1 = A, 1 = D, 0 = nic (nebo obojí).
     let smerPohybu = 0;
     if (vstup.drzi(OVLADANI.vlevo)) smerPohybu -= 1;
     if (vstup.drzi(OVLADANI.vpravo)) smerPohybu += 1;
-    // Když hráč drží A i D zároveň, odečtou se na 0 a stojí.
 
+    // --- 2) Zahájení kotoulu ---
+    if (vstup.stiskl(OVLADANI.kotoul) && this.muzeKotoul()) {
+      this.zacniKotoul(smerPohybu);
+    }
+
+    // --- 3) Pohyb: kotoul, nebo běžné ovládání ---
+    if (this.casKotoulu > 0) {
+      // Při kotoulu letí stálou rychlostí vodorovně a gravitace
+      // na něj nepůsobí (krátký "dash", jako v Cupheadu).
+      this.vx = this.smerKotoulu * KOTOUL.rychlost;
+      this.vy = 0;
+    } else {
+      this.ovladani(dt, vstup, smerPohybu);
+    }
+
+    // --- 4) Posun a kolize ---
+    this.pohybAKolize(dt, svet);
+
+    // --- 5) Střelba (během kotoulu se střílet nedá) ---
+    if (this.casKotoulu === 0) {
+      this.strelba(vstup, svet);
+    }
+  }
+
+  /** Sníží všechny časovače o uplynulý čas (nikdy pod nulu). */
+  odpocitejCasovace(dt) {
+    this.casPropadavani = odectiCas(this.casPropadavani, dt);
+    this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
+    this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
+
+    if (this.casKotoulu > 0) {
+      this.casKotoulu = odectiCas(this.casKotoulu, dt);
+      if (this.casKotoulu === 0) {
+        this.ukonciKotoul();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------
+  // Kotoul
+  // ------------------------------------------------------------
+
+  /** Smí teď hráč zahájit kotoul? */
+  muzeKotoul() {
+    if (this.casKotoulu > 0) return false;   // už se kutálí
+    if (this.casDoKotoulu > 0) return false; // ještě běží prodleva
+    // Na zemi vždy; ve vzduchu jen jednou za skok.
+    return this.naZemi || !this.kotoulVeVzduchuPouzit;
+  }
+
+  /**
+   * Zahájí kotoul.
+   * @param {number} smerPohybu – držený směr (-1, 0, 1); při 0 se
+   *   kutálí tam, kam se Sahur kouká.
+   */
+  zacniKotoul(smerPohybu) {
+    this.smerKotoulu = smerPohybu !== 0 ? smerPohybu : this.smer;
+    this.smer = this.smerKotoulu;
+    this.casKotoulu = KOTOUL.trvani;
+    if (!this.naZemi) {
+      this.kotoulVeVzduchuPouzit = true;
+    }
+    this.skrceny = false;
+    // Při kotoulu je Sahur "schoulený" – stejně malý jako při skrčení.
+    this.nastavVysku(HRAC.vyskaSkrcena);
+  }
+
+  /** Ukončí kotoul: narovná se a spustí prodlevu. */
+  ukonciKotoul() {
+    this.nastavVysku(HRAC.vyska);
+    this.casDoKotoulu = KOTOUL.prodleva;
+  }
+
+  // ------------------------------------------------------------
+  // Běžné ovládání (chůze, skrčení, skok, gravitace)
+  // ------------------------------------------------------------
+
+  /**
+   * @param {number} dt
+   * @param {import('./vstup.js').Vstup} vstup
+   * @param {number} smerPohybu – -1, 0 nebo 1
+   */
+  ovladani(dt, vstup, smerPohybu) {
+    // --- Chůze ---
     this.vx = smerPohybu * HRAC.rychlostChuze;
 
     // Směr pohledu měníme jen při pohybu – když hráč pustí klávesy,
@@ -68,7 +194,7 @@ export class Hrac {
       this.smer = smerPohybu;
     }
 
-    // --- 1b) Skrčení ---
+    // --- Skrčení ---
     // Skrčit se dá jen na zemi. Skrčený Sahur nechodí (jen se otáčí),
     // ale je nižší, takže pod ním proletí střely mířené výš.
     this.nastavSkrceni(vstup.drzi(OVLADANI.skrceni) && this.naZemi);
@@ -76,7 +202,7 @@ export class Hrac {
       this.vx = 0;
     }
 
-    // --- 2) Skok, nebo seskok z plošiny ---
+    // --- Skok, nebo seskok z plošiny ---
     // Skočit smí jen ze země (žádný dvojskok – zatím).
     if (vstup.stiskl(OVLADANI.skok) && this.naZemi) {
       const stojiNaPlosine = this.podlozka !== null && this.podlozka !== 'podlaha';
@@ -90,18 +216,24 @@ export class Hrac {
       this.naZemi = false;
     }
 
-    // Odpočet propadávání (nikdy pod nulu).
-    this.casPropadavani = Math.max(0, this.casPropadavani - dt);
-
-    // --- 3) Gravitace ---
+    // --- Gravitace ---
     // Každý krok přičteme k rychlosti pádu kousek gravitace.
     // Proto skok vypadá jako oblouk: nahoru zpomaluje, dolů zrychluje.
     this.vy += GRAVITACE * dt;
     if (this.vy > MAX_RYCHLOST_PADU) {
       this.vy = MAX_RYCHLOST_PADU;
     }
+  }
 
-    // --- 4) Posun podle rychlosti ---
+  // ------------------------------------------------------------
+  // Posun a kolize
+  // ------------------------------------------------------------
+
+  /**
+   * @param {number} dt
+   * @param {{plosiny: import('./svet.js').Plosina[]}} svet
+   */
+  pohybAKolize(dt, svet) {
     // Než se pohneme, zapamatujeme si, kde byla spodní hrana (nohy).
     // Potřebujeme to u plošin: dopadnout smí jen ten, kdo byl
     // v minulém kroku NAD plošinou.
@@ -111,7 +243,7 @@ export class Hrac {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // --- 5) Kolize s podlahou a plošinami ---
+    // --- Podlaha a plošiny ---
     this.naZemi = false;
     this.podlozka = null;
     const spodek = this.y + this.vyska;
@@ -136,20 +268,43 @@ export class Hrac {
       }
     }
 
-    // --- 6) Okraje obrazovky ---
+    // Po dopadu na zem se znovu "nabije" kotoul ve vzduchu.
+    if (this.naZemi) {
+      this.kotoulVeVzduchuPouzit = false;
+    }
+
+    // --- Okraje obrazovky ---
     // Boss aréna je jedna obrazovka, hráč z ní nesmí utéct.
     if (this.x < 0) this.x = 0;
     if (this.x + this.sirka > SIRKA_PLATNA) this.x = SIRKA_PLATNA - this.sirka;
+  }
 
-    // --- 7) Střelba ---
-    // Střílí se DRŽENÍM tlačítka; prodleva hlídá, aby z pálky
-    // nevyletělo 60 míčků za sekundu. Střílíme až po pohybu,
-    // aby míček vyletěl z místa, kde Sahur v tomto kroku opravdu je.
+  /**
+   * Postaví hráče nohama přesně na zadanou výšku a zastaví pád.
+   * @param {number} vyskaPovrchu – Y horní hrany podlahy/plošiny
+   * @param {'podlaha'|import('./svet.js').Plosina} podlozka – na čem stojí
+   */
+  postavNa(vyskaPovrchu, podlozka) {
+    this.y = vyskaPovrchu - this.vyska;
+    this.vy = 0;
+    this.naZemi = true;
+    this.podlozka = podlozka;
+  }
+
+  // ------------------------------------------------------------
+  // Střelba
+  // ------------------------------------------------------------
+
+  /**
+   * Střílí se DRŽENÍM tlačítka; prodleva hlídá, aby z pálky
+   * nevyletělo 60 míčků za sekundu. Střílíme až po pohybu,
+   * aby míček vyletěl z místa, kde Sahur v tomto kroku opravdu je.
+   */
+  strelba(vstup, svet) {
     // Ptáme se na "drží" NEBO "stiskl": rychlé kliknutí totiž může
     // trvat kratší dobu než jeden herní krok – tlačítko je stisknuté
     // i puštěné dřív, než se hra stihne zeptat "drží?", a výstřel
     // by se ztratil. "stiskl" si ho zapamatuje až do dalšího kroku.
-    this.casDoVystrelu = Math.max(0, this.casDoVystrelu - dt);
     const chceStrilet = vstup.drzi(OVLADANI.utok) || vstup.stiskl(OVLADANI.utok);
     if (chceStrilet && this.casDoVystrelu === 0) {
       svet.micky.push(this.vystrel());
@@ -169,44 +324,51 @@ export class Hrac {
     return new Mic(x, y, this.smer);
   }
 
-  /**
-   * Postaví hráče nohama přesně na zadanou výšku a zastaví pád.
-   * @param {number} vyskaPovrchu – Y horní hrany podlahy/plošiny
-   * @param {'podlaha'|import('./svet.js').Plosina} podlozka – na čem stojí
-   */
-  postavNa(vyskaPovrchu, podlozka) {
-    this.y = vyskaPovrchu - this.vyska;
-    this.vy = 0;
-    this.naZemi = true;
-    this.podlozka = podlozka;
-  }
+  // ------------------------------------------------------------
+  // Výška postavy (skrčení, kotoul)
+  // ------------------------------------------------------------
 
   /**
    * Skrčí hráče, nebo ho zase narovná.
-   * Výška se mění tak, aby NOHY zůstaly na místě: když se obdélník
-   * zmenší o 35 px, posuneme jeho horní hranu (y) o 35 px dolů.
    * @param {boolean} skrcit – true = skrčit, false = narovnat
    */
   nastavSkrceni(skrcit) {
-    const novaVyska = skrcit ? HRAC.vyskaSkrcena : HRAC.vyska;
+    this.nastavVysku(skrcit ? HRAC.vyskaSkrcena : HRAC.vyska);
+    this.skrceny = skrcit;
+  }
+
+  /**
+   * Změní výšku postavy tak, aby NOHY zůstaly na místě: když se
+   * obdélník zmenší o 35 px, posuneme jeho horní hranu (y) o 35 px dolů.
+   * @param {number} novaVyska
+   */
+  nastavVysku(novaVyska) {
     if (novaVyska !== this.vyska) {
       this.y += this.vyska - novaVyska;
       this.vyska = novaVyska;
     }
-    this.skrceny = skrcit;
   }
+
+  // ------------------------------------------------------------
+  // Kreslení
+  // ------------------------------------------------------------
 
   /**
    * Nakreslí hráče.
    * @param {CanvasRenderingContext2D} ctx – "štětec" plátna
    */
   vykresli(ctx) {
-    // Tělo – plný obdélník s obrysem.
-    ctx.fillStyle = BARVY.hrac;
-    ctx.fillRect(this.x, this.y, this.sirka, this.vyska);
+    // Během kotoulu je Sahur světlejší a zakulacený – hráč tak
+    // na první pohled vidí, že je právě nezranitelný.
+    ctx.fillStyle = this.casKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
-    ctx.strokeRect(this.x, this.y, this.sirka, this.vyska);
+
+    ctx.beginPath();
+    const zaobleni = this.casKotoulu > 0 ? this.vyska / 2 : 0;
+    ctx.roundRect(this.x, this.y, this.sirka, this.vyska, zaobleni);
+    ctx.fill();
+    ctx.stroke();
 
     // "Oko" – malý čtvereček na straně, kam se Sahur kouká.
     // Díky němu hned vidíme, že se směr pohledu mění správně.
