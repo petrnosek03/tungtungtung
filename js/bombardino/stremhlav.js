@@ -10,7 +10,7 @@
 //   'zamek'  – zastaví se, nakloní a značka ztmavne → teď spadne,
 //   'pad'    – střemhlav dolů; kdo je pod ním, dostane zásah,
 //   'naZemi' – chvíli leží na zemi (snadný cíl, bere dvojnásobné poškození);
-//              pošle do stran rázové vlny (přeskočit),
+//              od poloviny životů pošle do stran rázové vlny (přeskočit),
 //   'vzlet'  – vzlétne zpátky nahoru; pak buď další pád, nebo konec.
 // =============================================================
 
@@ -104,10 +104,11 @@ export class Stremhlav {
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
         boss.nasobicPoskozeni = STREMHLAV.poskozeniNaZemi; // leží → bere víc
-        // Rázové vlny do obou stran (od vzteku STREMHLAV.vlnyOdVzteku).
+        // Rázové vlny do obou stran – jen když boss klesl na polovinu
+        // životů a níž (STREMHLAV.vlnyPodZivoty).
         // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
-        if (boss.vztek >= STREMHLAV.vlnyOdVzteku) {
+        if (boss.zivoty / boss.maxZivoty <= STREMHLAV.vlnyPodZivoty) {
           const pul = STREMHLAV.vlna.sirka / 2;
           svet.strelyBosse.push(new Vlna(boss.x + pul, -1));
           svet.strelyBosse.push(new Vlna(boss.x + boss.sirka - pul, 1));

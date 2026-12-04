@@ -189,7 +189,8 @@ export const STREMHLAV = {
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
   pocetPadu: [2, 2, 3],   // kolik pádů za útok (podle vzteku)
-  vlnyOdVzteku: 0,        // od jakého vzteku posílá rázové vlny (0 = vždy)
+  // Rázové vlny posílá, až když má boss nejvýš tuto část životů (0,5 = polovina).
+  vlnyPodZivoty: 0.5,
   vlna: {
     rychlost: 650,        // px/s
     sirka: 34,
