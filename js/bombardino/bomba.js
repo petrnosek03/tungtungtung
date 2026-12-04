@@ -8,12 +8,16 @@
 // Celou dobu pádu je na povrchu vidět STÍN, který roste, jak se
 // bomba blíží. To je "telegraf" – varování, kam bomba dopadne.
 //
-// Bomba i Vybuch mají stejné rozhraní jako ostatní střely bosse:
-//   hitbox, zivy, aktualizuj(dt, svet), vykresli(ctx)
+// Ještě PŘED vypuštěním bomby ukáže nálet na zemi Znacku – obrys
+// toho, kam až dosáhne výbuch. Bomba totiž padá jen 0,2 s, což je
+// rychleji, než hráč stihne zareagovat; značka mu dá čas navíc.
+//
+// Znacka, Bomba i Vybuch mají stejné rozhraní jako ostatní střely bosse:
+//   hitbox, zivy, skodi, aktualizuj(dt, svet), vykresli(ctx)
+// "skodi" říká, jestli dotek zraňuje (značka je jen obrázek).
 // =============================================================
 
 import { BOMBA, UROVEN_PODLAHY, BARVY } from '../config.js';
-import { odectiCas } from '../casovac.js';
 
 /**
  * Najde nejvyšší povrch pod bodem (x, y): plošinu, nad kterou bod je,
@@ -32,6 +36,64 @@ function najdiPovrch(x, y, plosiny) {
   return povrch;
 }
 
+export class Znacka {
+  /**
+   * @param {number} x – střed budoucího dopadu
+   * @param {{plosiny: object[]}} svet
+   * @param {number} predstih – za kolik sekund bomba vypadne
+   */
+  constructor(x, svet, predstih) {
+    this.x = x;
+    this.povrch = najdiPovrch(x, 0, svet.plosiny);
+    this.predstih = predstih;
+    this.cas = 0;        // jak dlouho už značka svítí
+    this.zivy = true;    // zhasne ji nálet, až nad ní pustí bombu
+    this.skodi = false;  // značka je jen varování, nezraňuje
+  }
+
+  // Značka nezraňuje, hitbox má jen kvůli společnému rozhraní.
+  get hitbox() {
+    return { x: this.x, y: this.povrch, sirka: 0, vyska: 0 };
+  }
+
+  aktualizuj(dt) {
+    this.cas += dt;
+  }
+
+  vykresli(ctx) {
+    // Značka postupně "naskakuje": 0 = právě se objevila, 1 = bomba padá.
+    const postup = Math.min(this.cas / this.predstih, 1);
+    ctx.save();
+    const polosirka = BOMBA.sirkaVybuchu / 2;
+    ctx.strokeStyle = BARVY.znacka;
+    ctx.fillStyle = BARVY.znacka;
+    ctx.lineWidth = 4;
+
+    // Průsvitná výplň, která s blížící se bombou sytí.
+    // Obrys je přesně tak široký jako výbuch – hráč vidí, kam až dosáhne.
+    ctx.globalAlpha = 0.15 + postup * 0.25;
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.povrch, polosirka, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Přerušovaný obrys = "tady to bude".
+    ctx.globalAlpha = 0.6 + postup * 0.4;
+    ctx.setLineDash([12, 8]);
+    ctx.stroke();
+
+    // Dvě svislé čárky na krajích – hranice výbuchu jsou vidět
+    // i nad zemí, ne jen na ní.
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (const kraj of [this.x - polosirka, this.x + polosirka]) {
+      ctx.moveTo(kraj, this.povrch);
+      ctx.lineTo(kraj, this.povrch - 24);
+    }
+    ctx.stroke();
+    ctx.restore(); // vrátí průhlednost i plnou čáru pro další kreslení
+  }
+}
+
 export class Bomba {
   /**
    * @param {number} x – střed bomby vodorovně
@@ -46,6 +108,7 @@ export class Bomba {
     this.vyskaStartu = y;
     this.povrch = najdiPovrch(x, y, svet.plosiny);
     this.zivy = true;
+    this.skodi = true;
   }
 
   get hitbox() {
@@ -96,8 +159,9 @@ export class Vybuch {
   constructor(x, povrch) {
     this.x = x;
     this.povrch = povrch;
-    this.cas = BOMBA.trvaniVybuchu;
+    this.cas = 0;       // jak dlouho už výbuch trvá
     this.zivy = true;
+    this.skodi = true;  // jen na začátku; pak už je to jen kouř
   }
 
   get hitbox() {
@@ -110,16 +174,32 @@ export class Vybuch {
   }
 
   aktualizuj(dt) {
-    this.cas = odectiCas(this.cas, dt);
-    if (this.cas === 0) {
+    this.cas += dt;
+    // Malá rezerva (1e-9) kvůli nepřesnosti desetinných čísel – stejný
+    // důvod jako u odectiCas v casovac.js.
+    this.skodi = this.cas < BOMBA.trvaniVybuchu - 1e-9;
+    if (this.cas >= BOMBA.trvaniVybuchu + BOMBA.dohasinani - 1e-9) {
       this.zivy = false;
     }
   }
 
   vykresli(ctx) {
-    // Výbuch se během svého trvání zvětšuje a bledne.
-    const postup = 1 - this.cas / BOMBA.trvaniVybuchu; // 0 → 1
     const stredY = this.povrch - BOMBA.vyskaVybuchu / 2;
+
+    if (!this.skodi) {
+      // Dohasínání: šedý kouř, který mizí. Jiná barva = "už neškodí".
+      const zbyva = 1 - (this.cas - BOMBA.trvaniVybuchu) / BOMBA.dohasinani; // 1 → 0
+      ctx.globalAlpha = Math.max(zbyva, 0) * 0.6;
+      ctx.beginPath();
+      ctx.ellipse(this.x, stredY - 15, BOMBA.sirkaVybuchu / 2 * 0.8, BOMBA.vyskaVybuchu / 2 * 0.7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.kour;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    // Výbuch se během svého trvání zvětšuje a bledne.
+    const postup = this.cas / BOMBA.trvaniVybuchu; // 0 → 1
     ctx.globalAlpha = 1 - postup * 0.6;
     ctx.beginPath();
     ctx.ellipse(this.x, stredY, BOMBA.sirkaVybuchu / 2, BOMBA.vyskaVybuchu / 2 * (0.7 + postup * 0.3), 0, 0, Math.PI * 2);

@@ -104,6 +104,11 @@ export const NALET = {
   // rozestupu dělá z některých míst nepřežitelnou past. Vztek se proto
   // projevuje jen kratšími pauzami mezi útoky (BOMBARDINO.pauzaMeziUtoky).
   zuzeniRozestupu: 0,
+  // O kolik sekund dřív, než bomba vypadne, se na zemi ukáže značka
+  // (kde dopadne a kam až dosáhne výbuch). Bomba sama padá jen 0,2 s –
+  // to je rychlejší než lidská reakce (asi 0,25 s). Bez značky by šlo
+  // jen hádat, s ní jde reagovat: uhnout do mezery nebo kotoulem.
+  predstihZnacky: 0.3,
 };
 
 export const BOMBA = {
@@ -113,7 +118,11 @@ export const BOMBA = {
   maxRychlost: 3600,
   sirkaVybuchu: 170,
   vyskaVybuchu: 130,
-  trvaniVybuchu: 0.25,    // s – jak dlouho výbuch zraňuje
+  // Výbuch zraňuje jen krátce (0,15 s) – kratší než kotoul (0,2 s),
+  // takže dobře načasovaný kotoul ho celý "přečká". Pak ještě chvíli
+  // neškodně dohasíná jako kouř, aby bylo vidět, kde bouchlo.
+  trvaniVybuchu: 0.15,    // s – jak dlouho výbuch zraňuje
+  dohasinani: 0.2,        // s – neškodný kouř po výbuchu
 };
 
 // --- Ovládání ---
@@ -148,6 +157,8 @@ export const BARVY = {
   vybuchStred: '#f6d365',
   stin: 'rgba(43, 26, 14, 0.35)',
   zivotyBosse: '#a3261b',
+  znacka: '#a3261b',
+  kour: '#8c8070',               // dohasínající výbuch (už neškodí)            // varování, kam dopadne bomba
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',

@@ -102,7 +102,7 @@ export function aktualizujSvet(dt, svet, hrac) {
     strela.aktualizuj(dt, svet);
     // Když je hráč nezranitelný, zasah() nic neudělá – o to se
     // stará hrac.zasah(), ne my tady.
-    if (strela.zivy && prekryvaji(strela.hitbox, hrac)) {
+    if (strela.zivy && strela.skodi && prekryvaji(strela.hitbox, hrac)) {
       hrac.zasah();
     }
   }

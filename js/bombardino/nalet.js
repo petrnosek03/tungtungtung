@@ -9,11 +9,12 @@
 //   'navrat' – shora se vrátí na své místo vpravo nahoře.
 //
 // Kam bomby padnou, se spočítá hned na začátku (rozestup + náhodný
-// posun), takže se dá zobrazit stín a hráč má čas uhnout.
+// posun). Díky tomu můžeme kousek PŘED letadlem ukazovat na zemi
+// značky, kam bomby spadnou – hráč má čas uhnout.
 // =============================================================
 
 import { BOMBARDINO, NALET, SIRKA_PLATNA } from '../config.js';
-import { Bomba } from './bomba.js';
+import { Bomba, Znacka } from './bomba.js';
 
 export class Nalet {
   constructor() {
@@ -21,6 +22,7 @@ export class Nalet {
     this.smerPreletu = -1; // -1 = letí zprava doleva, 1 = zleva doprava
     this.mistaBomb = [];   // x-ové souřadnice, kde se pustí bomby (v pořadí přeletu)
     this.dalsiBomba = 0;   // index další bomby v mistaBomb
+    this.znacky = [];      // už ukázané značky (stejné pořadí jako mistaBomb)
   }
 
   /**
@@ -45,6 +47,7 @@ export class Nalet {
       this.mistaBomb.reverse();
     }
     this.dalsiBomba = 0;
+    this.znacky = [];
   }
 
   /**
@@ -74,11 +77,27 @@ export class Nalet {
       // Bomby: pustíme všechny, nad jejichž místem boss právě je
       // nebo které už přeletěl (střed bosse "překročil" místo).
       const stred = boss.x + boss.sirka / 2;
+
+      // Značky: ukážeme každou, ke které letadlo doletí do
+      // "predstihZnacky" sekund (dráha = rychlost × čas).
+      const dosahZnacek = NALET.rychlost * NALET.predstihZnacky;
+      while (this.znacky.length < this.mistaBomb.length) {
+        const misto = this.mistaBomb[this.znacky.length];
+        // Kolik px ještě zbývá, než bude letadlo nad místem.
+        const zbyva = (misto - stred) * this.smerPreletu;
+        if (zbyva > dosahZnacek) break;
+        const znacka = new Znacka(misto, svet, NALET.predstihZnacky);
+        this.znacky.push(znacka);
+        svet.strelyBosse.push(znacka);
+      }
+
       while (this.dalsiBomba < this.mistaBomb.length) {
         const misto = this.mistaBomb[this.dalsiBomba];
         const prekrocil = this.smerPreletu === -1 ? stred <= misto : stred >= misto;
         if (!prekrocil) break;
         svet.strelyBosse.push(new Bomba(misto, boss.y + boss.vyska, svet));
+        // Bomba padá – značku zhasneme, dál varuje stín pod bombou.
+        this.znacky[this.dalsiBomba].zivy = false;
         this.dalsiBomba += 1;
       }
 
