@@ -43,9 +43,11 @@ export const PLOSINA = {
 
 // --- Hráč (Tung Tung Tung Sahur) ---
 export const HRAC = {
-  sirka: 50,          // šířka obdélníku (později podle obrázku postavy)
-  vyska: 90,          // výška obdélníku
-  vyskaSkrcena: 55,   // výška při skrčení (S)
+  // Sahur je schválně malý – "hrdina proti něčemu mnohem silnějšímu".
+  // Boss je zhruba 8× širší a 2× vyšší než on.
+  sirka: 40,          // šířka obdélníku (později podle obrázku postavy)
+  vyska: 70,          // výška obdélníku
+  vyskaSkrcena: 42,   // výška při skrčení (S)
   rychlostChuze: 530, // vodorovná rychlost v px/s
   silaSkoku: 1260,    // počáteční rychlost nahoru → skok ≈ 180 px, let ≈ 0,6 s
   zivoty: 3,
@@ -55,12 +57,11 @@ export const HRAC = {
 
 // --- Kotoul (pravé tlačítko myši) ---
 export const KOTOUL = {
-  rychlost: 900,  // px/s – za 0,25 s tedy urazí 225 px
-  trvani: 0.25,   // jak dlouho kotoul trvá
-  // Nezranitelný je Sahur jen v PRVNÍ části kotoulu. Zbytek kotoulu
-  // je "zranitelný dojezd" – kotoul tedy chce správné načasování,
-  // nestačí ho jen zmáčknout kdykoli.
-  nezranitelnost: 0.15,
+  // Sahur je nezranitelný PO CELOU dobu kotoulu – co hráč vidí
+  // (zakulacený světlý Sahur), to platí. Těžkost dělá krátké trvání
+  // a prodleva: kotoul se musí načasovat a nejde spamovat.
+  rychlost: 1100, // px/s – za 0,2 s tedy urazí 220 px
+  trvani: 0.2,    // jak dlouho kotoul (a jeho nezranitelnost) trvá
   prodleva: 0.35, // pauza po kotoulu, než jde udělat další
 };
 
@@ -72,15 +73,17 @@ export const MIC = {
   poskozeni: 1,    // kolik životů ubere bossovi
   // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
   // skrčený, temeno je níž – a tím pádem i míček letí níž.
-  odTemene: 30,
+  odTemene: 20,
 };
 
 // --- Boss: Bombardino Crocodilo ---
 export const BOMBARDINO = {
-  sirka: 220,
-  vyska: 100,
+  // Velký boss proti malému Sahurovi. Kresba se podle těchto rozměrů
+  // sama zvětší (viz vykresli v bombardino.js).
+  sirka: 330,
+  vyska: 150,
   zivoty: 150,
-  klidX: 980,              // kde se vznáší mezi útoky (levý horní roh)
+  klidX: 900,              // kde se vznáší mezi útoky (levý horní roh)
   klidY: 50,
   rychlostPresunu: 900,    // px/s – jak rychle přelétá na místo
   pauzaNaZacatku: 1.2,     // s – než zaútočí poprvé
@@ -94,7 +97,7 @@ export const NALET = {
   vyska: 30,            // y letadla při přeletu
   rychlost: 1200,       // px/s
   // px mezi bombami. Musí být víc než šířka výbuchu + šířka Sahura
-  // (170 + 50), jinak mezi výbuchy nezbude mezera, kam uhnout.
+  // (170 + 40), jinak mezi výbuchy nezbude mezera, kam uhnout.
   rozestupBomb: 250,
   // O kolik px se rozestup zmenší s každým stupněm vzteku. Teď 0:
   // test ukázal, že s velkými rychlými bombami i malé zúžení

@@ -55,7 +55,6 @@ export class Hrac {
     this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
     this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit
     this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
-    this.casOchranyKotoulu = 0; // > 0 = nezranitelná část kotoulu (jen jeho začátek)
     this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
 
     this.smerKotoulu = 1;               // kam se právě kutálí
@@ -67,12 +66,12 @@ export class Hrac {
   }
 
   /**
-   * Je hráč právě nezranitelný? V ochranné (první) části kotoulu
+   * Je hráč právě nezranitelný? Po celou dobu kotoulu
    * a chvíli po zásahu.
    * "get" = čte se jako vlastnost: hrac.nezranitelny (bez závorek).
    */
   get nezranitelny() {
-    return this.casOchranyKotoulu > 0 || this.casNezranitelnosti > 0;
+    return this.casKotoulu > 0 || this.casNezranitelnosti > 0;
   }
 
   /** Došly životy? */
@@ -142,7 +141,6 @@ export class Hrac {
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
     this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
-    this.casOchranyKotoulu = odectiCas(this.casOchranyKotoulu, dt);
 
     if (this.casKotoulu > 0) {
       this.casKotoulu = odectiCas(this.casKotoulu, dt);
@@ -173,7 +171,6 @@ export class Hrac {
     this.smerKotoulu = smerPohybu !== 0 ? smerPohybu : this.smer;
     this.smer = this.smerKotoulu;
     this.casKotoulu = KOTOUL.trvani;
-    this.casOchranyKotoulu = KOTOUL.nezranitelnost;
     if (!this.naZemi) {
       this.kotoulVeVzduchuPouzit = true;
     }
@@ -352,7 +349,7 @@ export class Hrac {
 
   /**
    * Změní výšku postavy tak, aby NOHY zůstaly na místě: když se
-   * obdélník zmenší o 35 px, posuneme jeho horní hranu (y) o 35 px dolů.
+   * obdélník zmenší o 28 px, posuneme jeho horní hranu (y) o 28 px dolů.
    * @param {number} novaVyska
    */
   nastavVysku(novaVyska) {
@@ -378,9 +375,9 @@ export class Hrac {
       return;
     }
 
-    // Během kotoulu je Sahur zakulacený. Světlý je ale jen v ochranné
-    // části kotoulu – hráč tak přesně vidí, kdy je nezranitelný.
-    ctx.fillStyle = this.casOchranyKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
+    // Během kotoulu je Sahur zakulacený a světlý – hráč tak vidí,
+    // že je právě nezranitelný.
+    ctx.fillStyle = this.casKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
 
@@ -392,8 +389,8 @@ export class Hrac {
 
     // "Oko" – malý čtvereček na straně, kam se Sahur kouká.
     // Díky němu hned vidíme, že se směr pohledu mění správně.
-    const okoX = this.smer === 1 ? this.x + this.sirka - 18 : this.x + 8;
+    const okoX = this.smer === 1 ? this.x + this.sirka - 14 : this.x + 6;
     ctx.fillStyle = BARVY.hracObrys;
-    ctx.fillRect(okoX, this.y + 18, 10, 10);
+    ctx.fillRect(okoX, this.y + 12, 8, 8);
   }
 }

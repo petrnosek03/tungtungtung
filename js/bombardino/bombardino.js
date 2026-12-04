@@ -179,20 +179,24 @@ export class Bombardino {
    * letadlo s krokodýlí hlavou a kam se dívá.
    * Kreslíme ho "otočeného doprava" kolem jeho středu
    * a pro pohled doleva ho celé zrcadlíme (scale -1).
+   * Čísla v kresbě jsou navržená pro bosse širokého 220 px;
+   * "meritko" je zvětší na skutečnou velikost z config.js.
    * @param {CanvasRenderingContext2D} ctx
    */
   vykresli(ctx) {
     // Houpání ve vzduchu – jen vizuální (hitbox se nehýbe).
-    const houpani = Math.sin(this.cas * 5) * 5;
+    const meritko = this.sirka / 220;
+    const houpani = Math.sin(this.cas * 5) * 5 * meritko;
     const zasazen = this.casZasahu > 0;
     const telo = zasazen ? BARVY.bombardinoZasah : BARVY.bombardino;
     const tmave = zasazen ? BARVY.bombardinoZasah : BARVY.bombardinoTmave;
 
     ctx.save();
     ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2 + houpani);
-    ctx.scale(this.smer, 1); // zrcadlení: smer = -1 → otočí se doleva
+    // Zvětšení + zrcadlení: smer = -1 → otočí se doleva.
+    ctx.scale(this.smer * meritko, meritko);
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3 / meritko; // obrys stejně silný jako u ostatních věcí
 
     // Ocasní ploutev (vzadu = vlevo).
     ctx.beginPath();
