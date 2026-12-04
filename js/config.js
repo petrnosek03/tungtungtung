@@ -206,6 +206,7 @@ export const STREMHLAV = {
 // (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: pravé tlačítko
 // ji odpálí šikmo nahoru a boss hned po současném útoku letí nálet.
 // Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
+// Mine-li raketa, vrátí se Sahurovi – spotřebuje se jen zásahem.
 export const RPG = {
   // Při jakém podílu životů bosse RPG spadne. Víc čísel = víc RPG
   // za souboj (např. [0.55, 0.25]); teď jen jedno.
@@ -220,7 +221,9 @@ export const RPG = {
 export const RAKETA = {
   rychlost: 1500,        // px/s
   uhel: 45,              // stupňů nad vodorovnou rovinou
-  polomer: 12,           // velikost hitboxu
+  // Velikost hitboxu – schválně větší než kreslená raketa, ať se
+  // do letícího bosse trefí snáz.
+  polomer: 22,
   podilPoskozeni: 0.25,  // kolik životů bosse ubere (čtvrtinu maxima)
 };
 

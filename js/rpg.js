@@ -9,6 +9,7 @@
 //      (hrac.maRaketu) a boss musí hned po současném útoku letět
 //      nálet (boss.vynutUtok) – to je šance raketu použít.
 //   4) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
+//      Když mine, vrátí se mu (viz svet.js) – spotřebuje se jen trefou.
 //      Zásah ubere čtvrtinu životů a bosse sestřelí (viz svet.js).
 // =============================================================
 
@@ -98,6 +99,7 @@ export class Raketa {
     this.vy = -Math.sin(uhel) * RAKETA.rychlost; // záporná = nahoru
     this.polomer = RAKETA.polomer;
     this.sestreli = true; // podle toho svet.js pozná raketu od míčku
+    this.trefila = false; // svet.js nastaví true při zásahu bosse
     this.zivy = true;
   }
 

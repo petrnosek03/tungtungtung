@@ -107,6 +107,12 @@ export function aktualizujSvet(dt, svet, hrac) {
         boss.zasah(MIC.poskozeni);
       }
       mic.zivy = false; // míček se o bosse "rozbije"
+      mic.trefila = true;
+    }
+    // Raketa, která vyletěla z obrazovky bez zásahu, se vrátí
+    // Sahurovi – RPG se spotřebuje jen trefou.
+    if (mic.sestreli && !mic.zivy && !mic.trefila) {
+      hrac.maRaketu = true;
     }
   }
 
