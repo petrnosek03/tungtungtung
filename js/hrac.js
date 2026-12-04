@@ -310,27 +310,30 @@ export class Hrac {
   // ------------------------------------------------------------
 
   /**
-   * Střílí se DRŽENÍM tlačítka; prodleva hlídá, aby z pálky
-   * nevyletělo 60 míčků za sekundu. Střílíme až po pohybu,
-   * aby míček vyletěl z místa, kde Sahur v tomto kroku opravdu je.
+   * Střelba je AUTOMATICKÁ: kdykoli uplyne prodleva, vyletí další
+   * míček. Prodleva hlídá, aby z pálky nevyletělo 60 míčků za sekundu.
+   * Raketu (po sebrání RPG) ale hráč odpálí sám – pravým tlačítkem,
+   * aby nevyletěla hned po sebrání naprázdno.
+   * Střílíme až po pohybu, aby střela vyletěla z místa, kde Sahur
+   * v tomto kroku opravdu je.
    */
   strelba(vstup, svet) {
+    if (this.casDoVystrelu > 0) return; // ještě se "nabíjí"
+
     // Ptáme se na "drží" NEBO "stiskl": rychlé kliknutí totiž může
     // trvat kratší dobu než jeden herní krok – tlačítko je stisknuté
     // i puštěné dřív, než se hra stihne zeptat "drží?", a výstřel
     // by se ztratil. "stiskl" si ho zapamatuje až do dalšího kroku.
-    const chceStrilet = vstup.drzi(OVLADANI.utok) || vstup.stiskl(OVLADANI.utok);
-    if (chceStrilet && this.casDoVystrelu === 0) {
-      if (this.maRaketu) {
-        // Raketa místo míčku – vyletí od hlavy šikmo nahoru.
-        const x = this.x + this.sirka / 2;
-        svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
-        this.maRaketu = false;
-      } else {
-        svet.micky.push(this.vystrel());
-      }
-      this.casDoVystrelu = MIC.prodleva;
+    const chceRaketu = vstup.drzi(OVLADANI.raketa) || vstup.stiskl(OVLADANI.raketa);
+    if (this.maRaketu && chceRaketu) {
+      // Raketa místo míčku – vyletí od hlavy šikmo nahoru.
+      const x = this.x + this.sirka / 2;
+      svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
+      this.maRaketu = false;
+    } else {
+      svet.micky.push(this.vystrel());
     }
+    this.casDoVystrelu = MIC.prodleva;
   }
 
   /**

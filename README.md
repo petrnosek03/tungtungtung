@@ -15,8 +15,10 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | W | skok (po prohře: nový pokus) |
 | S | skrčení |
 | S + W | seskok z plošiny |
-| levé tlačítko myši | úder pálkou do míčku (lze držet) |
-| pravé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
+| levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
+| pravé tlačítko myši | výstřel rakety (jen po sebrání RPG) |
+
+Míčky Sahur odpaluje automaticky, pořád dokola.
 
 ## Spuštění na vlastním počítači
 

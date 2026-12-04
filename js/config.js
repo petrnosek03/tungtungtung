@@ -55,7 +55,7 @@ export const HRAC = {
   odskokPoZasahu: 650,         // px/s – malý poskok nahoru po zásahu
 };
 
-// --- Kotoul (pravé tlačítko myši) ---
+// --- Kotoul (levé tlačítko myši) ---
 export const KOTOUL = {
   // Sahur je nezranitelný PO CELOU dobu kotoulu – co hráč vidí
   // (zakulacený světlý Sahur), to platí. Těžkost dělá krátké trvání
@@ -203,8 +203,8 @@ export const STREMHLAV = {
 
 // --- RPG (raketomet) ---
 // Když boss klesne na 55 % životů, spadne do arény RPG (jen jednou)
-// (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: další
-// výstřel letí šikmo nahoru a boss hned po současném útoku letí nálet.
+// (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: pravé tlačítko
+// ji odpálí šikmo nahoru a boss hned po současném útoku letí nálet.
 // Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
 export const RPG = {
   // Při jakém podílu životů bosse RPG spadne. Víc čísel = víc RPG
@@ -258,8 +258,10 @@ export const OVLADANI = {
   vpravo: 'KeyD',
   skok: 'KeyW',
   skrceni: 'KeyS',      // skrčení; na plošině S + W = seskok
-  utok: 'MysLeva',      // úder pálkou do míčku (lze držet)
-  kotoul: 'MysPrava',   // kotoul s nezranitelností
+  // Míčky Sahur odpaluje sám pořád dokola (automatická střelba) –
+  // střílet se nic nestojí, takže by hráč stejně pořád držel tlačítko.
+  kotoul: 'MysLeva',    // kotoul s nezranitelností
+  raketa: 'MysPrava',   // výstřel rakety (jen když má Sahur sebrané RPG)
 };
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---

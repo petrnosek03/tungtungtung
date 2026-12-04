@@ -72,7 +72,7 @@ export class Vstup {
     });
 
     // Pravé tlačítko normálně otevírá kontextové menu prohlížeče.
-    // Na plátně ho vypneme, protože pravé tlačítko = kotoul.
+    // Na plátně ho vypneme, protože pravé tlačítko = raketa.
     platno.addEventListener('contextmenu', (udalost) => {
       udalost.preventDefault();
     });

@@ -99,7 +99,7 @@ function vykresli() {
   vykresliZivotyBosse(ctx, svet.boss);
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. střelba   pravé tl. kotoul', 24, 40);
+  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. kotoul   pravé tl. raketa (s RPG)   střelba je automatická', 24, 40);
 
   // 5) Konec hry: přes vše ztmavení a nápis.
   if (stav === 'prohra') {

@@ -8,7 +8,7 @@
 //   3) Kdo do něj vejde, sebere ho: Sahur má jednu raketu
 //      (hrac.maRaketu) a boss musí hned po současném útoku letět
 //      nálet (boss.vynutUtok) – to je šance raketu použít.
-//   4) Další výstřel je raketa šikmo nahoru (viz hrac.js).
+//   4) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
 //      Zásah ubere čtvrtinu životů a bosse sestřelí (viz svet.js).
 // =============================================================
 
