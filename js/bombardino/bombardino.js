@@ -12,7 +12,8 @@
 //     hustší bomby, později víc druhů útoků. Žádné viditelné fáze.
 //   - Útok jde i "vynutit" (vynutUtok): použije se hned, jak boss
 //     dokončí ten, který právě dělá. To využije RPG – po jeho sebrání
-//     musí přijít nálet.
+//     musí přijít nálet. Dokud Sahur raketu nevystřelí, je pak
+//     nálet každý druhý útok.
 //
 // KAŽDÝ ÚTOK je samostatný objekt (např. Nalet v nalet.js) se dvěma
 // metodami:
@@ -129,13 +130,21 @@ export class Bombardino {
     };
   }
 
-  /** Vybere název dalšího útoku. */
-  vyberUtok() {
+  /**
+   * Vybere název dalšího útoku.
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  vyberUtok(hrac) {
     // Vynucený útok má přednost.
     if (this.vynucenyUtok !== null) {
       const nazev = this.vynucenyUtok;
       this.vynucenyUtok = null;
       return nazev;
+    }
+    // Má-li Sahur nevystřelenou raketu, je každý druhý útok nálet –
+    // jen při přeletu se dá boss raketou trefit, tak ať má hráč šanci.
+    if (hrac.maRaketu && this.posledniUtok !== 'nalet') {
+      return 'nalet';
     }
     let moznosti = this.dostupneUtoky();
     // Neopakovat stejný útok dvakrát po sobě – pokud je z čeho vybírat.
@@ -193,7 +202,7 @@ export class Bombardino {
         this.casPauzy = odectiCas(this.casPauzy, dt);
       }
       if (this.casPauzy === 0) {
-        this.nazevUtoku = this.vyberUtok();
+        this.nazevUtoku = this.vyberUtok(hrac);
         this.utok = TOVARNA_UTOKU[this.nazevUtoku]();
         this.utok.zacni(this, svet, hrac);
       }

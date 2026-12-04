@@ -41,6 +41,12 @@ let stav;
 let casKonce = 0;
 const PAUZA_PO_KONCI = 0.8;
 
+// --- Testovací parametr v adrese ---
+// URLSearchParams přečte část adresy za "?", např. "?zivoty=55".
+// Číslo je v procentech (1 až 100); bez parametru je null = normální hra.
+const parametrZivoty = Number(new URLSearchParams(window.location.search).get('zivoty'));
+const TEST_ZIVOTY_BOSSE = parametrZivoty >= 1 && parametrZivoty <= 100 ? parametrZivoty : null;
+
 /**
  * Připraví hru od začátku (první spuštění i každý nový pokus).
  * @param {function():number} [nahoda] – zdroj náhody pro bosse;
@@ -48,6 +54,11 @@ const PAUZA_PO_KONCI = 0.8;
  */
 function novaHra(nahoda = Math.random) {
   svet = vytvorArenu(nahoda);
+  // Testovací start: adresa s "?zivoty=55" začne souboj s bossem
+  // na 55 % životů (hodí se na zkoušení RPG nebo útoků při vzteku).
+  if (TEST_ZIVOTY_BOSSE !== null) {
+    svet.boss.zivoty = svet.boss.maxZivoty * TEST_ZIVOTY_BOSSE / 100;
+  }
   hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
   stav = 'hra';
   casKonce = 0;
