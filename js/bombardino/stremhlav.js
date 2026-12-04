@@ -4,16 +4,17 @@
 // Průběh útoku (proměnná "faze"):
 //   'nastup' – boss přeletí nad Sahura do výšky pro míření
 //              (je-li mimo obrazovku, objeví se rovnou nad ním),
-//   'mireni' – chvíli se posouvá za Sahurem; na zemi pod ním
-//              je značka, kam dopadne,
+//   'mireni' – náhodně dlouho se posouvá za Sahurem (míří kousek
+//              před něj, kam běží); na zemi pod ním je značka,
+//              kam dopadne,
 //   'zamek'  – zastaví se, nakloní a značka ztmavne → teď spadne,
 //   'pad'    – střemhlav dolů; kdo je pod ním, dostane zásah,
 //   'naZemi' – chvíli leží na zemi (snadný cíl, bere dvojnásobné poškození);
-//              při větším vzteku pošle do stran rázové vlny,
+//              pošle do stran rázové vlny (přeskočit),
 //   'vzlet'  – vzlétne zpátky nahoru; pak buď další pád, nebo konec.
 // =============================================================
 
-import { STREMHLAV, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { STREMHLAV, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 export class Stremhlav {
@@ -32,9 +33,13 @@ export class Stremhlav {
   /**
    * Kam (x levého okraje) by boss chtěl, aby dopadl přímo na Sahura.
    * Omezíme to tak, aby u zdi vždy zůstala mezera "odZdi".
+   * @param {number} predstih – míří tam, kde bude Sahur za tolik sekund
    */
-  cilX(boss, hrac) {
-    const x = hrac.x + hrac.sirka / 2 - boss.sirka / 2;
+  cilX(boss, hrac, predstih = 0) {
+    // Rychlost Sahura omezíme na rychlost chůze: kotoul je rychlý,
+    // ale krátký – kdyby boss počítal s ním, mířil by moc daleko.
+    const rychlost = Math.max(-HRAC.rychlostChuze, Math.min(HRAC.rychlostChuze, hrac.vx));
+    const x = hrac.x + hrac.sirka / 2 + rychlost * predstih - boss.sirka / 2;
     const min = STREMHLAV.odZdi;
     const max = SIRKA_PLATNA - boss.sirka - STREMHLAV.odZdi;
     return Math.min(Math.max(x, min), max);
@@ -64,7 +69,7 @@ export class Stremhlav {
 
     if (this.faze === 'mireni') {
       // Posun za Sahurem omezenou rychlostí – boss ho "dohání".
-      const rozdil = this.cilX(boss, hrac) - boss.x;
+      const rozdil = this.cilX(boss, hrac, STREMHLAV.predstihMireni) - boss.x;
       const krok = STREMHLAV.rychlostSledovani * dt;
       boss.x += Math.max(-krok, Math.min(krok, rozdil));
       this.znacka.x = boss.x + boss.sirka / 2;
@@ -99,7 +104,7 @@ export class Stremhlav {
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
         boss.nasobicPoskozeni = STREMHLAV.poskozeniNaZemi; // leží → bere víc
-        // Při větším vzteku rázové vlny do obou stran.
+        // Rázové vlny do obou stran (od vzteku STREMHLAV.vlnyOdVzteku).
         // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
         if (boss.vztek >= STREMHLAV.vlnyOdVzteku) {
@@ -136,7 +141,9 @@ export class Stremhlav {
   /** Začne míření: časovač a nová značka dopadu na zemi. */
   zacniMireni(boss, svet) {
     this.faze = 'mireni';
-    this.cas = STREMHLAV.casMireni;
+    // Náhodná délka míření mezi casMireni[0] a casMireni[1].
+    const [od, do_] = STREMHLAV.casMireni;
+    this.cas = od + boss.nahoda() * (do_ - od);
     boss.houpe = true;
     this.znacka = new ZnackaDopadu(boss.x + boss.sirka / 2, boss.sirka);
     svet.strelyBosse.push(this.znacka);

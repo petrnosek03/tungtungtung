@@ -175,15 +175,21 @@ export const STREMHLAV = {
   // Sahur vejde. Jinak by byl kout past, ze které nejde utéct.
   odZdi: 50,
   rychlostNastupu: 2400,  // px/s – přelet nad Sahura
-  casMireni: 0.6,         // s – jak dlouho sleduje Sahura
+  // s – jak dlouho sleduje Sahura: náhodně mezi těmito dvěma čísly,
+  // aby si hráč nemohl okamžik pádu jen odpočítat.
+  casMireni: [0.35, 0.65],
   rychlostSledovani: 800, // px/s – jak rychle se při míření posouvá za Sahurem
-  casZamku: 0.24,         // s – zastaví se a značka ztmavne: teď spadne!
-  rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,34 s
+  // s – boss míří s předstihem: tam, kde bude Sahur za tolik sekund,
+  // když poběží dál stejným směrem. Kdo jen utíká jedním směrem,
+  // vběhne mu přímo pod břicho; je potřeba změnit směr nebo kotoul.
+  predstihMireni: 0.25,
+  casZamku: 0.18,         // s – zastaví se a značka ztmavne: teď spadne!
+  rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,28 s
   casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
-  pocetPadu: [1, 1, 2],   // kolik pádů za útok (podle vzteku)
-  vlnyOdVzteku: 1,        // od jakého vzteku posílá rázové vlny
+  pocetPadu: [2, 2, 3],   // kolik pádů za útok (podle vzteku)
+  vlnyOdVzteku: 0,        // od jakého vzteku posílá rázové vlny (0 = vždy)
   vlna: {
     rychlost: 650,        // px/s
     sirka: 34,
