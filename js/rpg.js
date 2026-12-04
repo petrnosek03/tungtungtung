@@ -125,6 +125,8 @@ export class Raketa {
     ctx.translate(this.x, this.y);
     // Natočíme raketu ve směru letu (Math.atan2 = úhel vektoru rychlosti).
     ctx.rotate(Math.atan2(this.vy, this.vx));
+    // Zvětšení kresby (RAKETA.velikost) – ať je raketa dobře vidět.
+    ctx.scale(RAKETA.velikost, RAKETA.velikost);
     // Plamen vzadu (bliká – délka se mění náhodně).
     ctx.fillStyle = BARVY.plamen;
     ctx.beginPath();
@@ -136,7 +138,7 @@ export class Raketa {
     // Tělo a špička.
     ctx.fillStyle = BARVY.raketa;
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 / RAKETA.velikost; // obrys se zvětšením nemá ztloustnout
     ctx.beginPath();
     ctx.moveTo(-14, -6);
     ctx.lineTo(8, -6);

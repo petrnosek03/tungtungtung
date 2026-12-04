@@ -108,6 +108,32 @@ export class Bombardino {
     return this.sirka / 220;
   }
 
+  /** O kolik px je kresba právě posunutá houpáním (nahoru/dolů). */
+  get houpani() {
+    return this.houpe ? Math.sin(this.cas * 5) * 5 * this.meritko : 0;
+  }
+
+  /**
+   * Hitbox jen TRUPU letadla (trup + hlava), tedy toho, co je opravdu
+   * nakreslené. Velký obdélník bosse (sirka × vyska) je mnohem vyšší
+   * než letadlo – pro raketu by trefa "do vzduchu" pod letadlem
+   * vypadala jako chyba. Čísla jsou souřadnice z kresby (viz vykresli):
+   * trup jde v ose x od -104 (ocas) do 110 (čelist), v ose y od -14 do 32.
+   */
+  get hitboxTela() {
+    const m = this.meritko;
+    const stredX = this.x + this.sirka / 2;
+    const stredY = this.y + this.vyska / 2 + this.houpani;
+    // Při pohledu doleva (smer = -1) je kresba zrcadlená: ocas je vpravo.
+    const levy = this.smer === 1 ? -104 : -110;
+    return {
+      x: stredX + levy * m,
+      y: stredY - 14 * m,
+      sirka: 214 * m,
+      vyska: 46 * m,
+    };
+  }
+
   /**
    * Posun ústí hlavně od středu bosse (ve skutečných pixelech,
    * už zvětšený a otočený podle směru pohledu).
@@ -269,7 +295,7 @@ export class Bombardino {
   vykresli(ctx) {
     // Houpání ve vzduchu – jen vizuální (hitbox se nehýbe).
     const meritko = this.meritko;
-    const houpani = this.houpe ? Math.sin(this.cas * 5) * 5 * meritko : 0;
+    const houpani = this.houpani;
     const zasazen = this.casZasahu > 0;
     const telo = zasazen ? BARVY.bombardinoZasah : BARVY.bombardino;
     const tmave = zasazen ? BARVY.bombardinoZasah : BARVY.bombardinoTmave;

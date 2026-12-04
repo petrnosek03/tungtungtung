@@ -97,7 +97,10 @@ export function aktualizujSvet(dt, svet, hrac) {
   // --- Míčky (a raketa): posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
-    if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, boss)) {
+    // Raketa se počítá jen s trupem letadla (boss.hitboxTela),
+    // míček s celým obdélníkem bosse.
+    const cil = mic.sestreli ? boss.hitboxTela : boss;
+    if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
       if (mic.sestreli) {
         // Raketa: čtvrtina životů (bez násobení – i kdyby boss ležel)
         // a sestřelení na zem.

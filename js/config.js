@@ -221,9 +221,12 @@ export const RPG = {
 export const RAKETA = {
   rychlost: 1500,        // px/s
   uhel: 45,              // stupňů nad vodorovnou rovinou
-  // Velikost hitboxu – schválně větší než kreslená raketa, ať se
-  // do letícího bosse trefí snáz.
-  polomer: 22,
+  velikost: 1.7,         // zvětšení kresby rakety (1 = původní malá raketa)
+  // Poloměr hitboxu – odpovídá nakreslené raketě. Zásah se počítá
+  // s TRUPEM bosse (boss.hitboxTela), ne s jeho velkým obdélníkem,
+  // takže raketa trefí jen tehdy, když se letadla opravdu dotkne.
+  polomer: 14,
+  prodleva: 0.3,         // s – pauza mezi raketami (aby nešly spamovat)
   podilPoskozeni: 0.25,  // kolik životů bosse ubere (čtvrtinu maxima)
 };
 

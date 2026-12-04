@@ -27,6 +27,7 @@ import {
   SIRKA_PLATNA,
   PLOSINA,
   MIC,
+  RAKETA,
   BARVY,
 } from './config.js';
 import { Mic } from './mic.js';
@@ -54,7 +55,8 @@ export class Hrac {
 
     // --- Časovače (všechny v sekundách, odpočítávají se k nule) ---
     this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
-    this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit
+    this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit (míček)
+    this.casDoRakety = 0;    // za jak dlouho smí znovu vystřelit raketu
     this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
     this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
 
@@ -133,9 +135,13 @@ export class Hrac {
     // --- 4) Posun a kolize ---
     this.pohybAKolize(dt, svet);
 
-    // --- 5) Střelba (během kotoulu se střílet nedá) ---
+    // --- 5) Střelba ---
+    // Raketa vyletí na každé stisknutí, i během kotoulu – hráč ji
+    // odpaluje sám a musí se na ni dát spolehnout.
+    this.strelbaRaketou(vstup, svet);
+    // Míčky (automaticky) – ale během kotoulu ne.
     if (this.casKotoulu === 0) {
-      this.strelba(vstup, svet);
+      this.strelba(svet);
     }
   }
 
@@ -143,6 +149,7 @@ export class Hrac {
   odpocitejCasovace(dt) {
     this.casPropadavani = odectiCas(this.casPropadavani, dt);
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
+    this.casDoRakety = odectiCas(this.casDoRakety, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
     this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
 
@@ -310,30 +317,31 @@ export class Hrac {
   // ------------------------------------------------------------
 
   /**
-   * Střelba je AUTOMATICKÁ: kdykoli uplyne prodleva, vyletí další
-   * míček. Prodleva hlídá, aby z pálky nevyletělo 60 míčků za sekundu.
-   * Raketu (po sebrání RPG) ale hráč odpálí sám – pravým tlačítkem,
-   * aby nevyletěla hned po sebrání naprázdno.
-   * Střílíme až po pohybu, aby střela vyletěla z místa, kde Sahur
-   * v tomto kroku opravdu je.
+   * Střelba míčků je AUTOMATICKÁ: kdykoli uplyne prodleva, vyletí
+   * další míček. Prodleva hlídá, aby z pálky nevyletělo 60 míčků
+   * za sekundu. Střílíme až po pohybu, aby míček vyletěl z místa,
+   * kde Sahur v tomto kroku opravdu je.
    */
-  strelba(vstup, svet) {
+  strelba(svet) {
     if (this.casDoVystrelu > 0) return; // ještě se "nabíjí"
-
-    // Ptáme se na "drží" NEBO "stiskl": rychlé kliknutí totiž může
-    // trvat kratší dobu než jeden herní krok – tlačítko je stisknuté
-    // i puštěné dřív, než se hra stihne zeptat "drží?", a výstřel
-    // by se ztratil. "stiskl" si ho zapamatuje až do dalšího kroku.
-    const chceRaketu = vstup.drzi(OVLADANI.raketa) || vstup.stiskl(OVLADANI.raketa);
-    if (this.maRaketu && chceRaketu) {
-      // Raketa místo míčku – vyletí od hlavy šikmo nahoru.
-      const x = this.x + this.sirka / 2;
-      svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
-      this.maRaketu = false;
-    } else {
-      svet.micky.push(this.vystrel());
-    }
+    svet.micky.push(this.vystrel());
     this.casDoVystrelu = MIC.prodleva;
+  }
+
+  /**
+   * Raketu (po sebrání RPG) odpálí hráč sám pravým tlačítkem.
+   * Má vlastní krátkou prodlevu, nezávislou na míčcích – jinak by
+   * kliknutí v době, kdy se "nabíjí" míček, propadlo.
+   */
+  strelbaRaketou(vstup, svet) {
+    // Stačí "stiskl": ten si stisk pamatuje až do dalšího herního
+    // kroku, takže se neztratí ani hodně rychlé kliknutí.
+    if (!this.maRaketu || this.casDoRakety > 0 || !vstup.stiskl(OVLADANI.raketa)) return;
+    // Raketa vyletí od hlavy šikmo nahoru.
+    const x = this.x + this.sirka / 2;
+    svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
+    this.maRaketu = false;
+    this.casDoRakety = RAKETA.prodleva;
   }
 
   /**
