@@ -62,7 +62,7 @@ export const KOTOUL = {
   // a prodleva: kotoul se musí načasovat a nejde spamovat.
   rychlost: 1100, // px/s – za 0,2 s tedy urazí 220 px
   trvani: 0.2,    // jak dlouho kotoul (a jeho nezranitelnost) trvá
-  prodleva: 0.35, // pauza po kotoulu, než jde udělat další
+  prodleva: 0.25, // pauza po kotoulu, než jde udělat další
 };
 
 // --- Baseballový míček (útok) ---
@@ -83,13 +83,14 @@ export const BOMBARDINO = {
   sirka: 330,
   vyska: 150,
   zivoty: 150,
-  klidX: 900,              // kde se vznáší mezi útoky (levý horní roh)
-  klidY: 50,
-  rychlostPresunu: 900,    // px/s – jak rychle přelétá na místo
+  klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
+  klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
   pauzaNaZacatku: 1.2,     // s – než zaútočí poprvé
   // Pauza mezi útoky podle "vzteku" (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
   // Čím méně životů, tím rychleji útočí – bez viditelných fází.
-  pauzaMeziUtoky: [0.7, 0.5, 0.35],
+  // Boss se mezi útoky nikam nevrací – zůstane, kde útok skončil,
+  // a další útok začne odtud. Přechody jsou tak rychlé a plynulé.
+  pauzaMeziUtoky: [0.4, 0.3, 0.2],
 };
 
 // Útok "nálet": přelet horem obrazovky se shazováním bomb.
@@ -123,7 +124,7 @@ export const NALET = {
 export const KULOMET = {
   yVysoka: 556,          // y vysoké dávky; podle ní se boss postaví do výšky
   okraj: 20,             // px od kraje obrazovky, kde se boss vznáší
-  rychlostPresunu: 1100, // px/s – přelet na místo
+  rychlostPresunu: 1800, // px/s – přelet a sestup na místo
   varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
   // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
   // nad kulkami (asi 0,48 s) – jinak by šla přeskočit místo skrčení.
@@ -139,13 +140,16 @@ export const KULOMET = {
   stenaDo: 610,
   rozestupSteny: 30,
   sloupcuSteny: [1, 1, 2], // podle vzteku: 1 nebo 2 svislé řady za sebou
-  // Po stěně delší pauza: kotoul + jeho prodleva trvá 0,55 s a kotoul
+  // Po stěně delší pauza: kotoul + jeho prodleva trvá 0,45 s a kotoul
   // proti stěně Sahura posune o 220 px blíž k bossovi (další kulky
   // tak doletí dřív). Bez delší pauzy by dvě stěny za sebou nešly přežít.
-  pauzaPoStene: 0.6,
+  pauzaPoStene: 0.45,
+  // Po nízké dávce delší pauza: kdo ji přeskočí na poslední chvíli,
+  // je ve vzduchu ještě ~0,5 s a na další dávku by nestihl reagovat.
+  pauzaPoNizke: 0.25,
   // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 5, 6],
-  pauzaMeziDavkami: [0.35, 0.3, 0.25],
+  pauzaMeziDavkami: [0.2, 0.15, 0.1],
 };
 
 export const BOMBA = {

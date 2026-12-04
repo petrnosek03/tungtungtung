@@ -3,7 +3,9 @@
 // =============================================================
 // Průběh útoku (proměnná "faze"):
 //   'presun' – boss přeletí HOREM na kraj arény dál od Sahura
-//              (horem proto, aby do Sahura cestou nenarazil),
+//              (horem proto, aby do Sahura cestou nenarazil);
+//              je-li mimo obrazovku (po náletu), objeví se rovnou
+//              nad tím krajem a jen spadne dolů,
 //   'sestup' – sletí dolů nízko nad zem; teď ho míčky trefí,
 //   'davky'  – střílí dávky; každá je náhodně jednoho ze tří druhů:
 //                vysoká (z tlamy, dlouhá)        → Sahur se musí skrčit,
@@ -11,8 +13,8 @@
 //                stěna (svislá řada kulek)       → jen kotoul skrz ni.
 //              Před každou dávkou chvíli svítí hlaveň, ze které
 //              se bude střílet – to je varování pro hráče.
-//   'vzlet'  – vyletí rovně nahoru; zpátky na své místo pak
-//              doletí sám během pauzy mezi útoky (viz bombardino.js).
+//   Po poslední dávce útok končí a boss zůstane dole – během pauzy
+//   mezi útoky je to chvilka, kdy ho jde ještě trefit.
 // =============================================================
 
 import { BOMBARDINO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
@@ -50,6 +52,14 @@ export class Kulomet {
    */
   aktualizuj(dt, boss, svet, hrac) {
     if (this.faze === 'presun') {
+      // Je boss celý mimo obrazovku? Pak ho přeneseme rovnou nad cíl.
+      const mimo = boss.x + boss.sirka < 0 || boss.x > SIRKA_PLATNA || boss.y + boss.vyska < 0;
+      if (mimo) {
+        boss.x = this.cilX;
+        boss.y = -boss.vyska - 40;
+        this.faze = 'sestup';
+        return false;
+      }
       if (boss.letNa(this.cilX, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
         this.faze = 'sestup';
       }
@@ -68,13 +78,9 @@ export class Kulomet {
       return false;
     }
 
-    if (this.faze === 'davky') {
-      this.aktualizujDavku(dt, boss, svet);
-      return false;
-    }
-
-    // faze === 'vzlet'
-    if (boss.letNa(boss.x, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+    // faze === 'davky'
+    this.aktualizujDavku(dt, boss, svet);
+    if (this.faze === 'hotovo') {
       boss.houpe = true;
       return true;
     }
@@ -128,9 +134,12 @@ export class Kulomet {
       } else {
         this.zbyvaDavek -= 1;
         this.stavDavky = 'pauza';
-        // Po stěně se pauza prodlouží, aby se stihl "nabít" kotoul.
-        const pauza = KULOMET.pauzaMeziDavkami[boss.vztek];
-        this.cas = this.druhDavky === 'stena' ? Math.max(pauza, KULOMET.pauzaPoStene) : pauza;
+        // Po stěně a po nízké dávce se pauza prodlouží: po stěně, aby
+        // se stihl "nabít" kotoul, po nízké, aby Sahur stihl dopadnout.
+        let pauza = KULOMET.pauzaMeziDavkami[boss.vztek];
+        if (this.druhDavky === 'stena') pauza = Math.max(pauza, KULOMET.pauzaPoStene);
+        if (this.druhDavky === 'nizko') pauza = Math.max(pauza, KULOMET.pauzaPoNizke);
+        this.cas = pauza;
       }
       return;
     }
@@ -139,7 +148,7 @@ export class Kulomet {
     if (this.zbyvaDavek > 0) {
       this.zacniDavku(boss);
     } else {
-      this.faze = 'vzlet';
+      this.faze = 'hotovo';
     }
   }
 }

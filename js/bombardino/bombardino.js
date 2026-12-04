@@ -1,8 +1,8 @@
 // =============================================================
 // bombardino.js – boss Bombardino Crocodilo
 // =============================================================
-// Boss je krokodýl-bombardér. Mezi útoky se vznáší vpravo nahoře,
-// kam Sahurovy míčky (letí vodorovně) nedosáhnou.
+// Boss je krokodýl-bombardér. Mezi útoky se nikam nevrací: krátce
+// se vznáší tam, kde poslední útok skončil, a další útok začne odtud.
 //
 // JAK SI VYBÍRÁ ÚTOKY
 //   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
@@ -169,7 +169,6 @@ export class Bombardino {
       }
     } else {
       // --- Pauza mezi útoky: vznáší se na místě a kouká na hráče ---
-      this.letNa(BOMBARDINO.klidX, BOMBARDINO.klidY, BOMBARDINO.rychlostPresunu, dt);
       const stredBosse = this.x + this.sirka / 2;
       const stredHrace = hrac.x + hrac.sirka / 2;
       this.smer = stredHrace < stredBosse ? -1 : 1;

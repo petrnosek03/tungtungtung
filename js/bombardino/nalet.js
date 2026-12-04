@@ -1,19 +1,20 @@
 // =============================================================
 // nalet.js – útok "nálet": přelet horem obrazovky se shazováním bomb
 // =============================================================
-// Průběh útoku má tři části (proměnná "faze"):
+// Průběh útoku má dvě části (proměnná "faze"):
 //   'odlet'  – boss vyletí nahoru z obrazovky,
 //   'prelet' – vletí z boku (náhodně zleva, nebo zprava) a letí
 //              horem přes celou obrazovku; nad předem spočítanými
-//              místy pouští bomby,
-//   'navrat' – shora se vrátí na své místo vpravo nahoře.
+//              místy pouští bomby. Jakmile zmizí za druhým okrajem,
+//              útok končí – boss zůstane mimo obrazovku a další
+//              útok začne odtamtud (nevrací se zbytečně na místo).
 //
 // Kam bomby padnou, se spočítá hned na začátku (rozestup + náhodný
 // posun). Díky tomu můžeme kousek PŘED letadlem ukazovat na zemi
 // značky, kam bomby spadnou – hráč má čas uhnout.
 // =============================================================
 
-import { BOMBARDINO, NALET, SIRKA_PLATNA } from '../config.js';
+import { NALET, SIRKA_PLATNA } from '../config.js';
 import { Bomba, Znacka } from './bomba.js';
 
 export class Nalet {
@@ -103,16 +104,8 @@ export class Nalet {
 
       // Konec přeletu: boss celý zmizel za druhým okrajem.
       const zmizel = this.smerPreletu === -1 ? boss.x + boss.sirka < -20 : boss.x > SIRKA_PLATNA + 20;
-      if (zmizel) {
-        // Přeneseme ho nad jeho klidové místo a necháme slétnout dolů.
-        boss.x = BOMBARDINO.klidX;
-        boss.y = nadObrazovkou;
-        this.faze = 'navrat';
-      }
-      return false;
+      return zmizel; // true = útok skončil
     }
-
-    // faze === 'navrat'
-    return boss.letNa(BOMBARDINO.klidX, BOMBARDINO.klidY, NALET.rychlost, dt);
+    return false;
   }
 }
