@@ -5,9 +5,10 @@
 //   'presun' – boss přeletí HOREM na kraj arény dál od Sahura
 //              (horem proto, aby do Sahura cestou nenarazil),
 //   'sestup' – sletí dolů nízko nad zem; teď ho míčky trefí,
-//   'davky'  – střílí dávky; každá je náhodně vysoká nebo nízká:
+//   'davky'  – střílí dávky; každá je náhodně jednoho ze tří druhů:
 //                vysoká (z tlamy, dlouhá)        → Sahur se musí skrčit,
-//                nízká (z věžičky pod břichem)   → Sahur musí skočit.
+//                nízká (z věžičky pod břichem)   → Sahur musí skočit,
+//                stěna (svislá řada kulek)       → jen kotoul skrz ni.
 //              Před každou dávkou chvíli svítí hlaveň, ze které
 //              se bude střílet – to je varování pro hráče.
 //   'vzlet'  – vyletí rovně nahoru; zpátky na své místo pak
@@ -22,7 +23,7 @@ export class Kulomet {
     this.faze = 'presun';
     this.cilX = 0;          // kam (x) boss přeletí
     this.zbyvaDavek = 0;    // kolik dávek ještě vystřelí
-    this.druhDavky = null;  // 'vysoko' nebo 'nizko'
+    this.druhDavky = null;  // 'vysoko', 'nizko' nebo 'stena'
     this.stavDavky = null;  // 'varovani' → 'strelba' → 'pauza'
     this.cas = 0;           // časovač právě probíhající části dávky
     this.zbyvaKulek = 0;    // kolik kulek z dávky ještě vyletí
@@ -80,9 +81,12 @@ export class Kulomet {
     return false;
   }
 
-  /** Začne novou dávku: vylosuje výšku a rozsvítí hlaveň. */
+  /** Začne novou dávku: vylosuje druh (každý má třetinovou šanci) a rozsvítí hlaveň. */
   zacniDavku(boss) {
-    this.druhDavky = boss.nahoda() < 0.5 ? 'vysoko' : 'nizko';
+    const los = boss.nahoda();
+    if (los < 1 / 3) this.druhDavky = 'vysoko';
+    else if (los < 2 / 3) this.druhDavky = 'nizko';
+    else this.druhDavky = 'stena';
     this.stavDavky = 'varovani';
     this.cas = KULOMET.varovani;
     // Boss podle toho rozsvítí tlamu, nebo věžičku (viz vykresli).
@@ -97,20 +101,36 @@ export class Kulomet {
     if (this.stavDavky === 'varovani') {
       boss.varovani = null;
       this.stavDavky = 'strelba';
-      this.zbyvaKulek = this.druhDavky === 'vysoko' ? KULOMET.pocetVysoka : KULOMET.pocetNizka;
+      // Kolik "výstřelů" dávka má. U stěny je jeden výstřel celá svislá řada.
+      const pocty = {
+        vysoko: KULOMET.pocetVysoka,
+        nizko: KULOMET.pocetNizka,
+        stena: KULOMET.sloupcuSteny[boss.vztek],
+      };
+      this.zbyvaKulek = pocty[this.druhDavky];
       // cas je 0 → první kulka vyletí hned v tomto kroku (níž).
     }
 
     if (this.stavDavky === 'strelba') {
-      const usti = boss.usti(this.druhDavky);
-      svet.strelyBosse.push(new Kulka(usti.x, usti.y, boss.smer));
+      if (this.druhDavky === 'stena') {
+        // Celá svislá řada najednou, z přední hrany bosse (u tlamy).
+        const x = boss.usti('vysoko').x;
+        for (let y = KULOMET.stenaOd; y <= KULOMET.stenaDo; y += KULOMET.rozestupSteny) {
+          svet.strelyBosse.push(new Kulka(x, y, boss.smer));
+        }
+      } else {
+        const usti = boss.usti(this.druhDavky);
+        svet.strelyBosse.push(new Kulka(usti.x, usti.y, boss.smer));
+      }
       this.zbyvaKulek -= 1;
       if (this.zbyvaKulek > 0) {
         this.cas = KULOMET.rozestupKulek;
       } else {
         this.zbyvaDavek -= 1;
         this.stavDavky = 'pauza';
-        this.cas = KULOMET.pauzaMeziDavkami[boss.vztek];
+        // Po stěně se pauza prodlouží, aby se stihl "nabít" kotoul.
+        const pauza = KULOMET.pauzaMeziDavkami[boss.vztek];
+        this.cas = this.druhDavky === 'stena' ? Math.max(pauza, KULOMET.pauzaPoStene) : pauza;
       }
       return;
     }

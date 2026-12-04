@@ -69,17 +69,18 @@ export function vykresliZivotyBosse(ctx, boss) {
 }
 
 /**
- * Převede sekundy na text "minuty:sekundy,desetiny", např. 83.45 → "1:23,4".
+ * Převede sekundy na text "minuty:sekundy", např. 83.45 → "1:23".
  * @param {number} sekundy
  * @returns {string}
  */
 export function formatujCas(sekundy) {
-  const minuty = Math.floor(sekundy / 60);
-  const zbytek = sekundy - minuty * 60;
-  // toFixed(1) = jedno desetinné místo; padStart doplní nulu zleva
-  // (7,3 → "07,3"), aby to vypadalo jako na stopkách.
-  const text = zbytek.toFixed(1).padStart(4, '0').replace('.', ',');
-  return `${minuty}:${text}`;
+  // Nejdřív celé sekundy (zaokrouhlené dolů, jako na stopkách),
+  // pak je rozdělíme na minuty a zbytek.
+  const celkem = Math.floor(sekundy);
+  const minuty = Math.floor(celkem / 60);
+  const zbytek = celkem % 60; // % = zbytek po dělení
+  // padStart doplní nulu zleva (7 → "07"), aby to vypadalo jako "1:07".
+  return `${minuty}:${String(zbytek).padStart(2, '0')}`;
 }
 
 /**

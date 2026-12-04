@@ -65,7 +65,7 @@ export class Bombardino {
     this.casPauzy = BOMBARDINO.pauzaNaZacatku;
 
     this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
-    this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko' nebo null
+    this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
 
     this.casZasahu = 0; // krátké probliknutí po zásahu
     this.cas = 0;       // celkový čas – pro houpání ve vzduchu
@@ -314,13 +314,18 @@ export class Bombardino {
 
     // Varování před dávkou: hlaveň, ze které se bude střílet, svítí
     // a pulzuje (velikost se mění podle času).
+    // U stěny svítí OBĚ hlavně najednou – hráč pozná, že přijde kotoul.
     if (this.varovani !== null) {
-      const bod = USTI_V_KRESBE[this.varovani];
-      ctx.beginPath();
-      ctx.arc(bod.x, bod.y, 9 + Math.abs(Math.sin(this.cas * 30)) * 5, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.zablesk;
-      ctx.fill();
-      ctx.stroke();
+      const body = this.varovani === 'stena'
+        ? [USTI_V_KRESBE.vysoko, USTI_V_KRESBE.nizko]
+        : [USTI_V_KRESBE[this.varovani]];
+      for (const bod of body) {
+        ctx.beginPath();
+        ctx.arc(bod.x, bod.y, 9 + Math.abs(Math.sin(this.cas * 30)) * 5, 0, Math.PI * 2);
+        ctx.fillStyle = BARVY.zablesk;
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     ctx.restore();

@@ -53,7 +53,7 @@ js/bombardino/  boss Bombardino Crocodilo
   bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   nalet.js        útok nálet – přelet horem a shazování bomb
   bomba.js        značka dopadu, bomba se stínem a její výbuch
-  kulomet.js      útok kulomet – vysoké dávky (skrčit) a nízké (skočit)
+  kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)
 favicon.svg     ikona webu
 ```
 

@@ -114,6 +114,9 @@ export const NALET = {
 // Útok "kulomet": boss sletí nízko na kraj arény a střílí dávky.
 //   vysoká dávka (z tlamy) – dlouhý proud, přeskočit nejde → SKRČIT SE
 //   nízká dávka (z věžičky pod břichem) – krátká → PŘESKOČIT
+//   stěna (svítí obě hlavně) – svislá řada kulek od země až nad
+//     nejvyšší skok; trefí ve stoje, ve skrčení i ve skoku → KOTOUL
+//     (proti kulkám – kotoul od nich je stejně rychlý jako ony)
 // Výšky: stojící Sahur má temeno na y = 550, skrčený na y = 578.
 // Vysoké kulky letí na y ≈ 556 (stojícího trefí, skrčeného ne),
 // nízké na y ≈ 602 (trefí i skrčeného, ale přeskočit se dají).
@@ -129,6 +132,17 @@ export const KULOMET = {
   rozestupKulek: 0.06,   // s mezi dvěma kulkami v dávce
   rychlostKulky: 1100,   // px/s
   polomerKulky: 7,
+  // Stěna: kulky od y = stenaOd do stenaDo po "rozestupSteny" px.
+  // Rozestup je menší než skrčený Sahur (42 px), takže mezerou neproklouzne.
+  // Nejvyšší skok: temeno Sahura je asi na y = 370, stěna sahá výš.
+  stenaOd: 340,
+  stenaDo: 610,
+  rozestupSteny: 30,
+  sloupcuSteny: [1, 1, 2], // podle vzteku: 1 nebo 2 svislé řady za sebou
+  // Po stěně delší pauza: kotoul + jeho prodleva trvá 0,55 s a kotoul
+  // proti stěně Sahura posune o 220 px blíž k bossovi (další kulky
+  // tak doletí dřív). Bez delší pauzy by dvě stěny za sebou nešly přežít.
+  pauzaPoStene: 0.6,
   // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 5, 6],
   pauzaMeziDavkami: [0.35, 0.3, 0.25],
