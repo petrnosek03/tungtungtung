@@ -186,12 +186,14 @@ export const STREMHLAV = {
 };
 
 // --- RPG (raketomet) ---
-// Když boss klesne na 2/3 a pak na 1/3 životů, spadne do arény RPG
+// Když boss klesne na 55 % životů, spadne do arény RPG (jen jednou)
 // (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: další
 // výstřel letí šikmo nahoru a boss hned po současném útoku letí nálet.
 // Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
 export const RPG = {
-  prahy: [2 / 3, 1 / 3], // při jakém podílu životů bosse RPG spadne
+  // Při jakém podílu životů bosse RPG spadne. Víc čísel = víc RPG
+  // za souboj (např. [0.55, 0.25]); teď jen jedno.
+  prahy: [0.55],
   sirka: 64,
   vyska: 22,
   rychlostPadu: 900,     // px/s – padá z nebe

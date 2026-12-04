@@ -2,7 +2,7 @@
 // rpg.js – raketomet RPG: předmět na zemi a raketa
 // =============================================================
 // Jak to funguje:
-//   1) Když boss klesne pod 2/3 (a pak pod 1/3) životů, spadne
+//   1) Když boss klesne pod 55 % životů (RPG.prahy), spadne
 //      z nebe RPG – na tu polovinu arény, kde boss NENÍ.
 //   2) RPG leží na zemi RPG.vydrz sekund; ke konci bliká a pak zmizí.
 //   3) Kdo do něj vejde, sebere ho: Sahur má jednu raketu
