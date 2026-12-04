@@ -1,0 +1,252 @@
+// =============================================================
+// stremhlav.js – útok "střemhlav": pád z výšky na Sahura
+// =============================================================
+// Průběh útoku (proměnná "faze"):
+//   'nastup' – boss přeletí nad Sahura do výšky pro míření
+//              (je-li mimo obrazovku, objeví se rovnou nad ním),
+//   'mireni' – chvíli se posouvá za Sahurem; na zemi pod ním
+//              je značka, kam dopadne,
+//   'zamek'  – zastaví se, nakloní a značka ztmavne → teď spadne,
+//   'pad'    – střemhlav dolů; kdo je pod ním, dostane zásah,
+//   'naZemi' – chvíli leží na zemi (snadný cíl, bere dvojnásobné poškození);
+//              při větším vzteku pošle do stran rázové vlny,
+//   'vzlet'  – vzlétne zpátky nahoru; pak buď další pád, nebo konec.
+// =============================================================
+
+import { STREMHLAV, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { odectiCas } from '../casovac.js';
+
+export class Stremhlav {
+  constructor() {
+    this.faze = 'nastup';
+    this.cas = 0;          // časovač právě probíhající fáze
+    this.zbyvaPadu = 0;    // kolik pádů ještě udělá
+    this.znacka = null;    // značka dopadu na zemi
+  }
+
+  /** @param {import('./bombardino.js').Bombardino} boss */
+  zacni(boss) {
+    this.zbyvaPadu = STREMHLAV.pocetPadu[boss.vztek];
+  }
+
+  /**
+   * Kam (x levého okraje) by boss chtěl, aby dopadl přímo na Sahura.
+   * Omezíme to tak, aby u zdi vždy zůstala mezera "odZdi".
+   */
+  cilX(boss, hrac) {
+    const x = hrac.x + hrac.sirka / 2 - boss.sirka / 2;
+    const min = STREMHLAV.odZdi;
+    const max = SIRKA_PLATNA - boss.sirka - STREMHLAV.odZdi;
+    return Math.min(Math.max(x, min), max);
+  }
+
+  /**
+   * Jeden krok útoku.
+   * @returns {boolean} true = útok skončil
+   */
+  aktualizuj(dt, boss, svet, hrac) {
+    // Boss se dívá na Sahura (kromě pádu – tam už je "zamčený").
+    if (this.faze !== 'pad' && this.faze !== 'zamek') {
+      boss.smer = hrac.x + hrac.sirka / 2 < boss.x + boss.sirka / 2 ? -1 : 1;
+    }
+
+    if (this.faze === 'nastup') {
+      const mimo = boss.x + boss.sirka < 0 || boss.x > SIRKA_PLATNA || boss.y + boss.vyska < 0;
+      if (mimo) {
+        boss.x = this.cilX(boss, hrac);
+        boss.y = -boss.vyska - 40;
+      }
+      if (boss.letNa(this.cilX(boss, hrac), STREMHLAV.vyskaMireni, STREMHLAV.rychlostNastupu, dt)) {
+        this.zacniMireni(boss, svet);
+      }
+      return false;
+    }
+
+    if (this.faze === 'mireni') {
+      // Posun za Sahurem omezenou rychlostí – boss ho "dohání".
+      const rozdil = this.cilX(boss, hrac) - boss.x;
+      const krok = STREMHLAV.rychlostSledovani * dt;
+      boss.x += Math.max(-krok, Math.min(krok, rozdil));
+      this.znacka.x = boss.x + boss.sirka / 2;
+
+      this.cas = odectiCas(this.cas, dt);
+      if (this.cas === 0) {
+        this.faze = 'zamek';
+        this.cas = STREMHLAV.casZamku;
+        this.znacka.zamcena = true;
+        boss.houpe = false;
+        boss.naklon = 0.3; // nakloní se – chystá se k pádu
+      }
+      return false;
+    }
+
+    if (this.faze === 'zamek') {
+      this.cas = odectiCas(this.cas, dt);
+      if (this.cas === 0) {
+        this.faze = 'pad';
+        boss.naklon = 0.9; // nosem dolů
+      }
+      return false;
+    }
+
+    if (this.faze === 'pad') {
+      boss.y += STREMHLAV.rychlostPadu * dt;
+      const naZemi = UROVEN_PODLAHY - boss.vyska;
+      if (boss.y >= naZemi) {
+        boss.y = naZemi;
+        boss.naklon = 0;
+        this.znacka.zivy = false;
+        this.faze = 'naZemi';
+        this.cas = STREMHLAV.casNaZemi[boss.vztek];
+        boss.nasobicPoskozeni = STREMHLAV.poskozeniNaZemi; // leží → bere víc
+        // Při větším vzteku rázové vlny do obou stran.
+        // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
+        // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
+        if (boss.vztek >= STREMHLAV.vlnyOdVzteku) {
+          const pul = STREMHLAV.vlna.sirka / 2;
+          svet.strelyBosse.push(new Vlna(boss.x + pul, -1));
+          svet.strelyBosse.push(new Vlna(boss.x + boss.sirka - pul, 1));
+        }
+      }
+      return false;
+    }
+
+    if (this.faze === 'naZemi') {
+      this.cas = odectiCas(this.cas, dt);
+      if (this.cas === 0) {
+        this.faze = 'vzlet';
+        boss.nasobicPoskozeni = 1;
+      }
+      return false;
+    }
+
+    // faze === 'vzlet'
+    if (boss.letNa(boss.x, STREMHLAV.vyskaMireni, STREMHLAV.rychlostVzletu, dt)) {
+      this.zbyvaPadu -= 1;
+      if (this.zbyvaPadu > 0) {
+        this.zacniMireni(boss, svet);
+        return false;
+      }
+      boss.houpe = true;
+      return true;
+    }
+    return false;
+  }
+
+  /** Začne míření: časovač a nová značka dopadu na zemi. */
+  zacniMireni(boss, svet) {
+    this.faze = 'mireni';
+    this.cas = STREMHLAV.casMireni;
+    boss.houpe = true;
+    this.znacka = new ZnackaDopadu(boss.x + boss.sirka / 2, boss.sirka);
+    svet.strelyBosse.push(this.znacka);
+  }
+}
+
+/**
+ * Značka na zemi: kam boss dopadne. Jen varování – nezraňuje.
+ * Během míření se posouvá s bossem, po "zámku" ztmavne.
+ */
+export class ZnackaDopadu {
+  constructor(x, sirka) {
+    this.x = x;            // střed
+    this.sirka = sirka;
+    this.zamcena = false;
+    this.zivy = true;
+    this.skodi = false;
+  }
+
+  get hitbox() {
+    return { x: this.x, y: UROVEN_PODLAHY, sirka: 0, vyska: 0 };
+  }
+
+  aktualizuj() {}
+
+  vykresli(ctx) {
+    const polosirka = this.sirka / 2;
+    ctx.save();
+    ctx.strokeStyle = BARVY.znacka;
+    ctx.fillStyle = BARVY.znacka;
+    ctx.lineWidth = 4;
+    // Zamčená značka je sytá a plná, mířící jen poloprůhledná a přerušovaná.
+    ctx.globalAlpha = this.zamcena ? 0.45 : 0.15;
+    ctx.beginPath();
+    ctx.ellipse(this.x, UROVEN_PODLAHY, polosirka, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = this.zamcena ? 1 : 0.7;
+    ctx.setLineDash(this.zamcena ? [] : [12, 8]);
+    ctx.stroke();
+    // Svislé čárky na krajích – kam až boss dosáhne.
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    for (const kraj of [this.x - polosirka, this.x + polosirka]) {
+      ctx.moveTo(kraj, UROVEN_PODLAHY);
+      ctx.lineTo(kraj, UROVEN_PODLAHY - (this.zamcena ? 60 : 30));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Rázová vlna po dopadu: nízký "val" prachu, který jede po zemi
+ * od bosse pryč. Chvíli (zpozdeni) jen naznačuje, že se rozjede,
+ * a teprve pak se pohne a zraňuje.
+ */
+export class Vlna {
+  /**
+   * @param {number} x – odkud vyjíždí (okraj bosse)
+   * @param {number} smer – -1 doleva, 1 doprava
+   */
+  constructor(x, smer) {
+    this.x = x;  // střed vlny
+    this.smer = smer;
+    this.cekani = STREMHLAV.vlna.zpozdeni;
+    this.zivy = true;
+    this.skodi = false; // začne škodit, až se rozjede
+  }
+
+  get hitbox() {
+    const { sirka, vyska } = STREMHLAV.vlna;
+    return { x: this.x - sirka / 2, y: UROVEN_PODLAHY - vyska, sirka, vyska };
+  }
+
+  /**
+   * Ohrožuje vlna ještě hráče? Jakmile ho přejede, už se nevrátí.
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  ohrozuje(hrac) {
+    const pul = STREMHLAV.vlna.sirka / 2;
+    if (this.smer < 0) return this.x + pul >= hrac.x;
+    return this.x - pul <= hrac.x + hrac.sirka;
+  }
+
+  aktualizuj(dt) {
+    if (this.cekani > 0) {
+      this.cekani = odectiCas(this.cekani, dt);
+      this.skodi = this.cekani === 0;
+      return;
+    }
+    this.x += this.smer * STREMHLAV.vlna.rychlost * dt;
+    if (this.x < -50 || this.x > SIRKA_PLATNA + 50) {
+      this.zivy = false;
+    }
+  }
+
+  vykresli(ctx) {
+    const { sirka, vyska } = STREMHLAV.vlna;
+    ctx.save();
+    // Než se rozjede, je jen poloprůhledná (varování).
+    ctx.globalAlpha = this.skodi ? 1 : 0.4;
+    ctx.fillStyle = BARVY.vlna;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    // Půlelipsa "valu" prachu nad zemí.
+    ctx.ellipse(this.x, UROVEN_PODLAHY, sirka / 2, vyska, 0, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}

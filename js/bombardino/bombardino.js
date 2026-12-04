@@ -26,12 +26,14 @@ import { BOMBARDINO, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
+import { Stremhlav } from './stremhlav.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 // Nový útok = nový řádek tady + nový soubor.
 const TOVARNA_UTOKU = {
   nalet: () => new Nalet(),
   kulomet: () => new Kulomet(),
+  stremhlav: () => new Stremhlav(),
 };
 
 // Kde jsou ústí hlavní v KRESBĚ bosse (souřadnice kresby otočené
@@ -65,6 +67,8 @@ export class Bombardino {
     this.casPauzy = BOMBARDINO.pauzaNaZacatku;
 
     this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
+    this.naklon = 0;       // náklon v radiánech (při střemhlavém pádu nosem dolů)
+    this.nasobicPoskozeni = 1; // > 1 = právě je zranitelnější (leží na zemi)
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
 
     this.casZasahu = 0; // krátké probliknutí po zásahu
@@ -88,9 +92,12 @@ export class Bombardino {
     return 2;
   }
 
-  /** Které útoky boss zrovna umí. (Střemhlavý útok přibude.) */
+  /**
+   * Které útoky boss zrovna umí. Zatím všechny od začátku –
+   * vztek mění, JAK je dělá (víc dávek, rázové vlny, dva pády…).
+   */
   dostupneUtoky() {
-    return ['nalet', 'kulomet'];
+    return ['nalet', 'kulomet', 'stremhlav'];
   }
 
   /** Měřítko kresby: kresba je navržená pro bosse širokého 220 px. */
@@ -218,7 +225,7 @@ export class Bombardino {
    */
   zasah(poskozeni) {
     if (this.porazen) return;
-    this.zivoty = Math.max(0, this.zivoty - poskozeni);
+    this.zivoty = Math.max(0, this.zivoty - poskozeni * this.nasobicPoskozeni);
     this.casZasahu = 0.06;
   }
 
@@ -241,6 +248,9 @@ export class Bombardino {
 
     ctx.save();
     ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2 + houpani);
+    // Náklon: kladný úhel = nosem dolů. Při pohledu doleva je nos
+    // vlevo, proto úhel násobíme směrem.
+    ctx.rotate(this.naklon * this.smer);
     // Zvětšení + zrcadlení: smer = -1 → otočí se doleva.
     ctx.scale(this.smer * meritko, meritko);
     ctx.strokeStyle = BARVY.hracObrys;

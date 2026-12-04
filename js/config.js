@@ -155,6 +155,36 @@ export const KULOMET = {
   pauzaMeziDavkami: [0.12, 0.08, 0.05],
 };
 
+// Útok "střemhlav": boss nad arénou míří na Sahura (na zemi je
+// značka dopadu), pak se zastaví ("zámek") a střemhlav spadne dolů.
+// Po dopadu chvíli leží na zemi – to je nejlepší chvíle ho trefovat.
+// S větším vztekem při dopadu pošle po zemi rázové vlny (přeskočit)
+// a nakonec padá dvakrát za sebou.
+export const STREMHLAV = {
+  vyskaMireni: 40,        // y bosse při míření
+  // Boss nikdy nedopadne až ke zdi – u zdi zůstane mezera, kam se
+  // Sahur vejde. Jinak by byl kout past, ze které nejde utéct.
+  odZdi: 50,
+  rychlostNastupu: 2400,  // px/s – přelet nad Sahura
+  casMireni: 0.6,         // s – jak dlouho sleduje Sahura
+  rychlostSledovani: 800, // px/s – jak rychle se při míření posouvá za Sahurem
+  casZamku: 0.35,         // s – zastaví se a značka ztmavne: teď spadne!
+  rychlostPadu: 2600,     // px/s
+  casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
+  poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
+  rychlostVzletu: 1800,   // px/s
+  pocetPadu: [1, 1, 2],   // kolik pádů za útok (podle vzteku)
+  vlnyOdVzteku: 1,        // od jakého vzteku posílá rázové vlny
+  vlna: {
+    rychlost: 650,        // px/s
+    sirka: 34,
+    vyska: 34,            // nízká – dá se přeskočit
+    // s – než se vlna rozjede (a začne zraňovat). Hráč musí stihnout
+    // zareagovat na dopad (lidská reakce ≈ 0,25 s) a vyskočit.
+    zpozdeni: 0.3,
+  },
+};
+
 export const BOMBA = {
   polomer: 32,
   pocatecniRychlost: 1200, // px/s – bomba je "vystřelená" dolů, nejen puštěná
@@ -204,7 +234,8 @@ export const BARVY = {
   znacka: '#a3261b',
   kulka: '#2b1a0e',
   zablesk: '#f6d365',            // svítící hlaveň před dávkou (varování)
-  kour: '#8c8070',               // dohasínající výbuch (už neškodí)            // varování, kam dopadne bomba
+  kour: '#8c8070',               // dohasínající výbuch (už neškodí)
+  vlna: '#7a5a3a',               // rázová vlna po dopadu bosse            // varování, kam dopadne bomba
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',

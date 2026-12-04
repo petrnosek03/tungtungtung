@@ -7,7 +7,8 @@
 //              je-li mimo obrazovku (po náletu), objeví se rovnou
 //              nad tím krajem a jen spadne dolů,
 //   'sestup' – sletí dolů nízko nad zem; teď ho míčky trefí,
-//   'davky'  – střílí dávky; každá je náhodně jednoho ze tří druhů:
+//   'davky'  – střílí dávky; každá je náhodně jednoho ze tří druhů
+//              (nikdy stejného jako ta předchozí):
 //                vysoká (z tlamy, dlouhá)        → Sahur se musí skrčit,
 //                nízká (z věžičky pod břichem)   → Sahur musí skočit,
 //                stěna (svislá řada kulek)       → jen kotoul skrz ni.
@@ -87,12 +88,14 @@ export class Kulomet {
     return false;
   }
 
-  /** Začne novou dávku: vylosuje druh (každý má třetinovou šanci) a rozsvítí hlaveň. */
+  /**
+   * Začne novou dávku: vylosuje druh a rozsvítí hlaveň.
+   * Nikdy ne stejný druh jako minule – losuje se jen ze zbylých.
+   */
   zacniDavku(boss) {
-    const los = boss.nahoda();
-    if (los < 1 / 3) this.druhDavky = 'vysoko';
-    else if (los < 2 / 3) this.druhDavky = 'nizko';
-    else this.druhDavky = 'stena';
+    // Na začátku útoku je druhDavky null, takže jsou na výběr všechny tři.
+    const moznosti = ['vysoko', 'nizko', 'stena'].filter((druh) => druh !== this.druhDavky);
+    this.druhDavky = moznosti[Math.floor(boss.nahoda() * moznosti.length)];
     this.stavDavky = 'varovani';
     this.cas = KULOMET.varovani;
     // Boss podle toho rozsvítí tlamu, nebo věžičku (viz vykresli).
