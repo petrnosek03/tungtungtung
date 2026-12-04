@@ -14,6 +14,10 @@
 //                stěna (svislá řada kulek)       → jen kotoul skrz ni.
 //              Před každou dávkou chvíli svítí hlaveň, ze které
 //              se bude střílet – to je varování pro hráče.
+//   'prehozeni' – jen při nejvyšším vzteku: po několika dávkách boss
+//              vyletí nahoru, přeletí nad druhý kraj arény, chvíli
+//              tam visí (varování) a pak sletí ('sestup') a střílí
+//              zbytek dávek odtamtud – z opačné strany.
 //   Po poslední dávce útok končí a boss zůstane dole – během pauzy
 //   mezi útoky je to chvilka, kdy ho jde ještě trefit.
 // =============================================================
@@ -30,6 +34,8 @@ export class Kulomet {
     this.stavDavky = null;  // 'varovani' → 'strelba' → 'pauza'
     this.cas = 0;           // časovač právě probíhající části dávky
     this.zbyvaKulek = 0;    // kolik kulek z dávky ještě vyletí
+    this.vystrelenoDavek = 0; // kolik dávek už vystřelil (kvůli přehození)
+    this.prehozeno = false;   // už přeletěl na druhý kraj?
   }
 
   /**
@@ -67,6 +73,29 @@ export class Kulomet {
       return false;
     }
 
+    if (this.faze === 'prehozeni') {
+      // Nejdřív ROVNĚ nahoru – kdyby letěl rovnou šikmo, prolétl by
+      // nízko přes arénu a narazil do Sahura. Pak nad druhý kraj
+      // a chvíli tam visí.
+      if (boss.y > BOMBARDINO.klidY) {
+        boss.letNa(boss.x, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt);
+      } else if (boss.letNa(this.cilX, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+        // Visení se odpočítává, až když Sahura nic neohrožuje – jinak
+        // by se musel krčit před kulkami a nestihl by utéct z místa,
+        // kam boss sletí.
+        const nicNeleti = !svet.strelyBosse.some(
+          (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
+        );
+        if (nicNeleti) {
+          this.cas = odectiCas(this.cas, dt);
+        }
+        if (this.cas === 0) {
+          this.faze = 'sestup';
+        }
+      }
+      return false;
+    }
+
     if (this.faze === 'sestup') {
       // Výška, ve které tlama míří přesně do výšky vysoké dávky.
       const cilY = KULOMET.yVysoka - boss.posunUsti('vysoko').y - boss.vyska / 2;
@@ -81,6 +110,9 @@ export class Kulomet {
 
     // faze === 'davky'
     this.aktualizujDavku(dt, boss, svet);
+    if (this.faze === 'prehozeni') {
+      boss.houpe = true; // při letu se zase houpe
+    }
     if (this.faze === 'hotovo') {
       boss.houpe = true;
       return true;
@@ -147,8 +179,21 @@ export class Kulomet {
       return;
     }
 
-    // stavDavky === 'pauza' a vypršela → další dávka, nebo konec.
-    if (this.zbyvaDavek > 0) {
+    // stavDavky === 'pauza' a vypršela → přehození, další dávka, nebo konec.
+    this.vystrelenoDavek += 1;
+    const casPrehodit = boss.vztek >= KULOMET.prehozeniOdVzteku
+      && !this.prehozeno
+      && this.vystrelenoDavek === KULOMET.prehozeniPoDavkach
+      && this.zbyvaDavek > 0;
+    if (casPrehodit) {
+      this.prehozeno = true;
+      this.faze = 'prehozeni';
+      // Na opačný kraj, než je teď.
+      this.cilX = this.cilX === KULOMET.okraj
+        ? SIRKA_PLATNA - boss.sirka - KULOMET.okraj
+        : KULOMET.okraj;
+      this.cas = KULOMET.cekaniNahore;
+    } else if (this.zbyvaDavek > 0) {
       this.zacniDavku(boss);
     } else {
       this.faze = 'hotovo';

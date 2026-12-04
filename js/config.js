@@ -162,6 +162,13 @@ export const KULOMET = {
   // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 5, 6],
   pauzaMeziDavkami: [0.08, 0.05, 0.03],
+  // Při nejvyšším vzteku boss uprostřed útoku přeletí na DRUHÝ kraj
+  // arény a střílí odtamtud – kulky najednou letí z opačné strany.
+  prehozeniOdVzteku: 2,  // od jakého vzteku to dělá
+  prehozeniPoDavkach: 3, // po kolika dávkách přeletí
+  // s – jak dlouho visí nahoře nad novým krajem, než sletí dolů.
+  // Je to varování: kdo tam stojí, musí utéct, jinak do něj boss sletí.
+  cekaniNahore: 0.6,
 };
 
 // Útok "střemhlav": boss nad arénou míří na Sahura (na zemi je
@@ -234,7 +241,7 @@ export const RAKETA = {
 // pak vzlétne a pokračuje v útocích.
 export const SESTRELENI = {
   rychlostPadu: 2400,    // px/s
-  casNaZemi: 1.5,        // s
+  casNaZemi: 1.8,        // s – jak dlouho leží (odměna za trefu raketou)
   poskozeniNaZemi: 2,    // násobek poškození, když leží
   rychlostVzletu: 1800,  // px/s
   vyskaPoVzletu: 40,     // y, kam vzlétne
