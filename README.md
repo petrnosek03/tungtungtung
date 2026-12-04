@@ -49,12 +49,14 @@ js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
 js/rozhrani.js  srdíčka, životy bosse, obrazovky konce, formát času
+js/rpg.js       RPG: předmět v aréně, raketa
 js/bombardino/  boss Bombardino Crocodilo
   bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   nalet.js        útok nálet – přelet horem a shazování bomb
   bomba.js        značka dopadu, bomba se stínem a její výbuch
   kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)
   stremhlav.js    útok střemhlav – míření, pád, rázové vlny
+  sestreleni.js   boss sestřelený raketou – pád, ležení, vzlet
 favicon.svg     ikona webu
 ```
 

@@ -30,6 +30,7 @@ import {
   BARVY,
 } from './config.js';
 import { Mic } from './mic.js';
+import { Raketa } from './rpg.js';
 import { odectiCas } from './casovac.js';
 
 export class Hrac {
@@ -63,6 +64,9 @@ export class Hrac {
     // --- Životy ---
     this.zivoty = HRAC.zivoty;
     this.casNezranitelnosti = 0; // ochranná doba po zásahu (Sahur bliká)
+
+    // Sebral RPG? Pak je další výstřel raketa (viz rpg.js).
+    this.maRaketu = false;
   }
 
   /**
@@ -317,7 +321,14 @@ export class Hrac {
     // by se ztratil. "stiskl" si ho zapamatuje až do dalšího kroku.
     const chceStrilet = vstup.drzi(OVLADANI.utok) || vstup.stiskl(OVLADANI.utok);
     if (chceStrilet && this.casDoVystrelu === 0) {
-      svet.micky.push(this.vystrel());
+      if (this.maRaketu) {
+        // Raketa místo míčku – vyletí od hlavy šikmo nahoru.
+        const x = this.x + this.sirka / 2;
+        svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
+        this.maRaketu = false;
+      } else {
+        svet.micky.push(this.vystrel());
+      }
       this.casDoVystrelu = MIC.prodleva;
     }
   }
@@ -392,5 +403,28 @@ export class Hrac {
     const okoX = this.smer === 1 ? this.x + this.sirka - 14 : this.x + 6;
     ctx.fillStyle = BARVY.hracObrys;
     ctx.fillRect(okoX, this.y + 12, 8, 8);
+
+    // Má raketu? Nad hlavou malá raketka jako připomínka.
+    if (this.maRaketu) {
+      const stredX = this.x + this.sirka / 2;
+      const y = this.y - 18;
+      ctx.fillStyle = BARVY.plamen;
+      ctx.beginPath();
+      ctx.moveTo(stredX - 6, y + 10);
+      ctx.lineTo(stredX, y + 18);
+      ctx.lineTo(stredX + 6, y + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = BARVY.raketa;
+      ctx.beginPath();
+      ctx.moveTo(stredX - 6, y + 10);
+      ctx.lineTo(stredX - 6, y);
+      ctx.lineTo(stredX, y - 8);
+      ctx.lineTo(stredX + 6, y);
+      ctx.lineTo(stredX + 6, y + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 }

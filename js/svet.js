@@ -13,9 +13,10 @@
 // plošiny – stačí hlídat jen dopad shora (viz hrac.js).
 // =============================================================
 
-import { PLOSINA, MIC, BARVY } from './config.js';
+import { PLOSINA, MIC, RAKETA, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
 import { Bombardino } from './bombardino/bombardino.js';
+import { aktualizujRpg } from './rpg.js';
 
 export class Plosina {
   /**
@@ -48,6 +49,8 @@ export class Plosina {
  *   - micky: Sahurovy míčky, které právě letí (na začátku žádné).
  *   - boss: Bombardino Crocodilo.
  *   - strelyBosse: všechno, co boss vypustil (bomby, výbuchy…).
+ *   - rpg: raketomet ležící v aréně (nebo null), dalsiPrah: který
+ *     práh životů bosse (RPG.prahy) přijde na řadu (viz rpg.js).
  *   - cas: jak dlouho souboj trvá (s) – pro výsledný čas.
  * @param {function():number} [nahoda] – zdroj náhody pro bosse (pro testy)
  */
@@ -63,6 +66,8 @@ export function vytvorArenu(nahoda = Math.random) {
     micky: [],
     boss: new Bombardino(nahoda),
     strelyBosse: [],
+    rpg: null,
+    dalsiPrah: 0,
     cas: 0,
   };
 }
@@ -81,15 +86,26 @@ export function aktualizujSvet(dt, svet, hrac) {
   boss.aktualizuj(dt, svet, hrac);
 
   // Dotek s tělem bosse zraňuje (důležité u střemhlavého útoku).
-  if (prekryvaji(boss, hrac)) {
+  // Sestřelený boss nezraňuje (dotekZranuje = false).
+  if (boss.dotekZranuje && prekryvaji(boss, hrac)) {
     hrac.zasah();
   }
 
-  // --- Míčky: posunout a zkontrolovat zásah bosse ---
+  // --- RPG: spadnutí, ležení, sebrání (viz rpg.js) ---
+  aktualizujRpg(dt, svet, hrac);
+
+  // --- Míčky (a raketa): posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
     if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, boss)) {
-      boss.zasah(MIC.poskozeni);
+      if (mic.sestreli) {
+        // Raketa: čtvrtina životů (bez násobení – i kdyby boss ležel)
+        // a sestřelení na zem.
+        boss.zasah(boss.maxZivoty * RAKETA.podilPoskozeni, false);
+        boss.sestrel(svet);
+      } else {
+        boss.zasah(MIC.poskozeni);
+      }
       mic.zivy = false; // míček se o bosse "rozbije"
     }
   }
@@ -127,11 +143,14 @@ export function vykresliPozadiSveta(ctx, svet) {
 }
 
 /**
- * Nakreslí věci PŘED hráčem: míčky a střely bosse.
+ * Nakreslí věci PŘED hráčem: RPG na zemi, míčky a střely bosse.
  * @param {CanvasRenderingContext2D} ctx
  * @param {ReturnType<typeof vytvorArenu>} svet
  */
 export function vykresliPoprediSveta(ctx, svet) {
+  if (svet.rpg !== null) {
+    svet.rpg.vykresli(ctx);
+  }
   for (const mic of svet.micky) {
     mic.vykresli(ctx);
   }

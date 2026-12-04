@@ -168,8 +168,8 @@ export const STREMHLAV = {
   rychlostNastupu: 2400,  // px/s – přelet nad Sahura
   casMireni: 0.6,         // s – jak dlouho sleduje Sahura
   rychlostSledovani: 800, // px/s – jak rychle se při míření posouvá za Sahurem
-  casZamku: 0.28,         // s – zastaví se a značka ztmavne: teď spadne!
-  rychlostPadu: 3400,     // px/s – od zámku po dopad tak uběhne asi 0,41 s
+  casZamku: 0.24,         // s – zastaví se a značka ztmavne: teď spadne!
+  rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,34 s
   casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
@@ -183,6 +183,37 @@ export const STREMHLAV = {
     // zareagovat na dopad (lidská reakce ≈ 0,25 s) a vyskočit.
     zpozdeni: 0.3,
   },
+};
+
+// --- RPG (raketomet) ---
+// Když boss klesne na 2/3 a pak na 1/3 životů, spadne do arény RPG
+// (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: další
+// výstřel letí šikmo nahoru a boss hned po současném útoku letí nálet.
+// Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
+export const RPG = {
+  prahy: [2 / 3, 1 / 3], // při jakém podílu životů bosse RPG spadne
+  sirka: 64,
+  vyska: 22,
+  rychlostPadu: 900,     // px/s – padá z nebe
+  vydrz: 6,              // s – jak dlouho leží na zemi, než zmizí
+  blikaniOd: 2,          // s před zmizením začne blikat
+};
+
+export const RAKETA = {
+  rychlost: 1500,        // px/s
+  uhel: 45,              // stupňů nad vodorovnou rovinou
+  polomer: 12,           // velikost hitboxu
+  podilPoskozeni: 0.25,  // kolik životů bosse ubere (čtvrtinu maxima)
+};
+
+// Sestřelený boss: spadne na zem, chvíli leží (bere víc poškození),
+// pak vzlétne a pokračuje v útocích.
+export const SESTRELENI = {
+  rychlostPadu: 2400,    // px/s
+  casNaZemi: 1.5,        // s
+  poskozeniNaZemi: 2,    // násobek poškození, když leží
+  rychlostVzletu: 1800,  // px/s
+  vyskaPoVzletu: 40,     // y, kam vzlétne
 };
 
 export const BOMBA = {
@@ -235,7 +266,10 @@ export const BARVY = {
   kulka: '#2b1a0e',
   zablesk: '#f6d365',            // svítící hlaveň před dávkou (varování)
   kour: '#8c8070',               // dohasínající výbuch (už neškodí)
-  vlna: '#7a5a3a',               // rázová vlna po dopadu bosse            // varování, kam dopadne bomba
+  vlna: '#7a5a3a',               // rázová vlna po dopadu bosse
+  rpg: '#556b2f',                // raketomet (olivový)
+  raketa: '#3b3b3b',
+  plamen: '#e8892b',            // varování, kam dopadne bomba
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',

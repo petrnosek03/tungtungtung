@@ -27,6 +27,7 @@ import { odectiCas } from '../casovac.js';
 import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
 import { Stremhlav } from './stremhlav.js';
+import { Sestreleni } from './sestreleni.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 // Nový útok = nový řádek tady + nový soubor.
@@ -69,6 +70,7 @@ export class Bombardino {
     this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
     this.naklon = 0;       // náklon v radiánech (při střemhlavém pádu nosem dolů)
     this.nasobicPoskozeni = 1; // > 1 = právě je zranitelnější (leží na zemi)
+    this.dotekZranuje = true;  // false = sestřelený, dotyk Sahura nezraní
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
 
     this.casZasahu = 0; // krátké probliknutí po zásahu
@@ -220,13 +222,30 @@ export class Bombardino {
   }
 
   /**
-   * Zásah míčkem (nebo později raketou).
+   * Zásah míčkem nebo raketou.
    * @param {number} poskozeni – kolik životů ubrat
+   * @param {boolean} [nasobit] – použít násobič (leží-li boss na zemi)?
+   *   Raketa ho nepoužívá – ubere vždy přesně čtvrtinu.
    */
-  zasah(poskozeni) {
+  zasah(poskozeni, nasobit = true) {
     if (this.porazen) return;
-    this.zivoty = Math.max(0, this.zivoty - poskozeni * this.nasobicPoskozeni);
+    const nasobic = nasobit ? this.nasobicPoskozeni : 1;
+    this.zivoty = Math.max(0, this.zivoty - poskozeni * nasobic);
     this.casZasahu = 0.06;
+  }
+
+  /**
+   * Sestřelení raketou: přeruší, co boss právě dělá, a spadne na zem.
+   * @param {object} svet
+   */
+  sestrel(svet) {
+    // Značky (dopadu bomb, střemhlavu) by po přerušeném útoku zůstaly
+    // viset – smažeme je. Už vypuštěné bomby a kulky letí dál.
+    svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
+    this.varovani = null;
+    this.nasobicPoskozeni = 1;
+    this.utok = new Sestreleni();
+    this.nazevUtoku = 'sestreleni';
   }
 
   /**

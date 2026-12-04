@@ -49,6 +49,7 @@ export class Znacka {
     this.cas = 0;        // jak dlouho už značka svítí
     this.zivy = true;    // zhasne ji nálet, až nad ní pustí bombu
     this.skodi = false;  // značka je jen varování, nezraňuje
+    this.jeZnacka = true; // při sestřelení bosse se značky mažou
   }
 
   // Značka nezraňuje, hitbox má jen kvůli společnému rozhraní.

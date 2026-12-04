@@ -154,6 +154,7 @@ export class ZnackaDopadu {
     this.zamcena = false;
     this.zivy = true;
     this.skodi = false;
+    this.jeZnacka = true; // při sestřelení bosse se značky mažou
   }
 
   get hitbox() {
