@@ -173,7 +173,16 @@ export class Bombardino {
       const stredHrace = hrac.x + hrac.sirka / 2;
       this.smer = stredHrace < stredBosse ? -1 : 1;
 
-      this.casPauzy = odectiCas(this.casPauzy, dt);
+      // Pauza běží, až když ve vzduchu není nic, co hráče ještě může
+      // zranit (padající bomby, kulky, které ho ještě nepřeletěly).
+      // Kouř po výbuchu a kulky, které už jsou za hráčem, nevadí.
+      // "ohrozuje" mají jen některé střely (kulky); ostatní ohrožují vždy.
+      const nicNeleti = !svet.strelyBosse.some(
+        (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
+      );
+      if (nicNeleti) {
+        this.casPauzy = odectiCas(this.casPauzy, dt);
+      }
       if (this.casPauzy === 0) {
         this.nazevUtoku = this.vyberUtok();
         this.utok = TOVARNA_UTOKU[this.nazevUtoku]();

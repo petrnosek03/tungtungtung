@@ -61,7 +61,7 @@ export class Nalet {
 
     if (this.faze === 'odlet') {
       // Vyletí rovně nahoru.
-      const venku = boss.letNa(boss.x, nadObrazovkou, NALET.rychlost, dt);
+      const venku = boss.letNa(boss.x, nadObrazovkou, NALET.rychlostOdletu, dt);
       if (venku) {
         // Mimo obrazovku ho "přeneseme" na startovní stranu přeletu.
         boss.x = this.smerPreletu === -1 ? SIRKA_PLATNA + 20 : -boss.sirka - 20;

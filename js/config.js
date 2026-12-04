@@ -90,13 +90,16 @@ export const BOMBARDINO = {
   // Čím méně životů, tím rychleji útočí – bez viditelných fází.
   // Boss se mezi útoky nikam nevrací – zůstane, kde útok skončil,
   // a další útok začne odtud. Přechody jsou tak rychlé a plynulé.
-  pauzaMeziUtoky: [0.4, 0.3, 0.2],
+  // Pauza se začne odpočítávat až ve chvíli, kdy ve vzduchu nezbude
+  // nic nebezpečného (kulky, bomby) – útoky se tak nepřekrývají.
+  pauzaMeziUtoky: [0.15, 0.1, 0.05],
 };
 
 // Útok "nálet": přelet horem obrazovky se shazováním bomb.
 export const NALET = {
   vyska: 30,            // y letadla při přeletu
-  rychlost: 1200,       // px/s
+  rychlost: 1200,       // px/s – přelet s bombami
+  rychlostOdletu: 2200, // px/s – vylétnutí z obrazovky na začátku
   // px mezi bombami. Musí být víc než šířka výbuchu + šířka Sahura
   // (170 + 40), jinak mezi výbuchy nezbude mezera, kam uhnout.
   rozestupBomb: 250,
@@ -124,7 +127,7 @@ export const NALET = {
 export const KULOMET = {
   yVysoka: 556,          // y vysoké dávky; podle ní se boss postaví do výšky
   okraj: 20,             // px od kraje obrazovky, kde se boss vznáší
-  rychlostPresunu: 1800, // px/s – přelet a sestup na místo
+  rychlostPresunu: 2400, // px/s – přelet a sestup na místo
   varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
   // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
   // nad kulkami (asi 0,48 s) – jinak by šla přeskočit místo skrčení.
@@ -149,7 +152,7 @@ export const KULOMET = {
   pauzaPoNizke: 0.25,
   // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 5, 6],
-  pauzaMeziDavkami: [0.2, 0.15, 0.1],
+  pauzaMeziDavkami: [0.12, 0.08, 0.05],
 };
 
 export const BOMBA = {

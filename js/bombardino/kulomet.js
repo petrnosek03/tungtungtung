@@ -178,6 +178,16 @@ export class Kulka {
     };
   }
 
+  /**
+   * Může kulka ještě hráče zasáhnout? Ne, pokud už ho přeletěla –
+   * letí rychleji než Sahur běží i se kutálí, takže ji nedožene.
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  ohrozuje(hrac) {
+    if (this.vx < 0) return this.x + this.polomer >= hrac.x;      // letí doleva
+    return this.x - this.polomer <= hrac.x + hrac.sirka;          // letí doprava
+  }
+
   aktualizuj(dt) {
     this.x += this.vx * dt;
     if (this.x < -50 || this.x > SIRKA_PLATNA + 50) {
