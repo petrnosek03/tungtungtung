@@ -168,8 +168,8 @@ export const STREMHLAV = {
   rychlostNastupu: 2400,  // px/s – přelet nad Sahura
   casMireni: 0.6,         // s – jak dlouho sleduje Sahura
   rychlostSledovani: 800, // px/s – jak rychle se při míření posouvá za Sahurem
-  casZamku: 0.35,         // s – zastaví se a značka ztmavne: teď spadne!
-  rychlostPadu: 2600,     // px/s
+  casZamku: 0.28,         // s – zastaví se a značka ztmavne: teď spadne!
+  rychlostPadu: 3400,     // px/s – od zámku po dopad tak uběhne asi 0,41 s
   casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
