@@ -25,11 +25,21 @@
 import { BOMBARDINO, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { Nalet } from './nalet.js';
+import { Kulomet } from './kulomet.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 // Nový útok = nový řádek tady + nový soubor.
 const TOVARNA_UTOKU = {
   nalet: () => new Nalet(),
+  kulomet: () => new Kulomet(),
+};
+
+// Kde jsou ústí hlavní v KRESBĚ bosse (souřadnice kresby otočené
+// doprava, střed bosse = 0, 0; viz vykresli). Tlama střílí vysoko,
+// věžička pod břichem nízko.
+const USTI_V_KRESBE = {
+  vysoko: { x: 110, y: 13 },
+  nizko: { x: 72, y: 43 },
 };
 
 export class Bombardino {
@@ -54,6 +64,9 @@ export class Bombardino {
     this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
     this.casPauzy = BOMBARDINO.pauzaNaZacatku;
 
+    this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
+    this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko' nebo null
+
     this.casZasahu = 0; // krátké probliknutí po zásahu
     this.cas = 0;       // celkový čas – pro houpání ve vzduchu
     this.nahoda = nahoda;
@@ -75,9 +88,36 @@ export class Bombardino {
     return 2;
   }
 
-  /** Které útoky boss zrovna umí. (Kulomet a střemhlavý útok přibudou.) */
+  /** Které útoky boss zrovna umí. (Střemhlavý útok přibude.) */
   dostupneUtoky() {
-    return ['nalet'];
+    return ['nalet', 'kulomet'];
+  }
+
+  /** Měřítko kresby: kresba je navržená pro bosse širokého 220 px. */
+  get meritko() {
+    return this.sirka / 220;
+  }
+
+  /**
+   * Posun ústí hlavně od středu bosse (ve skutečných pixelech,
+   * už zvětšený a otočený podle směru pohledu).
+   * @param {'vysoko'|'nizko'} druh
+   */
+  posunUsti(druh) {
+    const bod = USTI_V_KRESBE[druh];
+    return { x: this.smer * bod.x * this.meritko, y: bod.y * this.meritko };
+  }
+
+  /**
+   * Kde přesně ve světě je ústí hlavně – odtud vylétají kulky.
+   * @param {'vysoko'|'nizko'} druh
+   */
+  usti(druh) {
+    const posun = this.posunUsti(druh);
+    return {
+      x: this.x + this.sirka / 2 + posun.x,
+      y: this.y + this.vyska / 2 + posun.y,
+    };
   }
 
   /** Vybere název dalšího útoku. */
@@ -185,8 +225,8 @@ export class Bombardino {
    */
   vykresli(ctx) {
     // Houpání ve vzduchu – jen vizuální (hitbox se nehýbe).
-    const meritko = this.sirka / 220;
-    const houpani = Math.sin(this.cas * 5) * 5 * meritko;
+    const meritko = this.meritko;
+    const houpani = this.houpe ? Math.sin(this.cas * 5) * 5 * meritko : 0;
     const zasazen = this.casZasahu > 0;
     const telo = zasazen ? BARVY.bombardinoZasah : BARVY.bombardino;
     const tmave = zasazen ? BARVY.bombardinoZasah : BARVY.bombardinoTmave;
@@ -230,6 +270,15 @@ export class Bombardino {
     ctx.ellipse(42, 22, 3, 16 * Math.abs(Math.sin(this.cas * 40)) + 2, 0, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Kulometná věžička pod břichem (střílí nízké dávky).
+    ctx.beginPath();
+    ctx.roundRect(22, 28, 30, 14, 4);
+    ctx.fillStyle = tmave;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = BARVY.bomba;
+    ctx.fillRect(44, USTI_V_KRESBE.nizko.y - 3, USTI_V_KRESBE.nizko.x - 44, 6);
+
     // Krokodýlí hlava vepředu: horní a dolní čelist.
     ctx.beginPath();
     ctx.roundRect(56, -10, 54, 22, 6);
@@ -262,6 +311,17 @@ export class Bombardino {
     ctx.arc(71, -16, 3, 0, Math.PI * 2);
     ctx.fillStyle = BARVY.hracObrys;
     ctx.fill();
+
+    // Varování před dávkou: hlaveň, ze které se bude střílet, svítí
+    // a pulzuje (velikost se mění podle času).
+    if (this.varovani !== null) {
+      const bod = USTI_V_KRESBE[this.varovani];
+      ctx.beginPath();
+      ctx.arc(bod.x, bod.y, 9 + Math.abs(Math.sin(this.cas * 30)) * 5, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.zablesk;
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

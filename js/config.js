@@ -111,6 +111,29 @@ export const NALET = {
   predstihZnacky: 0.3,
 };
 
+// Útok "kulomet": boss sletí nízko na kraj arény a střílí dávky.
+//   vysoká dávka (z tlamy) – dlouhý proud, přeskočit nejde → SKRČIT SE
+//   nízká dávka (z věžičky pod břichem) – krátká → PŘESKOČIT
+// Výšky: stojící Sahur má temeno na y = 550, skrčený na y = 578.
+// Vysoké kulky letí na y ≈ 556 (stojícího trefí, skrčeného ne),
+// nízké na y ≈ 602 (trefí i skrčeného, ale přeskočit se dají).
+export const KULOMET = {
+  yVysoka: 556,          // y vysoké dávky; podle ní se boss postaví do výšky
+  okraj: 20,             // px od kraje obrazovky, kde se boss vznáší
+  rychlostPresunu: 1100, // px/s – přelet na místo
+  varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
+  // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
+  // nad kulkami (asi 0,48 s) – jinak by šla přeskočit místo skrčení.
+  pocetVysoka: 10,
+  pocetNizka: 3,
+  rozestupKulek: 0.06,   // s mezi dvěma kulkami v dávce
+  rychlostKulky: 1100,   // px/s
+  polomerKulky: 7,
+  // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
+  pocetDavek: [4, 5, 6],
+  pauzaMeziDavkami: [0.35, 0.3, 0.25],
+};
+
 export const BOMBA = {
   polomer: 32,
   pocatecniRychlost: 1200, // px/s – bomba je "vystřelená" dolů, nejen puštěná
@@ -158,6 +181,8 @@ export const BARVY = {
   stin: 'rgba(43, 26, 14, 0.35)',
   zivotyBosse: '#a3261b',
   znacka: '#a3261b',
+  kulka: '#2b1a0e',
+  zablesk: '#f6d365',            // svítící hlaveň před dávkou (varování)
   kour: '#8c8070',               // dohasínající výbuch (už neškodí)            // varování, kam dopadne bomba
   hrac: '#8a5a2e',
   hracObrys: '#2b1a0e',

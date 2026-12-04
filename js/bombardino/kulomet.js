@@ -1,0 +1,175 @@
+// =============================================================
+// kulomet.js – útok "kulomet": dávky nízko nad zemí
+// =============================================================
+// Průběh útoku (proměnná "faze"):
+//   'presun' – boss přeletí HOREM na kraj arény dál od Sahura
+//              (horem proto, aby do Sahura cestou nenarazil),
+//   'sestup' – sletí dolů nízko nad zem; teď ho míčky trefí,
+//   'davky'  – střílí dávky; každá je náhodně vysoká nebo nízká:
+//                vysoká (z tlamy, dlouhá)        → Sahur se musí skrčit,
+//                nízká (z věžičky pod břichem)   → Sahur musí skočit.
+//              Před každou dávkou chvíli svítí hlaveň, ze které
+//              se bude střílet – to je varování pro hráče.
+//   'vzlet'  – vyletí rovně nahoru; zpátky na své místo pak
+//              doletí sám během pauzy mezi útoky (viz bombardino.js).
+// =============================================================
+
+import { BOMBARDINO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
+import { odectiCas } from '../casovac.js';
+
+export class Kulomet {
+  constructor() {
+    this.faze = 'presun';
+    this.cilX = 0;          // kam (x) boss přeletí
+    this.zbyvaDavek = 0;    // kolik dávek ještě vystřelí
+    this.druhDavky = null;  // 'vysoko' nebo 'nizko'
+    this.stavDavky = null;  // 'varovani' → 'strelba' → 'pauza'
+    this.cas = 0;           // časovač právě probíhající části dávky
+    this.zbyvaKulek = 0;    // kolik kulek z dávky ještě vyletí
+  }
+
+  /**
+   * Připraví útok: vybere stranu arény dál od Sahura.
+   * @param {import('./bombardino.js').Bombardino} boss
+   * @param {object} svet
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  zacni(boss, svet, hrac) {
+    const stredHrace = hrac.x + hrac.sirka / 2;
+    // Sahur vlevo → boss jde doprava, a naopak.
+    this.cilX = stredHrace < SIRKA_PLATNA / 2
+      ? SIRKA_PLATNA - boss.sirka - KULOMET.okraj
+      : KULOMET.okraj;
+    this.zbyvaDavek = KULOMET.pocetDavek[boss.vztek];
+  }
+
+  /**
+   * Jeden krok útoku.
+   * @returns {boolean} true = útok skončil
+   */
+  aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'presun') {
+      if (boss.letNa(this.cilX, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+        this.faze = 'sestup';
+      }
+      return false;
+    }
+
+    if (this.faze === 'sestup') {
+      // Výška, ve které tlama míří přesně do výšky vysoké dávky.
+      const cilY = KULOMET.yVysoka - boss.posunUsti('vysoko').y - boss.vyska / 2;
+      boss.smer = boss.x < SIRKA_PLATNA / 2 ? 1 : -1; // čelem do arény
+      boss.houpe = false; // při střelbě se nehoupe – kulky letí přesně
+      if (boss.letNa(this.cilX, cilY, KULOMET.rychlostPresunu, dt)) {
+        this.faze = 'davky';
+        this.zacniDavku(boss);
+      }
+      return false;
+    }
+
+    if (this.faze === 'davky') {
+      this.aktualizujDavku(dt, boss, svet);
+      return false;
+    }
+
+    // faze === 'vzlet'
+    if (boss.letNa(boss.x, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+      boss.houpe = true;
+      return true;
+    }
+    return false;
+  }
+
+  /** Začne novou dávku: vylosuje výšku a rozsvítí hlaveň. */
+  zacniDavku(boss) {
+    this.druhDavky = boss.nahoda() < 0.5 ? 'vysoko' : 'nizko';
+    this.stavDavky = 'varovani';
+    this.cas = KULOMET.varovani;
+    // Boss podle toho rozsvítí tlamu, nebo věžičku (viz vykresli).
+    boss.varovani = this.druhDavky;
+  }
+
+  /** Jeden krok právě probíhající dávky. */
+  aktualizujDavku(dt, boss, svet) {
+    this.cas = odectiCas(this.cas, dt);
+    if (this.cas > 0) return; // ještě čekáme (varování, rozestup, pauza)
+
+    if (this.stavDavky === 'varovani') {
+      boss.varovani = null;
+      this.stavDavky = 'strelba';
+      this.zbyvaKulek = this.druhDavky === 'vysoko' ? KULOMET.pocetVysoka : KULOMET.pocetNizka;
+      // cas je 0 → první kulka vyletí hned v tomto kroku (níž).
+    }
+
+    if (this.stavDavky === 'strelba') {
+      const usti = boss.usti(this.druhDavky);
+      svet.strelyBosse.push(new Kulka(usti.x, usti.y, boss.smer));
+      this.zbyvaKulek -= 1;
+      if (this.zbyvaKulek > 0) {
+        this.cas = KULOMET.rozestupKulek;
+      } else {
+        this.zbyvaDavek -= 1;
+        this.stavDavky = 'pauza';
+        this.cas = KULOMET.pauzaMeziDavkami[boss.vztek];
+      }
+      return;
+    }
+
+    // stavDavky === 'pauza' a vypršela → další dávka, nebo konec.
+    if (this.zbyvaDavek > 0) {
+      this.zacniDavku(boss);
+    } else {
+      this.faze = 'vzlet';
+    }
+  }
+}
+
+/** Kulka z kulometu – letí vodorovně stálou rychlostí. */
+export class Kulka {
+  /**
+   * @param {number} x – střed
+   * @param {number} y – střed
+   * @param {number} smer – 1 doprava, -1 doleva
+   */
+  constructor(x, y, smer) {
+    this.x = x;
+    this.y = y;
+    this.vx = smer * KULOMET.rychlostKulky;
+    this.polomer = KULOMET.polomerKulky;
+    this.zivy = true;
+    this.skodi = true;
+  }
+
+  get hitbox() {
+    return {
+      x: this.x - this.polomer,
+      y: this.y - this.polomer,
+      sirka: this.polomer * 2,
+      vyska: this.polomer * 2,
+    };
+  }
+
+  aktualizuj(dt) {
+    this.x += this.vx * dt;
+    if (this.x < -50 || this.x > SIRKA_PLATNA + 50) {
+      this.zivy = false;
+    }
+  }
+
+  vykresli(ctx) {
+    // Krátká "stopa" za kulkou, ať je vidět, kam letí.
+    const delkaStopy = 24 * Math.sign(this.vx);
+    ctx.strokeStyle = BARVY.kulka;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = this.polomer;
+    ctx.beginPath();
+    ctx.moveTo(this.x - delkaStopy, this.y);
+    ctx.lineTo(this.x, this.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = BARVY.kulka;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.polomer, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}

@@ -1,8 +1,8 @@
 # TungTungTung.cz
 
 Prohlížečová 2D plošinovka s boss souboji. Hlavní postava Tung Tung Tung Sahur
-bojuje baseballovou pálkou proti brainrot bossům. Každý boss má pevné
-(nenáhodné) vzorce útoků, které se hráč postupně učí.
+bojuje baseballovou pálkou proti brainrot bossům. Každý boss má sadu
+útoků s pevnými vzorci, které se hráč postupně učí; pořadí útoků se losuje.
 
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
@@ -52,7 +52,8 @@ js/rozhrani.js  srdíčka, životy bosse, obrazovky konce, formát času
 js/bombardino/  boss Bombardino Crocodilo
   bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   nalet.js        útok nálet – přelet horem a shazování bomb
-  bomba.js        bomba se stínem a její výbuch
+  bomba.js        značka dopadu, bomba se stínem a její výbuch
+  kulomet.js      útok kulomet – vysoké dávky (skrčit) a nízké (skočit)
 favicon.svg     ikona webu
 ```
 
@@ -60,7 +61,7 @@ favicon.svg     ikona webu
 
 Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
 stejný dvakrát po sobě. Se ztrátou životů roste „vztek“ (0 / 1 / 2):
-kratší pauzy a hustší útoky – bez viditelných fází. Útok jde vynutit
+kratší pauzy a víc dávek kulometu – bez viditelných fází. Útok jde vynutit
 (`vynutUtok`), pak přijde hned po dokončení toho současného.
 
 ## Ladění
