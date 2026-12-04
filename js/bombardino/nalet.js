@@ -5,17 +5,22 @@
 //   'odlet'  – boss vyletí nahoru z obrazovky,
 //   'prelet' – vletí z boku (náhodně zleva, nebo zprava) a letí
 //              horem přes celou obrazovku; nad předem spočítanými
-//              místy pouští bomby. Jakmile zmizí za druhým okrajem,
-//              útok končí – boss zůstane mimo obrazovku a další
-//              útok začne odtamtud (nevrací se zbytečně na místo).
+//              místy pouští bomby. Jakmile zmizí za druhým okrajem:
+//                - zbývá-li další přelet (NALET.pocetPreletu), chvilku
+//                  počká mimo obrazovku (NALET.otoceni), otočí se
+//                  a letí zpátky; bomby teď padají o půl rozestupu
+//                  vedle, tedy přesně do mezer z minulého přeletu,
+//                - jinak útok končí – boss zůstane mimo obrazovku a další
+//                  útok začne odtamtud (nevrací se zbytečně na místo).
 //
-// Kam bomby padnou, se spočítá hned na začátku (rozestup + náhodný
+// Kam bomby padnou, se spočítá vždy na začátku přeletu (rozestup +
 // posun). Díky tomu můžeme kousek PŘED letadlem ukazovat na zemi
 // značky, kam bomby spadnou – hráč má čas uhnout.
 // =============================================================
 
 import { NALET, SIRKA_PLATNA } from '../config.js';
 import { Bomba, Znacka } from './bomba.js';
+import { odectiCas } from '../casovac.js';
 
 export class Nalet {
   constructor() {
@@ -24,23 +29,36 @@ export class Nalet {
     this.mistaBomb = [];   // x-ové souřadnice, kde se pustí bomby (v pořadí přeletu)
     this.dalsiBomba = 0;   // index další bomby v mistaBomb
     this.znacky = [];      // už ukázané značky (stejné pořadí jako mistaBomb)
+    this.zbyvaPreletu = 0; // kolik přeletů ještě přijde po tom současném
+    this.rozestup = 0;     // px mezi bombami
+    this.posun = 0;        // x první bomby zleva (0 až rozestup)
+    this.casOtoceni = 0;   // > 0 = boss čeká mimo obrazovku na další přelet
   }
 
   /**
-   * Připraví útok: vylosuje směr a spočítá místa pro bomby.
+   * Připraví útok: vylosuje směr, počet přeletů a místa pro bomby.
    * @param {import('./bombardino.js').Bombardino} boss
    */
   zacni(boss) {
     this.smerPreletu = boss.nahoda() < 0.5 ? -1 : 1;
+    // Počet přeletů podle vzteku; ten první začíná teď, proto - 1.
+    this.zbyvaPreletu = NALET.pocetPreletu[boss.vztek] - 1;
 
     // S rostoucím vztekem padají bomby hustěji.
-    const rozestup = NALET.rozestupBomb - boss.vztek * NALET.zuzeniRozestupu;
+    this.rozestup = NALET.rozestupBomb - boss.vztek * NALET.zuzeniRozestupu;
     // Náhodný posun první bomby (0 až rozestup), aby bomby nepadaly
     // pokaždé na stejná místa – jinak by se dalo stát pořád v jedné mezeře.
-    const posun = boss.nahoda() * rozestup;
+    this.posun = boss.nahoda() * this.rozestup;
+    this.naplanujBomby();
+  }
 
+  /**
+   * Spočítá místa bomb pro jeden přelet (podle rozestupu, posunu
+   * a směru) a vynuluje bomby i značky z minulého přeletu.
+   */
+  naplanujBomby() {
     this.mistaBomb = [];
-    for (let x = posun; x < SIRKA_PLATNA; x += rozestup) {
+    for (let x = this.posun; x < SIRKA_PLATNA; x += this.rozestup) {
       this.mistaBomb.push(x);
     }
     // Když letí zprava doleva, potkává místa od největšího x.
@@ -73,6 +91,11 @@ export class Nalet {
     }
 
     if (this.faze === 'prelet') {
+      // Čekání mimo obrazovku před dalším přeletem.
+      if (this.casOtoceni > 0) {
+        this.casOtoceni = odectiCas(this.casOtoceni, dt);
+        return false;
+      }
       boss.x += this.smerPreletu * NALET.rychlost * dt;
 
       // Bomby: pustíme všechny, nad jejichž místem boss právě je
@@ -104,7 +127,19 @@ export class Nalet {
 
       // Konec přeletu: boss celý zmizel za druhým okrajem.
       const zmizel = this.smerPreletu === -1 ? boss.x + boss.sirka < -20 : boss.x > SIRKA_PLATNA + 20;
-      return zmizel; // true = útok skončil
+      if (!zmizel) return false;
+      if (this.zbyvaPreletu === 0) return true; // true = útok skončil
+
+      // Další přelet: otočí se a letí zpátky. Bomby posuneme o půl
+      // rozestupu – padnou doprostřed mezer z minulého přeletu.
+      // (% = zbytek po dělení: posun tak zůstane mezi 0 a rozestupem.)
+      this.zbyvaPreletu -= 1;
+      this.smerPreletu = -this.smerPreletu;
+      boss.smer = this.smerPreletu;
+      this.posun = (this.posun + this.rozestup / 2) % this.rozestup;
+      this.naplanujBomby();
+      this.casOtoceni = NALET.otoceni;
+      return false;
     }
     return false;
   }

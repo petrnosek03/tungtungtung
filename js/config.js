@@ -113,6 +113,15 @@ export const NALET = {
   // to je rychlejší než lidská reakce (asi 0,25 s). Bez značky by šlo
   // jen hádat, s ní jde reagovat: uhnout do mezery nebo kotoulem.
   predstihZnacky: 0.3,
+  // Kolik přeletů udělá boss v jednom náletu (podle vzteku 0/1/2).
+  // Každý další přelet letí opačným směrem a bomby padají o půl
+  // rozestupu vedle – přesně do mezer z minulého přeletu. Kdo by
+  // zůstal stát v mezeře, dostane zásah; je potřeba se přesunout.
+  pocetPreletu: [2, 2, 3],
+  // Jak dlouho (s) je boss mimo obrazovku, než se otočí na další přelet.
+  // Bez téhle chvilky by u kraje arény padla bomba zpáteční cesty hned
+  // po té poslední – kotoul by se nestihl znovu nabít.
+  otoceni: 0.25,
 };
 
 // Útok "kulomet": boss sletí nízko na kraj arény a střílí dávky.
@@ -131,10 +140,10 @@ export const KULOMET = {
   varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
   // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
   // nad kulkami (asi 0,48 s) – jinak by šla přeskočit místo skrčení.
-  pocetVysoka: 10,
+  pocetVysoka: 12,
   pocetNizka: 3,
-  rozestupKulek: 0.06,   // s mezi dvěma kulkami v dávce
-  rychlostKulky: 1100,   // px/s
+  rozestupKulek: 0.05,   // s mezi dvěma kulkami v dávce
+  rychlostKulky: 1045,   // px/s
   polomerKulky: 7,
   // Stěna: kulky od y = stenaOd do stenaDo po "rozestupSteny" px.
   // Rozestup je menší než skrčený Sahur (42 px), takže mezerou neproklouzne.
@@ -152,7 +161,7 @@ export const KULOMET = {
   pauzaPoNizke: 0.25,
   // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 5, 6],
-  pauzaMeziDavkami: [0.12, 0.08, 0.05],
+  pauzaMeziDavkami: [0.08, 0.05, 0.03],
 };
 
 // Útok "střemhlav": boss nad arénou míří na Sahura (na zemi je
