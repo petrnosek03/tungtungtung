@@ -269,6 +269,179 @@ export const BOMBA = {
   dohasinani: 0.2,        // s – neškodný kouř po výbuchu
 };
 
+// =============================================================
+// Boss 2: Brr Brr Patapim – lesní obr s obrovskými chodidly
+// =============================================================
+// Je obrovský, trochu nemotorný, ale silný. Nebezpečná jsou jen jeho
+// CHODIDLA (dotek zraní) – tělo a nohy jsou vysoko nad Sahurem nebo
+// mezi nimi proběhne. Po nemotorných útocích (dopad, náraz do stromu)
+// chvíli stojí zaseknutý – to je chvíle ho trefovat.
+export const PATAPIM = {
+  sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
+  vyska: 440,           // od chodidel po vršek hlavy
+  zivoty: 170,          // víc než Bombardiro – je to obr
+  startX: 920,          // kde stojí na začátku (levý okraj)
+  pauzaNaZacatku: 0.6,
+  // Je nemotorný → mezi útoky o kousek delší pauzy než Bombardiro.
+  pauzaMeziUtoky: [0.35, 0.25, 0.15],
+  sirkaChodidla: 120,
+  vyskaChodidla: 56,
+  mezeraChodidel: 0,    // px mezi chodidly ve stoje (chodidla u sebe)
+  // Které útoky umí podle vzteku (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
+  utoky: [
+    ['seskok', 'prebeh', 'otrepani', 'kamen'],
+    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden'],
+    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
+  ],
+};
+
+// Útok "seskok" (jeho hlavní útok): podřepne, vyskočí z obrazovky,
+// jeho stín na zemi sleduje Sahura, pak se zastaví (zámek) a obr
+// dopadne s chodidly u sebe. Po dopadu se zasekne v zemi.
+export const SESKOK = {
+  drep: 0.35,              // s – podřep před výskokem (varování)
+  rychlostVyskoku: 2600,   // px/s
+  casMireni: [0.45, 0.75], // s – náhodně, ať se nedá odpočítat
+  rychlostSledovani: 850,  // px/s – jak rychle stín dohání Sahura
+  predstih: 0.2,           // s – míří, kam Sahur poběží
+  casZamku: 0.2,           // s – stín ztmavne: teď spadne!
+  rychlostPadu: 3000,      // px/s – od zámku po dopad asi 0,43 s
+  otres: 0.35,             // s – třesení obrazu po dopadu
+  zaseknuti: [1.0, 0.9, 0.8], // s – jak dlouho trčí v zemi (podle vzteku)
+  poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
+  vytazeni: 0.25,          // s – vytahování chodidel ze země
+  pocetSkoku: [1, 2, 2],   // kolik seskoků za útok
+  vlnyPodZivoty: 0.5,      // rázové vlny (jako u Bombardira) až od poloviny životů
+  odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura
+};
+
+// Útok "přeběh": roztáhne nohy a dupe přes celou arénu až ke zdi,
+// do které nemotorně narazí. Chodidla jdou přeskočit, mezi nimi
+// je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
+export const PREBEH = {
+  priprava: 0.5,             // s – hrabe nohou jako býk (varování)
+  rychlost: [420, 460, 500], // px/s (podle vzteku); Sahur běží 530
+  mezera: 200,               // px mezi chodidly při běhu
+  pocet: [1, 1, 2],          // kolik přeběhů (tam, tam a zpět)
+  naraz: [0.7, 0.6, 0.5],    // s – omámený po nárazu do zdi
+  poskozeniOmameny: 1.5,     // násobek poškození, když je omámený
+  otres: 0.25,
+};
+
+// Útok "otřepání" ("brrr"): otřepe se jako mokrý pes a vystříkne
+// kapky vody vysoko nad arénu; odtud padají rovně dolů jako déšť.
+// Každá vlna kapek dopadne naráz; další vlna padá do mezer té
+// minulé – je potřeba se přesunout. Místa dopadu jsou vidět předem.
+export const OTREPANI = {
+  chveni: 0.6,                // s – třese se (varování)
+  pocetVln: [2, 3, 3],
+  rozestup: [190, 175, 160],  // px mezi místy dopadu kapek
+  vzlet: 0.35,                // s – kapky vystříknou nahoru nad místo dopadu
+  vyskaVrcholu: 40,           // y, odkud pak padají rovně dolů
+  gravitace: 2600,            // pád z výšky trvá asi 0,64 s
+  mezivlna: 0.5,              // s mezi vlnami
+  polomer: 11,
+};
+
+// Útok "šišky": praští do stromu a z korun padají šišky. Na zemi
+// se předem ukáže stín, kam šiška dopadne.
+export const SISKY = {
+  uder: 0.45,               // s – nápřah a úder do stromu
+  pocetVln: [3, 3, 4],
+  rozestup: 210,            // px mezi šiškami v jedné vlně
+  predstih: 0.55,           // s od objevení stínu do dopadu
+  mezivlna: 0.45,           // s mezi vlnami
+  polomer: 18,
+  vyskaKorun: 40,           // y, odkud šišky padají
+};
+
+// Útok "kořeny": dupne a ze země pod Sahurem vyrážejí kořeny.
+// Předem se ukáže prasklina. Kořen je vyšší než skok → uhnout.
+export const KORENY = {
+  dupnuti: 0.4,             // s
+  pocet: [4, 5, 6],
+  rozestup: [0.4, 0.4, 0.5], // s mezi kořeny (při 2 kořenech naráz víc)
+  varovani: 0.5,            // s – jak dlouho je vidět prasklina
+  vysunuti: 0.08,           // s – vyrazí ze země
+  nahore: 0.35,             // s – trčí nahoře
+  zasunuti: 0.15,           // s – zajede zpátky
+  sirka: 54,
+  vyska: 250,               // nejvyšší skok Sahura sahá asi 180 px nad zem
+  druhyOdVzteku: 2,         // od tohoto vzteku vyráží 2 kořeny naráz
+  predstihDruheho: 0.45,    // s – druhý kořen míří, kam Sahur běží
+};
+
+// Útok "kámen": kopne do balvanu. Dva druhy:
+//   kutálí se po zemi → PŘESKOČIT,
+//   skáče ve velkých obloucích → zůstat mimo místa dopadu (ukáže se stín).
+export const KAMEN = {
+  naprah: 0.45,             // s – zvedne nohu k nápřahu
+  pocet: [2, 3, 3],
+  rychlost: [650, 720, 790], // px/s
+  mezi: 0.75,               // s mezi kopy
+  polomer: 38,
+  delkaSkoku: 380,          // px – jeden oblouk skákajícího kamene
+  vyskaSkoku: 230,          // px
+};
+
+// Útok "povodeň": dvakrát dupne, ze stromů spadnou kmeny a od potoka
+// (vpravo) se přežene voda. Voda zraňuje – je potřeba vyskočit na kmen.
+// Kmeny plavou s proudem a některé se potopí → přeskočit na jiný.
+export const POVODEN = {
+  dupnuti: 0.6,             // s – dvě dupnutí, kmeny padají
+  predVodou: 0.4,           // s – potok se vzdouvá (varování), pak voda vyrazí
+  pocetKmenu: [3, 3, 2],
+  sirkaKmene: 120,
+  tloustkaKmene: 24,
+  rychlostCela: 1000,       // px/s – jak rychle se voda přežene arénou
+  hladina: 60,              // px nad podlahou
+  nastup: 0.3,              // s – jak rychle voda stoupne
+  trvani: [1.8, 1.9, 2.0],  // s – jak dlouho je zaplaveno (od vyražení vody z potoka)
+  // Kdy (s od vyražení vody) se začnou potápět kmeny – jeden kmen
+  // vždy zůstane nad vodou. Před potopením kmen varovaniPotopeni bublá.
+  potopeni: [0.75, 1.25],
+  proud: [80, 100, 120],    // px/s – kmeny plavou doleva
+  varovaniPotopeni: 0.45,   // s – kmen bublá, než se začne potápět
+  rychlostPotopeni: 70,     // px/s
+  odtok: 0.4,               // s – voda opadne
+};
+
+// Mýdlo – zařízení proti Patapimovi (pravé tlačítko ho položí na zem).
+// Šlápne-li na něj obr (při přeběhu nebo dopadu), uklouzne, spadne
+// na záda a chvíli leží.
+export const MYDLO = {
+  prahy: [0.55],            // při jakém podílu životů spadne do arény
+  sirka: 44,
+  vyska: 20,
+};
+
+export const UKLOUZNUTI = {
+  podilPoskozeni: 0.2,      // pád ubere pětinu životů
+  skluz: 0.3,               // s – ujíždí po mýdle
+  pad: 0.35,                // s – padá na záda
+  lezi: 2.0,                // s – leží
+  poskozeniVLeze: 2,        // násobek poškození vleže
+  vstavani: 0.45,           // s
+};
+
+// Scénky Patapima.
+export const SCENKY_PATAPIM = {
+  uvod: {
+    rychlostPadu: 2600,     // px/s – seskočí shora na své místo
+    otres: 0.4,
+    brrr: 0.6,              // s – otřese se ("BRR BRR")
+  },
+  porazka: {
+    presun: 0.35,           // s – vrávoravě se postaví doprostřed
+    vratky: 0.6,            // s – kymácí se
+    pad: 0.7,               // s – padá jako podťatý strom
+    otres: 0.5,
+    priblizeni: 1.12,
+    oddaleni: 0.4,          // s po dopadu – návrat obrazu
+    konec: 1.5,             // s po dopadu – pak další boss / výhra
+  },
+};
+
 // --- Ovládání ---
 // Používáme "kódy kláves" (KeyW, KeyA…), ne znaky ("w", "a").
 // Kód označuje FYZICKOU klávesu, takže ovládání funguje stejně
@@ -282,7 +455,7 @@ export const OVLADANI = {
   // Míčky Sahur odpaluje sám pořád dokola (automatická střelba) –
   // střílet se nic nestojí, takže by hráč stejně pořád držel tlačítko.
   kotoul: 'MysLeva',    // kotoul s nezranitelností
-  raketa: 'MysPrava',   // výstřel rakety (jen když má Sahur sebrané RPG)
+  zarizeni: 'MysPrava', // použití zařízení (raketa z RPG, mýdlo)
   menu: 'Escape',       // po konci souboje zpět do menu
 };
 
@@ -317,7 +490,6 @@ export const SCENKY = {
     delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
     konec: 1.5,             // s po dopadu – pak obrazovka výhry
   },
-  jmenoBosse: 'BOMBARDIRO CROCODILO',
 };
 
 export const BARVY = {
@@ -348,4 +520,27 @@ export const BARVY = {
   hracKotoul: '#d9a066',
   text: '#2b1a0e',
   palka: '#c9a06a',              // pálka Sahura (ve scénce po porážce)
+  // Patapim a les
+  mech: '#7a9a3a',
+  mechTmavy: '#4f6b25',
+  kuze: '#e8c48a',
+  kuzeTmava: '#c9a26a',
+  patapimZasah: '#f3f0d8',
+  oblohaLes: '#dfe6c0',
+  stromyVzadu: '#b9c79a',
+  kmenStromu: '#6b4a2b',
+  koruny: '#3f5f2a',
+  hlina: '#5c4326',
+  trava: '#6f8f3a',
+  potok: '#6aa5c9',
+  voda: 'rgba(70, 140, 200, 0.6)',
+  vodaOkraj: '#d9eef9',
+  kapka: '#5b9bd5',
+  siska: '#8a5a2e',
+  koren: '#5a3d22',
+  kamen: '#8c8c84',
+  kmen: '#8a5a32',
+  kmenShnily: '#77714e',
+  mydlo: '#f4a6c6',
+  bublina: '#ffffff',
 };

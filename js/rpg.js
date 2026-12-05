@@ -2,54 +2,27 @@
 // rpg.js – raketomet RPG: předmět na zemi a raketa
 // =============================================================
 // Jak to funguje:
-//   1) Když boss klesne pod 55 % životů (RPG.prahy), spadne
-//      z nebe RPG – na tu polovinu arény, kde boss NENÍ.
-//   2) RPG leží na zemi RPG.vydrz sekund; ke konci bliká a pak zmizí.
-//   3) Kdo do něj vejde, sebere ho: Sahur má jednu raketu
-//      (hrac.maRaketu) a boss musí hned po současném útoku letět
-//      nálet (boss.vynutUtok) – to je šance raketu použít.
-//   4) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
+//   1) Když Bombardiro klesne pod 55 % životů (RPG.prahy), spadne
+//      z nebe RPG (o spadnutí a sebrání se stará predmety.js).
+//   2) Sebrané RPG = Sahur má jednu raketu (hrac.zarizeni = 'raketa')
+//      a boss musí hned po současném útoku letět nálet.
+//   3) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
 //      Když mine, vrátí se mu (viz svet.js) – spotřebuje se jen trefou.
 //      Zásah ubere čtvrtinu životů a bosse sestřelí (viz svet.js).
 // =============================================================
 
-import { RPG, RAKETA, UROVEN_PODLAHY, SIRKA_PLATNA, BARVY } from './config.js';
-import { prekryvaji } from './kolize.js';
-import { odectiCas } from './casovac.js';
+import { RPG, RAKETA, SIRKA_PLATNA, BARVY } from './config.js';
+import { PadajiciPredmet } from './predmety.js';
 
-/** RPG ležící v aréně – dá se sebrat. */
-export class RpgPredmet {
+/** RPG ležící v aréně – dá se sebrat. Padání a blikání dědí z PadajiciPredmet. */
+export class RpgPredmet extends PadajiciPredmet {
   /** @param {number} x – levý okraj */
   constructor(x) {
-    this.x = x;
-    this.y = -RPG.vyska;      // začíná nad obrazovkou a padá
-    this.sirka = RPG.sirka;
-    this.vyska = RPG.vyska;
-    this.naZemi = false;
-    this.zbyva = RPG.vydrz;   // jak dlouho ještě vydrží na zemi
-    this.zivy = true;
+    super(x, RPG.sirka, RPG.vyska, 'raketa');
   }
 
-  aktualizuj(dt) {
-    if (!this.naZemi) {
-      this.y += RPG.rychlostPadu * dt;
-      if (this.y + this.vyska >= UROVEN_PODLAHY) {
-        this.y = UROVEN_PODLAHY - this.vyska;
-        this.naZemi = true;
-      }
-      return;
-    }
-    this.zbyva = odectiCas(this.zbyva, dt);
-    if (this.zbyva === 0) {
-      this.zivy = false; // nikdo ho nesebral → zmizí
-    }
-  }
-
-  vykresli(ctx) {
-    // Ke konci bliká: v každém druhém úseku 0,1 s ho nenakreslíme.
-    if (this.zbyva < RPG.blikaniOd && Math.floor(this.zbyva * 10) % 2 === 1) {
-      return;
-    }
+  /** Nakreslí samotný raketomet (šipku "seber mě" kreslí předek). */
+  vykresliPredmet(ctx) {
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
     // Trubka raketometu.
@@ -65,21 +38,6 @@ export class RpgPredmet {
     ctx.fillStyle = BARVY.raketa;
     ctx.fill();
     ctx.stroke();
-
-    // Poskakující šipka nad RPG – "seber mě!". Poskakování dělá
-    // sinus času (zbyva se každý krok mění).
-    if (this.naZemi) {
-      const stredX = this.x + this.sirka / 2;
-      const y = this.y - 30 + Math.sin(this.zbyva * 10) * 6;
-      ctx.beginPath();
-      ctx.moveTo(stredX - 12, y);
-      ctx.lineTo(stredX + 12, y);
-      ctx.lineTo(stredX, y + 16);
-      ctx.closePath();
-      ctx.fillStyle = BARVY.plamen;
-      ctx.fill();
-      ctx.stroke();
-    }
   }
 }
 
@@ -149,42 +107,5 @@ export class Raketa {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-  }
-}
-
-/**
- * Hlídá spadnutí RPG, jeho ležení a sebrání. Volá se každý krok ze svet.js.
- * @param {number} dt
- * @param {object} svet – drží svet.rpg (předmět nebo null) a svet.dalsiPrah
- * @param {import('./hrac.js').Hrac} hrac
- */
-export function aktualizujRpg(dt, svet, hrac) {
-  const boss = svet.boss;
-
-  // --- Spadnutí nového RPG ---
-  // Jen když žádné neleží a Sahur nemá raketu u sebe (vždy jen jedno najednou).
-  const podil = boss.zivoty / boss.maxZivoty;
-  const prah = RPG.prahy[svet.dalsiPrah];
-  if (prah !== undefined && podil <= prah && svet.rpg === null && !hrac.maRaketu && !boss.porazen) {
-    svet.dalsiPrah += 1;
-    // Na polovinu arény, kde boss NENÍ (náhodně v rámci ní).
-    const bossVlevo = boss.x + boss.sirka / 2 < SIRKA_PLATNA / 2;
-    const od = bossVlevo ? SIRKA_PLATNA / 2 : 20;
-    const do_ = bossVlevo ? SIRKA_PLATNA - RPG.sirka - 20 : SIRKA_PLATNA / 2 - RPG.sirka;
-    svet.rpg = new RpgPredmet(od + Math.random() * (do_ - od));
-  }
-
-  if (svet.rpg === null) return;
-
-  // --- Ležení a sebrání ---
-  svet.rpg.aktualizuj(dt);
-  if (!svet.rpg.zivy) {
-    svet.rpg = null; // vypršelo
-    return;
-  }
-  if (prekryvaji(svet.rpg, hrac)) {
-    svet.rpg = null;
-    hrac.maRaketu = true;
-    boss.vynutUtok('nalet'); // nálet přijde hned po současném útoku
   }
 }

@@ -5,71 +5,69 @@
 // posunout o jeden krok (aktualizujSvet) i nakreslit
 // (vykresliPozadiSveta = za hráčem, vykresliPoprediSveta = před ním).
 //
-// Plošiny jsou "jednosměrné" (jako v Cupheadu):
-//   - zespodu jimi Sahur proskočí,
-//   - shora na ně dopadne a může na nich stát,
-//   - se S + W z nich seskočí dolů.
-// Díky tomu nemusíme řešit náraz hlavou do stropu ani do boku
-// plošiny – stačí hlídat jen dopad shora (viz hrac.js).
+// Hra je "boss rush": bossové jdou po sobě (seznam BOSSOVE).
+// Každý boss má vlastní arénu – vytvorArenu(…, poradi) ji připraví.
+
 // =============================================================
 
-import { PLOSINA, MIC, RAKETA, BARVY } from './config.js';
+import { MIC, RAKETA } from './config.js';
+// Plošina se tu zatím nepoužívá (pevné plošiny jsou zakomentované níže).
+// import { Plosina } from './plosina.js';
 import { prekryvaji } from './kolize.js';
+import { odectiCas } from './casovac.js';
 import { Bombardiro } from './bombardiro/bombardiro.js';
-import { aktualizujRpg } from './rpg.js';
+import { Patapim } from './patapim/patapim.js';
+import { aktualizujPredmet } from './predmety.js';
 
-export class Plosina {
-  /**
-   * @param {number} x – levý okraj
-   * @param {number} y – HORNÍ hrana (na ni se dopadá)
-   * @param {number} sirka – šířka v pixelech
-   */
-  constructor(x, y, sirka) {
-    this.x = x;
-    this.y = y;
-    this.sirka = sirka;
-    this.vyska = PLOSINA.tloustka; // jen pro vykreslení, kolize řeší horní hranu
-  }
-
-  /** Nakreslí plošinu jako dřevěné prkno. */
-  vykresli(ctx) {
-    ctx.fillStyle = BARVY.plosina;
-    ctx.fillRect(this.x, this.y, this.sirka, this.vyska);
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(this.x, this.y, this.sirka, this.vyska);
-  }
-}
+// Bossové v pořadí, v jakém na ně Sahur narazí.
+export const BOSSOVE = [Bombardiro, Patapim];
 
 /**
- * Vytvoří zkušební arénu. Svět drží všechno, co v aréně je:
- *   - plosiny: tři plošiny – dvě po stranách níž, jedna uprostřed výš.
- *     Výšky jsou zvolené tak, aby šlo skočit z podlahy na boční
- *     plošinu a z ní na prostřední (Sahur vyskočí asi 180 px).
- *   - micky: Sahurovy míčky, které právě letí (na začátku žádné).
- *   - boss: Bombardiro Crocodilo.
- *   - strelyBosse: všechno, co boss vypustil (bomby, výbuchy…).
- *   - rpg: raketomet ležící v aréně (nebo null), dalsiPrah: který
- *     práh životů bosse (RPG.prahy) přijde na řadu (viz rpg.js).
- *   - cas: jak dlouho souboj trvá (s) – pro výsledný čas.
+ * Vytvoří arénu pro jednoho bosse. Svět drží všechno, co v aréně je:
+ *   - plosiny: plošiny (na začátku žádné; přidávají je útoky – kmeny
+ *     při povodni). Tři pevné plošiny jsme zkusili a v souboji
+ *     spíš překážely, proto jsou zakomentované.
+ *   - micky: Sahurovy míčky (a raketa), které právě letí.
+ *   - boss: boss této arény (BOSSOVE[poradi]).
+ *   - strelyBosse: všechno, co boss vypustil (bomby, kapky, kořeny…).
+ *   - predmet: zařízení ležící v aréně (RPG, mýdlo) nebo null;
+ *     dalsiPrah: který práh životů bosse přijde na řadu (viz predmety.js).
+ *   - mydlo: mýdlo položené na zemi (nebo null) – na něm Patapim uklouzne.
+ *   - otres: jak dlouho (s) se ještě třese obraz (dopad obra…).
+ *   - cas: jak dlouho běh trvá (s) – pro výsledný čas. Při dalším bossovi
+ *     nebo novém pokusu se čas nenuluje, ale pokračuje (viz main.js).
  * @param {function():number} [nahoda] – zdroj náhody pro bosse (pro testy)
+ * @param {number} [poradi] – kolikátý boss (0 = první)
  */
-export function vytvorArenu(nahoda = Math.random) {
+export function vytvorArenu(nahoda = Math.random, poradi = 0) {
   return {
-    // ZKOUŠKA: aréna bez plošin (těžší – žádný kryt před bombami).
-    // Plošiny vrátíš odkomentováním řádků níže (smaž "//" na začátku).
     plosiny: [
       // new Plosina(170, 470, 230),  // levá   (150 px nad podlahou)
       // new Plosina(525, 360, 230),  // střední (260 px nad podlahou)
       // new Plosina(880, 470, 230),  // pravá
     ],
     micky: [],
-    boss: new Bombardiro(nahoda),
+    boss: new BOSSOVE[poradi](nahoda),
+    poradi,
     strelyBosse: [],
-    rpg: null,
+    predmet: null,
     dalsiPrah: 0,
+    mydlo: null,
+    otres: 0,
     cas: 0,
   };
+}
+
+/**
+ * Uklidí arénu po porážce bosse: zmizí střely, míčky, předměty
+ * i plošiny z útoků, ať ve scénce nic nevisí ve vzduchu.
+ */
+export function uklidArenu(svet) {
+  svet.strelyBosse = [];
+  svet.micky = [];
+  svet.predmet = null;
+  svet.mydlo = null;
+  svet.plosiny = [];
 }
 
 /**
@@ -82,24 +80,49 @@ export function aktualizujSvet(dt, svet, hrac) {
   svet.cas += dt;
   const boss = svet.boss;
 
+  svet.otres = odectiCas(svet.otres, dt);
+
+  // --- Plošiny (pohyblivé kmeny…) ---
+  // Kdo na plošině stojí, posune se s ní – jinak by mu "ujela" pod nohama.
+  for (const plosina of svet.plosiny) {
+    plosina.posunX = 0;
+    plosina.posunY = 0;
+    plosina.aktualizuj(dt);
+    if (hrac.podlozka === plosina) {
+      hrac.x += plosina.posunX;
+      hrac.y += plosina.posunY;
+    }
+  }
+  svet.plosiny = svet.plosiny.filter((plosina) => plosina.zivy);
+  // Stál Sahur na plošině, která právě zmizela? Pak spadne.
+  if (hrac.podlozka !== null && hrac.podlozka !== 'podlaha' && !hrac.podlozka.zivy) {
+    hrac.podlozka = null;
+    hrac.naZemi = false;
+  }
+
   // --- Boss (vybírá a provádí útoky, může přidávat střely) ---
   boss.aktualizuj(dt, svet, hrac);
 
-  // Dotek s tělem bosse zraňuje (důležité u střemhlavého útoku).
-  // Sestřelený boss nezraňuje (dotekZranuje = false).
-  if (boss.dotekZranuje && prekryvaji(boss, hrac)) {
-    hrac.zasah();
+  // Dotek s bossem zraňuje – ale jen ty části, které boss určí
+  // (Bombardiro celé tělo, Patapim jen chodidla; sestřelený nic).
+  for (const plocha of boss.hitboxyDotyku) {
+    if (prekryvaji(plocha, hrac)) {
+      hrac.zasah();
+    }
   }
 
-  // --- RPG: spadnutí, ležení, sebrání (viz rpg.js) ---
-  aktualizujRpg(dt, svet, hrac);
+  // --- Zařízení: spadnutí, ležení, sebrání (viz predmety.js) ---
+  aktualizujPredmet(dt, svet, hrac);
+  if (svet.mydlo !== null) {
+    svet.mydlo.aktualizuj(dt);
+  }
 
   // --- Míčky (a raketa): posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
     // Raketa se počítá jen s trupem letadla (boss.hitboxTela),
-    // míček s celým obdélníkem bosse.
-    const cil = mic.sestreli ? boss.hitboxTela : boss;
+    // míček s tím, co boss určí (boss.hitboxMicku – obvykle celé tělo).
+    const cil = mic.sestreli ? boss.hitboxTela : boss.hitboxMicku;
     if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
       if (mic.sestreli) {
         // Raketa: čtvrtina životů (bez násobení – i kdyby boss ležel)
@@ -115,7 +138,7 @@ export function aktualizujSvet(dt, svet, hrac) {
     // Raketa, která vyletěla z obrazovky bez zásahu, se vrátí
     // Sahurovi – RPG se spotřebuje jen trefou.
     if (mic.sestreli && !mic.zivy && !mic.trefila) {
-      hrac.maRaketu = true;
+      hrac.zarizeni = 'raketa';
     }
   }
 
@@ -127,7 +150,9 @@ export function aktualizujSvet(dt, svet, hrac) {
     strela.aktualizuj(dt, svet);
     // Když je hráč nezranitelný, zasah() nic neudělá – o to se
     // stará hrac.zasah(), ne my tady.
-    if (strela.zivy && strela.skodi && prekryvaji(strela.hitbox, hrac)) {
+    // Některé střely si zásah posuzují samy (voda: na kmeni nezraní).
+    const trefa = strela.zasahuje ? strela.zasahuje(hrac) : prekryvaji(strela.hitbox, hrac);
+    if (strela.zivy && strela.skodi && trefa) {
       hrac.zasah();
     }
   }
@@ -139,26 +164,30 @@ export function aktualizujSvet(dt, svet, hrac) {
 }
 
 /**
- * Nakreslí arénu za hráčem: plošiny a bosse.
+ * Nakreslí arénu za hráčem: bosse a plošiny.
  * (Hráče kreslí main.js, aby mohl určit, co je před ním a co za ním.)
  * @param {CanvasRenderingContext2D} ctx
  * @param {ReturnType<typeof vytvorArenu>} svet
  */
 export function vykresliPozadiSveta(ctx, svet) {
+  // Boss je za plošinami (kmeny plavou před obrem).
+  svet.boss.vykresli(ctx);
   for (const plosina of svet.plosiny) {
     plosina.vykresli(ctx);
   }
-  svet.boss.vykresli(ctx);
 }
 
 /**
- * Nakreslí věci PŘED hráčem: RPG na zemi, míčky a střely bosse.
+ * Nakreslí věci PŘED hráčem: mýdlo, předmět na zemi, míčky a střely bosse.
  * @param {CanvasRenderingContext2D} ctx
  * @param {ReturnType<typeof vytvorArenu>} svet
  */
 export function vykresliPoprediSveta(ctx, svet) {
-  if (svet.rpg !== null) {
-    svet.rpg.vykresli(ctx);
+  if (svet.mydlo !== null) {
+    svet.mydlo.vykresli(ctx);
+  }
+  if (svet.predmet !== null) {
+    svet.predmet.vykresli(ctx);
   }
   for (const mic of svet.micky) {
     mic.vykresli(ctx);

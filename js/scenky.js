@@ -1,6 +1,8 @@
 // =============================================================
-// scenky.js – krátké scénky: úvod bosse a jeho porážka
+// scenky.js – krátké scénky Bombardira: úvod a porážka
 // =============================================================
+// (Patapim má svoje scénky v patapim/scenky.js; jmenovku a nápis
+// "TUNG!" používají oba – proto jsou tady exportované.)
 // Scénka je "režisér": sama hýbe bossem i Sahurem podle pevného
 // scénáře. Souboj mezitím stojí (neběží čas, boss neútočí,
 // nic nezraňuje). Obě scénky mají stejné rozhraní:
@@ -109,7 +111,7 @@ export class UvodBosse {
     if (this.faze === 'jmenovka') {
       // Jmenovka zajede zleva: postup 0 → 1 během prvních 0,15 s.
       const uplynulo = this.delkaJmenovky - this.cas;
-      vykresliJmenovku(ctx, Math.min(uplynulo / 0.15, 1));
+      vykresliJmenovku(ctx, Math.min(uplynulo / 0.15, 1), this.boss.jmeno);
     }
   }
 }
@@ -118,8 +120,9 @@ export class UvodBosse {
  * Pruh přes obrazovku se jménem bosse.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} postup – 0 = ještě mimo obrazovku, 1 = na místě
+ * @param {string} jmeno – jméno bosse (velkými písmeny)
  */
-function vykresliJmenovku(ctx, postup) {
+export function vykresliJmenovku(ctx, postup, jmeno) {
   const posun = (1 - postup) * -SIRKA_PLATNA; // zajíždí zleva
   const stredY = VYSKA_PLATNA / 2 - 40;
   ctx.save();
@@ -129,7 +132,7 @@ function vykresliJmenovku(ctx, postup) {
   ctx.textAlign = 'center';
   ctx.fillStyle = BARVY.pozadi;
   ctx.font = 'bold 56px Georgia, serif';
-  ctx.fillText(SCENKY.jmenoBosse, SIRKA_PLATNA / 2, stredY + 15);
+  ctx.fillText(jmeno, SIRKA_PLATNA / 2, stredY + 15);
   ctx.restore(); // vrátí posun i zarovnání textu
 }
 
@@ -177,7 +180,7 @@ export class PorazkaBosse {
     hrac.casSwihu = 0;
     hrac.nastavSkrceni(false);
     hrac.casNezranitelnosti = 0;
-    hrac.maRaketu = false;
+    hrac.zarizeni = null;
   }
 
   /** Umístí bosse tak, aby jeho STŘED byl v bodě (x, y). */
@@ -292,12 +295,7 @@ export class PorazkaBosse {
    * Každé ťuknutí: pálka jde dolů a zase nahoru (půlvlna sinu).
    */
   get uderPalky() {
-    if (this.faze !== 'lezi') return 0;
-    for (const zacatek of SCENKY.porazka.tuknuti) {
-      const t = (this.cas - zacatek) / SCENKY.porazka.delkaTuknuti; // 0 → 1
-      if (t >= 0 && t <= 1) return Math.sin(t * Math.PI);
-    }
-    return 0;
+    return this.faze === 'lezi' ? uderPalky(this.cas) : 0;
   }
 
   vykresli(ctx) {
@@ -321,19 +319,41 @@ export class PorazkaBosse {
   /** Nápis "TUNG!" nad Sahurem po každém ťuknutí. */
   vykresliTung(ctx) {
     if (this.faze !== 'lezi') return;
-    const hrac = this.hrac;
-    SCENKY.porazka.tuknuti.forEach((zacatek, i) => {
-      // Nápis se objeví v polovině ťuknutí (pálka je u země)
-      // a 0,5 s stoupá a mizí.
-      const t = this.cas - zacatek - SCENKY.porazka.delkaTuknuti / 2;
-      if (t < 0 || t > 0.5) return;
-      ctx.save();
-      ctx.globalAlpha = 1 - t / 0.5;
-      ctx.fillStyle = BARVY.text;
-      ctx.textAlign = 'center';
-      ctx.font = `bold ${28 + i * 6}px Georgia, serif`; // každé TUNG větší
-      ctx.fillText('TUNG!', hrac.x + hrac.sirka / 2 + (i - 1) * 50, hrac.y - 20 - t * 60);
-      ctx.restore();
-    });
+    vykresliTung(ctx, this.hrac, this.cas);
   }
+}
+
+/**
+ * Úhel ťuknutí pálkou (0 = zvednutá, 1 = u země) podle času od dopadu
+ * bosse. Každé ťuknutí: pálka jde dolů a zase nahoru (půlvlna sinu).
+ * @param {number} cas – s od dopadu bosse
+ */
+export function uderPalky(cas) {
+  for (const zacatek of SCENKY.porazka.tuknuti) {
+    const t = (cas - zacatek) / SCENKY.porazka.delkaTuknuti; // 0 → 1
+    if (t >= 0 && t <= 1) return Math.sin(t * Math.PI);
+  }
+  return 0;
+}
+
+/**
+ * Nápis "TUNG!" nad Sahurem po každém ťuknutí.
+ * @param {number} cas – s od dopadu bosse
+ */
+export function vykresliTung(ctx, hrac, cas) {
+  SCENKY.porazka.tuknuti.forEach((zacatek, i) => {
+    // Nápis se objeví v polovině ťuknutí (pálka je u země)
+    // a 0,5 s stoupá a mizí.
+    const t = cas - zacatek - SCENKY.porazka.delkaTuknuti / 2;
+    if (t < 0 || t > 0.5) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - t / 0.5;
+    ctx.fillStyle = BARVY.text;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${28 + i * 6}px Georgia, serif`; // každé TUNG větší
+    // Nápis nesmí vylézt z obrazovky (Sahur může stát u zdi).
+    const x = Math.min(Math.max(hrac.x + hrac.sirka / 2 + (i - 1) * 50, 70), SIRKA_PLATNA - 70);
+    ctx.fillText('TUNG!', x, hrac.y - 20 - t * 60);
+    ctx.restore();
+  });
 }

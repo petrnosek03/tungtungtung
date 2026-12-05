@@ -1,0 +1,222 @@
+// =============================================================
+// boss.js – společný základ všech bossů
+// =============================================================
+// Každý boss (Bombardiro, Patapim…) je "potomek" třídy Boss:
+//   class Patapim extends Boss { … }
+// Tím ZDĚDÍ všechno, co je tady – výběr útoků, vztek, zásahy –
+// a sám si dopíše jen to, čím je jiný (útoky, kresba, pohyb).
+// Kód, který by byl u všech bossů stejný, tak píšeme jen jednou.
+//
+// JAK BOSS VYBÍRÁ ÚTOKY
+//   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
+//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne stejný dvakrát
+//     po sobě (pokud má na výběr).
+//   - Podle zbývajících životů roste "vztek" (0, 1, 2): kratší pauzy,
+//     ostřejší útoky. Žádné viditelné fáze.
+//   - Útok jde "vynutit" (vynutUtok): použije se hned, jak boss
+//     dokončí ten, který právě dělá.
+//   - Drží-li Sahur nepoužité zařízení (raketu, mýdlo), boss může
+//     dávat přednost útoku, při kterém jde zařízení použít
+//     (utokKvuliZarizeni – každý boss si ho napíše po svém).
+//
+// KAŽDÝ ÚTOK je samostatný objekt se dvěma metodami:
+//   zacni(boss, svet, hrac)            – připraví se
+//   aktualizuj(dt, boss, svet, hrac)   – jeden krok; vrátí true = hotovo
+// Potomek musí mít "tovarnu": název útoku → funkce, která ho vytvoří.
+// =============================================================
+
+import { odectiCas } from './casovac.js';
+
+export class Boss {
+  /**
+   * @param {object} nastaveni – čísla bosse z config.js (sirka, vyska,
+   *   zivoty, pauzaNaZacatku, pauzaMeziUtoky…)
+   * @param {function():number} nahoda – zdroj náhody (0 až 1). Normálně
+   *   Math.random; testy si sem dají vlastní, aby byl boss předvídatelný.
+   */
+  constructor(nastaveni, nahoda = Math.random) {
+    this.nastaveni = nastaveni;
+    this.sirka = nastaveni.sirka;
+    this.vyska = nastaveni.vyska;
+    this.x = 0;
+    this.y = 0;
+    this.smer = -1; // kam se dívá: -1 doleva, 1 doprava
+
+    this.maxZivoty = nastaveni.zivoty;
+    this.zivoty = nastaveni.zivoty;
+
+    this.utok = null;            // právě probíhající útok (objekt), nebo null
+    this.nazevUtoku = null;      // jeho název, např. 'nalet'
+    this.posledniUtok = null;    // název minulého útoku (aby se neopakoval)
+    this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
+    this.casPauzy = nastaveni.pauzaNaZacatku;
+
+    this.nasobicPoskozeni = 1; // > 1 = právě je zranitelnější (leží, zaseknutý…)
+    this.casZasahu = 0;        // krátké probliknutí po zásahu
+    this.cas = 0;              // celkový čas – pro animace
+    this.nahoda = nahoda;
+    // Při jakých podílech životů spadne do arény zařízení (viz predmety.js).
+    // Prázdný seznam = boss žádné zařízení nemá.
+    this.prahyZarizeni = [];
+  }
+
+  /** Je boss poražený? */
+  get porazen() {
+    return this.zivoty <= 0;
+  }
+
+  /**
+   * "Vztek" podle zbývajících životů:
+   *   0 = víc než 2/3 životů, 1 = 1/3 až 2/3, 2 = méně než 1/3.
+   */
+  get vztek() {
+    const podil = this.zivoty / this.maxZivoty;
+    if (podil > 2 / 3) return 0;
+    if (podil > 1 / 3) return 1;
+    return 2;
+  }
+
+  /** Kolik životů zbývá jako podíl (1 = plné, 0 = poražen). */
+  get podilZivotu() {
+    return this.zivoty / this.maxZivoty;
+  }
+
+  /**
+   * Čím jde bosse trefit míčkem. Výchozí: celý jeho obdélník.
+   * Potomek může přepsat (např. ležící boss je nízký a široký).
+   */
+  get hitboxMicku() {
+    return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
+  }
+
+  /**
+   * Seznam obdélníků, jejichž dotek Sahura zraní.
+   * Výchozí: celý boss. Potomek může přepsat (Patapim zraňuje jen chodidly).
+   */
+  get hitboxyDotyku() {
+    return [this.hitboxMicku];
+  }
+
+  /** Které útoky boss zrovna umí – každý boss si napíše svoje. */
+  dostupneUtoky() {
+    return [];
+  }
+
+  /**
+   * Má-li Sahur zařízení, může boss "nabídnout" útok, při kterém
+   * se dá použít. Výchozí: nic (null). Přepisují potomci.
+   * @returns {string|null} název útoku, nebo null
+   */
+  utokKvuliZarizeni(hrac, svet) {
+    return null;
+  }
+
+  /** Sahur sebral zařízení – boss může zareagovat (výchozí: nijak). */
+  sebranoZarizeni(svet) {}
+
+  /**
+   * Vybere název dalšího útoku.
+   * @param {import('./hrac.js').Hrac} hrac
+   * @param {object} svet
+   */
+  vyberUtok(hrac, svet) {
+    // 1) Vynucený útok má přednost.
+    if (this.vynucenyUtok !== null) {
+      const nazev = this.vynucenyUtok;
+      this.vynucenyUtok = null;
+      return nazev;
+    }
+    // 2) Útok kvůli zařízení (raketa, mýdlo).
+    const kvuliZarizeni = this.utokKvuliZarizeni(hrac, svet);
+    if (kvuliZarizeni !== null) {
+      return kvuliZarizeni;
+    }
+    // 3) Náhodně ze zásoby – ale ne stejný jako minule (má-li na výběr).
+    let moznosti = this.dostupneUtoky();
+    if (moznosti.length > 1) {
+      moznosti = moznosti.filter((nazev) => nazev !== this.posledniUtok);
+    }
+    // Náhodný index: nahoda() je 0 až 0,999…, krát počet možností,
+    // zaokrouhleno dolů → 0 až (počet - 1).
+    const index = Math.floor(this.nahoda() * moznosti.length);
+    return moznosti[index];
+  }
+
+  /**
+   * Zařídí, že další útok bude tenhle – jakmile boss dokončí
+   * ten současný (pokud nějaký dělá).
+   * @param {string} nazev
+   */
+  vynutUtok(nazev) {
+    this.vynucenyUtok = nazev;
+  }
+
+  /**
+   * Jeden herní krok bosse: buď provádí útok, nebo čeká v pauze.
+   * @param {number} dt
+   * @param {object} svet
+   * @param {import('./hrac.js').Hrac} hrac
+   */
+  aktualizuj(dt, svet, hrac) {
+    this.cas += dt;
+    this.casZasahu = odectiCas(this.casZasahu, dt);
+
+    if (this.utok !== null) {
+      // --- Probíhá útok ---
+      const hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
+      if (hotovo) {
+        this.posledniUtok = this.nazevUtoku;
+        this.utok = null;
+        this.nazevUtoku = null;
+        this.casPauzy = this.nastaveni.pauzaMeziUtoky[this.vztek];
+      }
+      return;
+    }
+
+    // --- Pauza mezi útoky: boss se dívá na Sahura ---
+    this.otocSeK(hrac);
+
+    // Pauza běží, až když ve vzduchu není nic, co hráče ještě může
+    // zranit (padající bomby, kulky, kapky…). Kouř a věci, které už
+    // jsou za hráčem, nevadí. "ohrozuje" mají jen některé střely;
+    // ostatní ohrožují vždy, dokud škodí.
+    const nicNeleti = !svet.strelyBosse.some(
+      (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
+    );
+    if (nicNeleti) {
+      this.casPauzy = odectiCas(this.casPauzy, dt);
+    }
+    if (this.casPauzy === 0) {
+      this.zacniUtok(this.vyberUtok(hrac, svet), svet, hrac);
+    }
+  }
+
+  /**
+   * Spustí útok podle názvu (přes "tovarnu" potomka).
+   * @param {string} nazev
+   */
+  zacniUtok(nazev, svet, hrac) {
+    this.nazevUtoku = nazev;
+    this.utok = this.tovarna[nazev]();
+    this.utok.zacni(this, svet, hrac);
+  }
+
+  /** Otočí se čelem k Sahurovi. */
+  otocSeK(hrac) {
+    const stredBosse = this.x + this.sirka / 2;
+    const stredHrace = hrac.x + hrac.sirka / 2;
+    this.smer = stredHrace < stredBosse ? -1 : 1;
+  }
+
+  /**
+   * Zásah míčkem (nebo raketou, mýdlem…).
+   * @param {number} poskozeni – kolik životů ubrat
+   * @param {boolean} [nasobit] – použít násobič (leží-li boss)?
+   */
+  zasah(poskozeni, nasobit = true) {
+    if (this.porazen) return;
+    const nasobic = nasobit ? this.nasobicPoskozeni : 1;
+    this.zivoty = Math.max(0, this.zivoty - poskozeni * nasobic);
+    this.casZasahu = 0.06;
+  }
+}

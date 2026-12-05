@@ -32,6 +32,7 @@ import {
 } from './config.js';
 import { Mic } from './mic.js';
 import { Raketa } from './rpg.js';
+import { PolozeneMydlo, vykresliMydlo } from './patapim/mydlo.js';
 import { odectiCas } from './casovac.js';
 
 export class Hrac {
@@ -56,7 +57,7 @@ export class Hrac {
     // --- Časovače (všechny v sekundách, odpočítávají se k nule) ---
     this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
     this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit (míček)
-    this.casDoRakety = 0;    // za jak dlouho smí znovu vystřelit raketu
+    this.casDoZarizeni = 0;    // za jak dlouho smí znovu použít zařízení
     this.casSwihu = 0;       // > 0 = právě švihá pálkou (odpal míčku)
     this.odpalil = false;    // vyletěl už v tomto švihu míček?
     // Ťuknutí pálkou o zem (0 = pálka zvednutá, 1 = u země) – nastavuje
@@ -72,8 +73,9 @@ export class Hrac {
     this.zivoty = HRAC.zivoty;
     this.casNezranitelnosti = 0; // ochranná doba po zásahu (Sahur bliká)
 
-    // Sebral RPG? Pak je další výstřel raketa (viz rpg.js).
-    this.maRaketu = false;
+    // Zařízení, které Sahur drží (pravé tlačítko ho použije):
+    //   null – nic, 'raketa' – raketa z RPG, 'mydlo' – mýdlo (viz predmety.js).
+    this.zarizeni = null;
   }
 
   /**
@@ -141,9 +143,9 @@ export class Hrac {
     this.pohybAKolize(dt, svet);
 
     // --- 5) Střelba ---
-    // Raketa vyletí na každé stisknutí, i během kotoulu – hráč ji
-    // odpaluje sám a musí se na ni dát spolehnout.
-    this.strelbaRaketou(vstup, svet);
+    // Zařízení (raketa, mýdlo) jde použít na každé stisknutí, i během
+    // kotoulu – hráč ho používá sám a musí se na něj dát spolehnout.
+    this.pouzijZarizeni(vstup, svet);
     // Míčky (automaticky) – ale během kotoulu ne.
     if (this.casKotoulu === 0) {
       this.strelba(svet);
@@ -154,7 +156,7 @@ export class Hrac {
   odpocitejCasovace(dt) {
     this.casPropadavani = odectiCas(this.casPropadavani, dt);
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
-    this.casDoRakety = odectiCas(this.casDoRakety, dt);
+    this.casDoZarizeni = odectiCas(this.casDoZarizeni, dt);
     this.casSwihu = odectiCas(this.casSwihu, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
     this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
@@ -292,7 +294,11 @@ export class Hrac {
         const nadPlosinou =
           this.x < plosina.x + plosina.sirka && this.x + this.sirka > plosina.x;
         // Prošly nohy během tohoto kroku přes horní hranu plošiny?
-        const protnulHranu = predchoziSpodek <= plosina.y && spodek >= plosina.y;
+        // Pohyblivá plošina (kmen) se mohla od minula posunout: když
+        // stoupá, mohla by nohy "předběhnout" – proto bereme i to,
+        // kde byla její hrana minule (plosina.y - posunY), a tu nižší.
+        const minulaHrana = Math.max(plosina.y, plosina.y - plosina.posunY);
+        const protnulHranu = predchoziSpodek <= minulaHrana && spodek >= plosina.y;
 
         if (nadPlosinou && protnulHranu) {
           this.postavNa(plosina.y, plosina);
@@ -395,19 +401,26 @@ export class Hrac {
   }
 
   /**
-   * Raketu (po sebrání RPG) odpálí hráč sám pravým tlačítkem.
+   * Pravé tlačítko: použije zařízení, které Sahur drží.
+   *   raketa – vystřelí ji šikmo nahoru (když mine, vrátí se, viz svet.js),
+   *   mydlo  – položí mýdlo na zem pod sebe (viz patapim/mydlo.js).
    * Má vlastní krátkou prodlevu, nezávislou na míčcích – jinak by
    * kliknutí v době, kdy se "nabíjí" míček, propadlo.
    */
-  strelbaRaketou(vstup, svet) {
+  pouzijZarizeni(vstup, svet) {
     // Stačí "stiskl": ten si stisk pamatuje až do dalšího herního
     // kroku, takže se neztratí ani hodně rychlé kliknutí.
-    if (!this.maRaketu || this.casDoRakety > 0 || !vstup.stiskl(OVLADANI.raketa)) return;
-    // Raketa vyletí od hlavy šikmo nahoru.
-    const x = this.x + this.sirka / 2;
-    svet.micky.push(new Raketa(x, this.y + MIC.odTemene, this.smer));
-    this.maRaketu = false;
-    this.casDoRakety = RAKETA.prodleva;
+    if (this.zarizeni === null || this.casDoZarizeni > 0 || !vstup.stiskl(OVLADANI.zarizeni)) return;
+    const stredX = this.x + this.sirka / 2;
+    if (this.zarizeni === 'raketa') {
+      // Raketa vyletí od hlavy šikmo nahoru.
+      svet.micky.push(new Raketa(stredX, this.y + MIC.odTemene, this.smer));
+    } else if (this.zarizeni === 'mydlo') {
+      // Mýdlo spadne z ruky na zem přímo pod Sahura.
+      svet.mydlo = new PolozeneMydlo(stredX, this.y + this.vyska);
+    }
+    this.zarizeni = null;
+    this.casDoZarizeni = RAKETA.prodleva;
   }
 
   /**
@@ -486,8 +499,13 @@ export class Hrac {
       this.vykresliPalku(ctx);
     }
 
+    // Má mýdlo? Nad hlavou malé mýdlo jako připomínka.
+    if (this.zarizeni === 'mydlo') {
+      vykresliMydlo(ctx, this.x + this.sirka / 2, this.y - 14, 0.6);
+    }
+
     // Má raketu? Nad hlavou malá raketka jako připomínka.
-    if (this.maRaketu) {
+    if (this.zarizeni === 'raketa') {
       const stredX = this.x + this.sirka / 2;
       const y = this.y - 18;
       ctx.fillStyle = BARVY.plamen;

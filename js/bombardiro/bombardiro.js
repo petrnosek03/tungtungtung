@@ -4,16 +4,12 @@
 // Boss je krokodýl-bombardér. Mezi útoky se nikam nevrací: krátce
 // se vznáší tam, kde poslední útok skončil, a další útok začne odtud.
 //
-// JAK SI VYBÍRÁ ÚTOKY
-//   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
-//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne stejný dvakrát
-//     po sobě (pokud má na výběr).
-//   - Podle zbývajících životů roste "vztek" (0, 1, 2): kratší pauzy,
-//     hustší bomby, později víc druhů útoků. Žádné viditelné fáze.
-//   - Útok jde i "vynutit" (vynutUtok): použije se hned, jak boss
-//     dokončí ten, který právě dělá. To využije RPG – po jeho sebrání
-//     musí přijít nálet. Dokud Sahur raketu nevystřelí, je pak
-//     nálet každý druhý útok.
+// Společné věci (výběr útoků, vztek, zásahy) dědí ze třídy Boss
+// (boss.js). Tady je jen to, čím je Bombardiro jiný:
+//   - jeho útoky (tovarna),
+//   - pravidlo RPG: dokud Sahur nevystřelí raketu, je každý druhý
+//     útok nálet (jen při přeletu se dá letadlo raketou trefit),
+//   - létání (letNa, houpání), sestřelení a kresba.
 //
 // KAŽDÝ ÚTOK je samostatný objekt (např. Nalet v nalet.js) se dvěma
 // metodami:
@@ -23,8 +19,10 @@
 // nové soubory, aniž bychom tenhle soubor přepisovali.
 // =============================================================
 
-import { BOMBARDIRO, BARVY } from '../config.js';
-import { odectiCas } from '../casovac.js';
+import { BOMBARDIRO, RPG, BARVY } from '../config.js';
+import { Boss } from '../boss.js';
+import { RpgPredmet } from '../rpg.js';
+import { UvodBosse, PorazkaBosse } from '../scenky.js';
 import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
 import { Stremhlav } from './stremhlav.js';
@@ -46,62 +44,73 @@ const USTI_V_KRESBE = {
   nizko: { x: 72, y: 43 },
 };
 
-export class Bombardiro {
+export class Bombardiro extends Boss {
   /**
    * @param {function():number} nahoda – zdroj náhody (0 až 1). Normálně
    *   Math.random; při testování si sem můžeme dát vlastní funkci,
    *   aby boss útočil předvídatelně.
    */
   constructor(nahoda = Math.random) {
-    this.sirka = BOMBARDIRO.sirka;
-    this.vyska = BOMBARDIRO.vyska;
+    // super(...) zavolá konstruktor třídy Boss (společné vlastnosti).
+    super(BOMBARDIRO, nahoda);
+    this.jmeno = 'BOMBARDIRO CROCODILO';
+    this.kratkeJmeno = 'Bombardiro';
+    this.prostredi = 'letiste';
+    // Zařízení: při jakém podílu životů spadne do arény RPG (viz predmety.js).
+    this.prahyZarizeni = RPG.prahy;
+    this.tovarna = TOVARNA_UTOKU;
     this.x = BOMBARDIRO.klidX;
     this.y = BOMBARDIRO.klidY;
-    this.smer = -1; // kam se dívá (a letí): -1 doleva, 1 doprava
-
-    this.maxZivoty = BOMBARDIRO.zivoty;
-    this.zivoty = BOMBARDIRO.zivoty;
-
-    this.utok = null;            // právě probíhající útok (objekt), nebo null
-    this.nazevUtoku = null;      // jeho název, např. 'nalet'
-    this.posledniUtok = null;    // název minulého útoku (aby se neopakoval)
-    this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
-    this.casPauzy = BOMBARDIRO.pauzaNaZacatku;
 
     this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
     this.naklon = 0;       // náklon v radiánech (při střemhlavém pádu nosem dolů)
-    this.nasobicPoskozeni = 1; // > 1 = právě je zranitelnější (leží na zemi)
     this.dotekZranuje = true;  // false = sestřelený, dotyk Sahura nezraní
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
-
     this.otevreniCelisti = 0; // 0 = zavřená tlama, 1 = dokořán (cvakání ve scénce)
-    this.casZasahu = 0; // krátké probliknutí po zásahu
-    this.cas = 0;       // celkový čas – pro houpání ve vzduchu
-    this.nahoda = nahoda;
-  }
-
-  /** Je boss poražený? */
-  get porazen() {
-    return this.zivoty <= 0;
   }
 
   /**
-   * "Vztek" podle zbývajících životů:
-   *   0 = víc než 2/3 životů, 1 = 1/3 až 2/3, 2 = méně než 1/3.
-   */
-  get vztek() {
-    const podil = this.zivoty / this.maxZivoty;
-    if (podil > 2 / 3) return 0;
-    if (podil > 1 / 3) return 1;
-    return 2;
-  }
-
-  /**
-   * Které útoky boss zrovna umí. Zatím všechny od začátku –
+   * Které útoky boss zrovna umí. Všechny od začátku –
    * vztek mění, JAK je dělá (víc dávek, rázové vlny, dva pády…).
    */
   dostupneUtoky() {
     return ['nalet', 'kulomet', 'stremhlav'];
+  }
+
+  /** Sestřelený boss Sahura dotekem nezraní. */
+  get hitboxyDotyku() {
+    return this.dotekZranuje ? [this.hitboxMicku] : [];
+  }
+
+  /**
+   * Má-li Sahur nevystřelenou raketu, je každý druhý útok nálet –
+   * jen při přeletu se dá boss raketou trefit, tak ať má hráč šanci.
+   */
+  utokKvuliZarizeni(hrac) {
+    if (hrac.zarizeni === 'raketa' && this.posledniUtok !== 'nalet') {
+      return 'nalet';
+    }
+    return null;
+  }
+
+  /** Úvodní scénka (kratky = při dalším pokusu jen jmenovka). */
+  vytvorUvod(kratky) {
+    return new UvodBosse(this, kratky);
+  }
+
+  /** Scénka porážky (spirála, pád, "tung tung tung"). */
+  vytvorPorazku(hrac) {
+    return new PorazkaBosse(this, hrac);
+  }
+
+  /** Vytvoří RPG, které spadne do arény (volá predmety.js). */
+  vytvorPredmet(x) {
+    return new RpgPredmet(x);
+  }
+
+  /** Sahur sebral RPG → hned po současném útoku přijde nálet. */
+  sebranoZarizeni() {
+    this.vynutUtok('nalet');
   }
 
   /** Měřítko kresby: kresba je navržená pro bosse širokého 220 px. */
@@ -158,85 +167,6 @@ export class Bombardiro {
   }
 
   /**
-   * Vybere název dalšího útoku.
-   * @param {import('../hrac.js').Hrac} hrac
-   */
-  vyberUtok(hrac) {
-    // Vynucený útok má přednost.
-    if (this.vynucenyUtok !== null) {
-      const nazev = this.vynucenyUtok;
-      this.vynucenyUtok = null;
-      return nazev;
-    }
-    // Má-li Sahur nevystřelenou raketu, je každý druhý útok nálet –
-    // jen při přeletu se dá boss raketou trefit, tak ať má hráč šanci.
-    if (hrac.maRaketu && this.posledniUtok !== 'nalet') {
-      return 'nalet';
-    }
-    let moznosti = this.dostupneUtoky();
-    // Neopakovat stejný útok dvakrát po sobě – pokud je z čeho vybírat.
-    if (moznosti.length > 1) {
-      moznosti = moznosti.filter((nazev) => nazev !== this.posledniUtok);
-    }
-    // Náhodný index: nahoda() je 0 až 0,999…, krát počet možností,
-    // zaokrouhleno dolů → 0 až (počet - 1).
-    const index = Math.floor(this.nahoda() * moznosti.length);
-    return moznosti[index];
-  }
-
-  /**
-   * Zařídí, že další útok bude tenhle – jakmile boss dokončí
-   * ten současný (pokud nějaký dělá).
-   * @param {string} nazev – např. 'nalet'
-   */
-  vynutUtok(nazev) {
-    this.vynucenyUtok = nazev;
-  }
-
-  /**
-   * Jeden herní krok bosse.
-   * @param {number} dt
-   * @param {object} svet
-   * @param {import('../hrac.js').Hrac} hrac
-   */
-  aktualizuj(dt, svet, hrac) {
-    this.cas += dt;
-    this.casZasahu = odectiCas(this.casZasahu, dt);
-
-    if (this.utok !== null) {
-      // --- Probíhá útok ---
-      const hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
-      if (hotovo) {
-        this.posledniUtok = this.nazevUtoku;
-        this.utok = null;
-        this.nazevUtoku = null;
-        this.casPauzy = BOMBARDIRO.pauzaMeziUtoky[this.vztek];
-      }
-    } else {
-      // --- Pauza mezi útoky: vznáší se na místě a kouká na hráče ---
-      const stredBosse = this.x + this.sirka / 2;
-      const stredHrace = hrac.x + hrac.sirka / 2;
-      this.smer = stredHrace < stredBosse ? -1 : 1;
-
-      // Pauza běží, až když ve vzduchu není nic, co hráče ještě může
-      // zranit (padající bomby, kulky, které ho ještě nepřeletěly).
-      // Kouř po výbuchu a kulky, které už jsou za hráčem, nevadí.
-      // "ohrozuje" mají jen některé střely (kulky); ostatní ohrožují vždy.
-      const nicNeleti = !svet.strelyBosse.some(
-        (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
-      );
-      if (nicNeleti) {
-        this.casPauzy = odectiCas(this.casPauzy, dt);
-      }
-      if (this.casPauzy === 0) {
-        this.nazevUtoku = this.vyberUtok(hrac);
-        this.utok = TOVARNA_UTOKU[this.nazevUtoku]();
-        this.utok.zacni(this, svet, hrac);
-      }
-    }
-  }
-
-  /**
    * Posune bosse o jeden krok směrem k cíli stálou rychlostí.
    * @returns {boolean} true = je v cíli
    */
@@ -255,19 +185,6 @@ export class Bombardiro {
     this.x += (dx / vzdalenost) * krok;
     this.y += (dy / vzdalenost) * krok;
     return false;
-  }
-
-  /**
-   * Zásah míčkem nebo raketou.
-   * @param {number} poskozeni – kolik životů ubrat
-   * @param {boolean} [nasobit] – použít násobič (leží-li boss na zemi)?
-   *   Raketa ho nepoužívá – ubere vždy přesně čtvrtinu.
-   */
-  zasah(poskozeni, nasobit = true) {
-    if (this.porazen) return;
-    const nasobic = nasobit ? this.nasobicPoskozeni : 1;
-    this.zivoty = Math.max(0, this.zivoty - poskozeni * nasobic);
-    this.casZasahu = 0.06;
   }
 
   /**

@@ -7,10 +7,14 @@
 //   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
 //   'hra'     – normálně se hraje,
 //   'porazka' – scénka porážky bosse (čas už neběží, nejde přeskočit),
-//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu)
-//               nebo Esc (menu),
-//   'vyhra'   – boss je poražen; čas se zapíše do žebříčku, svět stojí
-//               a čeká na W nebo Esc.
+//   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
+//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu
+//               TENTÝŽ boss, čas běží dál) nebo Esc (menu),
+//   'vyhra'   – poslední boss je poražen; čas se zapíše do žebříčku,
+//               svět stojí a čeká na W (nový běh) nebo Esc.
+//
+// Hra je "boss rush": bossové jdou po sobě (BOSSOVE ve svet.js).
+// Čas běhu se počítá celý – i pokusy, které skončily prohrou.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
@@ -18,9 +22,11 @@ import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, HRAC, BARVY } fro
 import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
-import { vytvorArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta } from './svet.js';
-import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, formatujCas } from './rozhrani.js';
-import { UvodBosse, PorazkaBosse } from './scenky.js';
+import {
+  BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
+} from './svet.js';
+import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, vykresliCas, formatujCas } from './rozhrani.js';
+import { vykresliProstredi } from './prostredi.js';
 import { nactiZebricek, zapisBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
 // --- Plátno ---
@@ -42,8 +48,14 @@ const vstup = new Vstup(platno);
 let svet;
 let hrac;
 let stav;
-let scenka = null;      // právě běžící scénka (UvodBosse/PorazkaBosse), nebo null
-let uvodVidel = false;  // viděl hráč už celý úvod? Pak jen krátká jmenovka.
+let scenka = null;      // právě běžící scénka (úvod/porážka bosse), nebo null
+// Pořadí bossů, jejichž celý úvod už hráč viděl – příště jen krátká jmenovka.
+// Set je "množina": každou hodnotu obsahuje nejvýš jednou.
+const videneUvody = new Set();
+// Přechod mezi bossy: jak dlouho už trvá a jestli už se přepnula aréna.
+const DELKA_PRECHODU = 0.7;
+let casPrechodu = 0;
+let prechodPrepnut = false;
 let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo null)
 // Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
 // až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna mačká W
@@ -51,23 +63,43 @@ let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo nu
 let casKonce = 0;
 const PAUZA_PO_KONCI = 0.8;
 
-// --- Testovací parametr v adrese ---
-// URLSearchParams přečte část adresy za "?", např. "?zivoty=55".
-// Číslo je v procentech (1 až 100); bez parametru je null = normální hra.
-const parametrZivoty = Number(new URLSearchParams(window.location.search).get('zivoty'));
+// --- Testovací parametry v adrese ---
+// URLSearchParams přečte část adresy za "?", např. "?zivoty=55&boss=2".
+//   zivoty – bossové začnou na tolika procentech životů (1 až 100),
+//   boss   – začít rovnou u N-tého bosse (1 = Bombardiro, 2 = Patapim).
+// Testovací běhy se nezapisují do žebříčku.
+const parametry = new URLSearchParams(window.location.search);
+const parametrZivoty = Number(parametry.get('zivoty'));
 const TEST_ZIVOTY_BOSSE = parametrZivoty >= 1 && parametrZivoty <= 100 ? parametrZivoty : null;
+const parametrBoss = Number(parametry.get('boss'));
+const TEST_PRVNI_BOSS =
+  Number.isInteger(parametrBoss) && parametrBoss >= 1 && parametrBoss <= BOSSOVE.length ? parametrBoss - 1 : 0;
+const TESTOVACI_BEH = TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BOSS !== 0;
 
 /**
- * Připraví hru od začátku (první spuštění i každý nový pokus).
+ * Připraví nový běh od prvního bosse (první spuštění i "hrát znovu").
  * @param {function():number} [nahoda] – zdroj náhody pro bosse;
  *   normálně Math.random, testy si sem dají vlastní.
  * @param {boolean} [sUvodem] – začít úvodní scénkou? (testy ji vypnou)
  */
 function novaHra(nahoda = Math.random, sUvodem = true) {
-  svet = vytvorArenu(nahoda);
+  zacniBosse(TEST_PRVNI_BOSS, 0, nahoda, sUvodem);
+}
+
+/**
+ * Připraví souboj s jedním bossem (začátek běhu, další boss,
+ * nový pokus po prohře).
+ * @param {number} poradi – kolikátý boss (0 = první)
+ * @param {number} cas – kolik sekund už běh trvá (čas pokračuje)
+ * @param {function():number} [nahoda]
+ * @param {boolean} [sUvodem]
+ */
+function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true) {
+  svet = vytvorArenu(nahoda, poradi);
+  svet.cas = cas;
   vysledek = null;
-  // Testovací start: adresa s "?zivoty=55" začne souboj s bossem
-  // na 55 % životů (hodí se na zkoušení RPG nebo útoků při vzteku).
+  // Testovací start: adresa s "?zivoty=55" začne souboje s bossy
+  // na 55 % životů (hodí se na zkoušení zařízení nebo útoků při vzteku).
   if (TEST_ZIVOTY_BOSSE !== null) {
     svet.boss.zivoty = svet.boss.maxZivoty * TEST_ZIVOTY_BOSSE / 100;
   }
@@ -75,8 +107,8 @@ function novaHra(nahoda = Math.random, sUvodem = true) {
   if (sUvodem) {
     // Sahur stojí rovnou na zemi; boss předvede úvod.
     hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
-    scenka = new UvodBosse(svet.boss, uvodVidel);
-    uvodVidel = true;
+    scenka = svet.boss.vytvorUvod(videneUvody.has(poradi));
+    videneUvody.add(poradi);
     stav = 'uvod';
   } else {
     hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
@@ -105,11 +137,9 @@ function aktualizuj(dt) {
     // kroku, ve kterém sám přijde o poslední život, počítá se výhra.
     if (svet.boss.porazen) {
       // Čas se zastaví (svět se už neaktualizuje) a přijde scénka.
-      // Střely a míčky zmizí, ať ve scénce nevisí ve vzduchu.
-      svet.strelyBosse = [];
-      svet.micky = [];
-      svet.rpg = null;
-      scenka = new PorazkaBosse(svet.boss, hrac);
+      // Střely, míčky a kmeny zmizí, ať ve scénce nevisí ve vzduchu.
+      uklidArenu(svet);
+      scenka = svet.boss.vytvorPorazku(hrac);
       stav = 'porazka';
     } else if (hrac.mrtvy) {
       stav = 'prohra';
@@ -118,18 +148,43 @@ function aktualizuj(dt) {
     // Scénka porážky – NEJDE přeskočit: hráč v zápalu boje mačká
     // klávesy dál a scénku by omylem hned odklikl.
     if (scenka.aktualizuj(dt)) {
-      scenka = null;
-      stav = 'vyhra';
-      // Do žebříčku jen opravdové běhy – ne testovací start "?zivoty=".
-      if (TEST_ZIVOTY_BOSSE === null) {
-        vysledek = zapisBeh(nactiJmeno() || 'Anonym', svet.cas);
+      if (svet.poradi + 1 < BOSSOVE.length) {
+        // Další boss: obraz ztmavne a rozsvítí se v jeho aréně.
+        stav = 'prechod';
+        casPrechodu = 0;
+        prechodPrepnut = false;
+      } else {
+        // Poslední boss poražen – konec běhu.
+        scenka = null;
+        stav = 'vyhra';
+        // Do žebříčku jen opravdové běhy – ne testovací start.
+        if (!TESTOVACI_BEH) {
+          vysledek = zapisBeh(nactiJmeno() || 'Anonym', svet.cas);
+        }
       }
+    }
+  } else if (stav === 'prechod') {
+    // V půlce přechodu (obraz je černý) se přepne aréna na dalšího
+    // bosse. Sahur začíná s plnými životy, čas běží dál.
+    casPrechodu += dt;
+    if (!prechodPrepnut && casPrechodu >= DELKA_PRECHODU / 2) {
+      prechodPrepnut = true;
+      zacniBosse(svet.poradi + 1, svet.cas);
+      stav = 'prechod'; // zacniBosse nastavila 'uvod' – úvod počká na konec přechodu
+    }
+    if (casPrechodu >= DELKA_PRECHODU) {
+      stav = 'uvod';
     }
   } else {
     // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W / Esc.
     casKonce += dt;
     if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.skok)) {
-      novaHra();
+      if (stav === 'prohra') {
+        // Nový pokus na TOHO SAMÉHO bosse; čas běží dál od prohry.
+        zacniBosse(svet.poradi, svet.cas);
+      } else {
+        novaHra();
+      }
     } else if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.menu)) {
       ukazMenu();
     }
@@ -163,10 +218,16 @@ function vykresli() {
     ctx.scale(kamera.zoom, kamera.zoom);
     ctx.translate(-kamera.x, -kamera.y);
   }
+  // Otřes (dopad obra…): celý svět se o pár px náhodně posune.
+  // Otřes může přijít ze světa (útok) nebo ze scénky.
+  const otres = Math.max(svet.otres, kamera !== undefined && kamera.otres ? kamera.otres : 0);
+  if (otres > 0) {
+    const sila = Math.min(otres, 0.3) * 40; // slábne, jak otřes doznívá
+    ctx.translate((Math.random() - 0.5) * sila, (Math.random() - 0.5) * sila);
+  }
 
-  // 2) Podlaha – od úrovně podlahy až po spodní okraj.
-  ctx.fillStyle = BARVY.podlaha;
-  ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
+  // 2) Prostředí arény (les, letiště…) a podlaha.
+  vykresliProstredi(ctx, svet);
 
   // 3) Aréna za hráčem (plošiny, boss), hráč, aréna před hráčem (míčky, bomby).
   vykresliPozadiSveta(ctx, svet);
@@ -183,14 +244,28 @@ function vykresli() {
   // 4) Rozhraní: životy hráče, životy bosse a nápověda.
   vykresliZivoty(ctx, hrac.zivoty);
   vykresliZivotyBosse(ctx, svet.boss);
-  ctx.fillStyle = BARVY.text;
+  vykresliCas(ctx, svet.cas);
+  // Nápověda má světlý obrys, aby byla čitelná na světlém i tmavém pozadí.
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A/D chůze   W skok   S skrčení   levé tl. kotoul   pravé tl. použití zařízení', 24, 40);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = BARVY.pozadi;
+  ctx.fillStyle = BARVY.text;
+  const napoveda = 'A/D chůze   W skok   S skrčení   levé tl. kotoul   pravé tl. použití zařízení';
+  ctx.strokeText(napoveda, 24, 40);
+  ctx.fillText(napoveda, 24, 40);
 
-  // 5) Konec hry: přes vše ztmavení a nápis.
-  const napoveda = 'W = hrát znovu   ·   Esc = menu';
+  // 5) Přechod mezi bossy: černá, která přibývá a zase ubývá.
+  //    Průhlednost 0 → 1 (v půlce) → 0.
+  if (stav === 'prechod') {
+    const t = casPrechodu / DELKA_PRECHODU; // 0 → 1
+    ctx.fillStyle = `rgba(0, 0, 0, ${1 - Math.abs(t * 2 - 1)})`;
+    ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+  }
+
+  // 6) Konec hry: přes vše ztmavení a nápis.
   if (stav === 'prohra') {
-    vykresliKonec(ctx, 'Sahur padl!', 'Zkus to znovu!', napoveda);
+    vykresliKonec(ctx, 'Sahur padl!', `Čas běží dál: ${formatujCas(svet.cas)}`,
+      'W = zkusit znovu tohoto bosse   ·   Esc = menu');
   } else if (stav === 'vyhra') {
     let text = `Čas: ${formatujCas(svet.cas)}`;
     if (vysledek !== null && vysledek.rekord) {
@@ -198,7 +273,7 @@ function vykresli() {
     } else if (vysledek !== null && vysledek.poradi > 0) {
       text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
     }
-    vykresliKonec(ctx, 'Bombardiro poražen!', text, napoveda);
+    vykresliKonec(ctx, `${svet.boss.kratkeJmeno} poražen!`, text, 'W = hrát znovu   ·   Esc = menu');
   }
 }
 
@@ -216,8 +291,9 @@ window.ladeni = {
   aktualizuj,
   vykresli,
   novaHra,
-  // Příští novaHra() ukáže zase celý úvod (jako po načtení stránky).
-  zapomenUvod() { uvodVidel = false; },
+  zacniBosse,
+  // Příští souboj ukáže zase celý úvod (jako po načtení stránky).
+  zapomenUvod() { videneUvody.clear(); },
 };
 
 // --- Úvodní menu (HTML) ---

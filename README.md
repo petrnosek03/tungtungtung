@@ -4,6 +4,10 @@ Prohlížečová 2D plošinovka s boss souboji. Hlavní postava Tung Tung Tung S
 bojuje baseballovou pálkou proti brainrot bossům. Každý boss má sadu
 útoků s pevnými vzorci, které se hráč postupně učí; pořadí útoků se losuje.
 
+Hra je „boss rush“: bossové jdou za sebou (Bombardiro Crocodilo →
+Brr Brr Patapim), čas běží přes celý běh. Před každým bossem se doplní
+životy; po prohře jde W zkusit znovu toho samého bosse (čas běží dál).
+
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
 
@@ -16,7 +20,7 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | S | skrčení |
 | S + W | seskok z plošiny |
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
-| pravé tlačítko myši | použití zařízení (raketa z RPG) |
+| pravé tlačítko myši | použití zařízení (raketa z RPG, mýdlo) |
 
 Míčky Sahur odpaluje pálkou automaticky, jednou za sekundu.
 
@@ -46,12 +50,16 @@ js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
 js/hrac.js      postava hráče (chůze, skok, skrčení, kotoul, střelba, životy)
-js/svet.js      aréna: plošiny, míčky, boss, střely bosse a jejich srážky
+js/svet.js      aréna: seznam bossů, plošiny, míčky, boss, střely bosse a jejich srážky
+js/boss.js      společný základ bossů (výběr útoků, vztek, zásahy, zařízení)
+js/plosina.js   plošina (i pohyblivá – nese hráče, který na ní stojí)
+js/predmety.js  padající předmět se zařízením (společné pro RPG i mýdlo)
+js/prostredi.js pozadí arén: letiště a les
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
 js/rozhrani.js  životy (míčky), životy bosse, obrazovky konce, formát času
-js/rpg.js       RPG: předmět v aréně, raketa
+js/rpg.js       RPG: předmět v aréně, raketa (zařízení na Bombardira)
 js/scenky.js    scénky: úvod bosse (dá se přeskočit) a jeho porážka
 js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)
 js/bombardiro/  boss Bombardiro Crocodilo
@@ -61,22 +69,45 @@ js/bombardiro/  boss Bombardiro Crocodilo
   kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)
   stremhlav.js    útok střemhlav – míření, pád, rázové vlny
   sestreleni.js   boss sestřelený raketou – pád, ležení, vzlet
+js/patapim/     boss Brr Brr Patapim – lesní obr
+  patapim.js      boss: tělo z dílů, chodidla jako hitboxy, uklouznutí na mýdle
+  seskok.js       útok seskok – výskok, stín nad Sahurem, dopad (od půlky životů vlny)
+  prebeh.js       útok přeběh – rozběh přes arénu, náraz do zdi (omámení)
+  otrepani.js     útok "brrr" – otřepe se, kapky padají na označená místa
+  sisky.js        útok šišky – padají z korun se zvětšujícím se stínem
+  koreny.js       útok kořeny – prasklina pod Sahurem, pak vyrazí kořen
+  kamen.js        útok kámen – kutálející (přeskočit) a skákající balvany
+  povoden.js      útok povodeň – vlna vody, plovoucí kmeny (shnilé se potopí)
+  mydlo.js        mýdlo: předmět, položené mýdlo a jeho kreslení
+  uklouznuti.js   uklouzne na mýdle – pád na záda, leží (dvojnásobné poškození)
+  scenky.js       úvod (seskočí do arény, "BRR BRR!") a porážka (padne jako strom)
 favicon.svg     ikona webu
 ```
 
-## Boss: jak vybírá útoky
+## Bossové: jak vybírají útoky
 
 Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
 stejný dvakrát po sobě. Se ztrátou životů roste „vztek“ (0 / 1 / 2):
-kratší pauzy a víc dávek kulometu – bez viditelných fází. Útok jde vynutit
-(`vynutUtok`), pak přijde hned po dokončení toho současného.
+kratší pauzy, víc opakování a nové útoky – bez viditelných fází. Útok jde
+vynutit (`vynutUtok`), pak přijde hned po dokončení toho současného.
+
+Každý boss má své zařízení, které padá do arény při ztrátě životů:
+- **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro
+  častěji náletem.
+- **Mýdlo** (Patapim) – Sahur ho položí na zem; když na něj Patapim šlápne
+  (přeběh, dopad seskoku), uklouzne, spadne na záda a chvíli leží.
 
 ## Ladění
 
 V konzoli prohlížeče (F12 → Console) je dostupný objekt `ladeni`:
 `ladeni.hrac` (pozice, rychlost, životy…), `ladeni.svet`, `ladeni.stav`.
 Hru jde i ručně krokovat: `ladeni.aktualizuj(1/60)` posune hru o jeden krok.
-`ladeni.novaHra()` spustí nový souboj.
+`ladeni.novaHra()` spustí nový běh.
+
+Pro testování jdou do adresy přidat parametry (takový běh se nezapíše
+do žebříčku):
+- `?boss=2` – začne rovnou druhým bossem,
+- `?zivoty=30` – boss začne s 30 % životů.
 
 ## Roadmapa
 

@@ -74,6 +74,23 @@ export function vykresliZivotyBosse(ctx, boss) {
 }
 
 /**
+ * Čas běhu vpravo nahoře (minuty:sekundy).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} sekundy
+ */
+export function vykresliCas(ctx, sekundy) {
+  ctx.font = 'bold 28px Georgia, serif';
+  ctx.textAlign = 'right';
+  // Světlý obrys – čitelné i na tmavých korunách stromů.
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = BARVY.pozadi;
+  ctx.strokeText(formatujCas(sekundy), SIRKA_PLATNA - 30, 88);
+  ctx.fillStyle = BARVY.text;
+  ctx.fillText(formatujCas(sekundy), SIRKA_PLATNA - 30, 88);
+  ctx.textAlign = 'left'; // vrátíme výchozí zarovnání
+}
+
+/**
  * Převede sekundy na text "minuty:sekundy", např. 83.45 → "1:23".
  * @param {number} sekundy
  * @returns {string}
