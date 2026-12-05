@@ -280,6 +280,9 @@ export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
   zivoty: 220,          // víc než Bombardiro: je to obr a trefit jde skoro pořád
+  // DOČASNĚ pro testování: Patapim začíná s polovinou životů, ať jde
+  // rovnou vidět jeho silnější útoky. Pro finální hru vrátit na 1.
+  zacatecniPodil: 0.5,
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
@@ -301,13 +304,13 @@ export const PATAPIM = {
 export const SESKOK = {
   drep: 0.15,              // s – krátký podřep před výskokem (varování)
   rychlostVyskoku: 5000,   // px/s
-  casMireni: [0.2, 0.4],   // s – náhodně, ať se nedá odpočítat
-  rychlostSledovani: 2500, // px/s – stín se drží přímo na Sahurovi – jak rychle stín dohání Sahura
+  casMireni: [0.15, 0.3],  // s – náhodně, ať se nedá odpočítat
+  rychlostSledovani: 2500, // px/s – jak rychle stín dohání Sahura (drží se přímo na něm)
   predstih: 0,             // s – míří přesně na Sahura (žádný předstih)
   casZamku: 0.22,          // s – stín ztmavne: teď spadne!
-  rychlostPadu: 6500,      // px/s – pád trvá asi 0,1 s; od zámku po dopad asi 0,32 s
+  rychlostPadu: 7500,      // px/s – pád trvá asi 0,09 s; od zámku po dopad asi 0,31 s
   otres: 0.35,             // s – třesení obrazu po dopadu
-  zaseknuti: [0.8, 0.7, 0.6], // s – jak dlouho trčí v zemi (podle vzteku)
+  zaseknuti: [0.7, 0.6, 0.5], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
   vytazeni: 0.2,           // s – vytahování chodidel ze země
   pocetSkoku: [2, 3, 3],   // kolik seskoků za útok

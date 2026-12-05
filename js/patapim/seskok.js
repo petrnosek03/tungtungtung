@@ -69,7 +69,9 @@ export class Seskok {
         this.faze = 'mireni';
         const [od, do_] = SESKOK.casMireni;
         this.cas = od + boss.nahoda() * (do_ - od);
-        this.stin = new StinObra(boss.stredX, boss.rozpetiChodidel);
+        // Stín se objeví rovnou pod Sahurem – míří na hráče od začátku.
+        this.stin = new StinObra(this.cil(boss, hrac, SESKOK.predstih), boss.rozpetiChodidel);
+        boss.x = this.stin.x - boss.sirka / 2;
         svet.strelyBosse.push(this.stin);
       }
       return false;
