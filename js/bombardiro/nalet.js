@@ -37,7 +37,7 @@ export class Nalet {
 
   /**
    * Připraví útok: vylosuje směr, počet přeletů a místa pro bomby.
-   * @param {import('./bombardino.js').Bombardino} boss
+   * @param {import('./bombardiro.js').Bombardiro} boss
    */
   zacni(boss) {
     this.smerPreletu = boss.nahoda() < 0.5 ? -1 : 1;

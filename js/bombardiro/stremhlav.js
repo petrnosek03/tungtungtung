@@ -25,7 +25,7 @@ export class Stremhlav {
     this.znacka = null;    // značka dopadu na zemi
   }
 
-  /** @param {import('./bombardino.js').Bombardino} boss */
+  /** @param {import('./bombardiro.js').Bombardiro} boss */
   zacni(boss) {
     this.zbyvaPadu = STREMHLAV.pocetPadu[boss.vztek];
   }

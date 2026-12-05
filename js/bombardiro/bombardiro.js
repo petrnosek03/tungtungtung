@@ -1,5 +1,5 @@
 // =============================================================
-// bombardino.js – boss Bombardino Crocodilo
+// bombardiro.js – boss Bombardiro Crocodilo
 // =============================================================
 // Boss je krokodýl-bombardér. Mezi útoky se nikam nevrací: krátce
 // se vznáší tam, kde poslední útok skončil, a další útok začne odtud.
@@ -23,7 +23,7 @@
 // nové soubory, aniž bychom tenhle soubor přepisovali.
 // =============================================================
 
-import { BOMBARDINO, BARVY } from '../config.js';
+import { BOMBARDIRO, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
@@ -46,27 +46,27 @@ const USTI_V_KRESBE = {
   nizko: { x: 72, y: 43 },
 };
 
-export class Bombardino {
+export class Bombardiro {
   /**
    * @param {function():number} nahoda – zdroj náhody (0 až 1). Normálně
    *   Math.random; při testování si sem můžeme dát vlastní funkci,
    *   aby boss útočil předvídatelně.
    */
   constructor(nahoda = Math.random) {
-    this.sirka = BOMBARDINO.sirka;
-    this.vyska = BOMBARDINO.vyska;
-    this.x = BOMBARDINO.klidX;
-    this.y = BOMBARDINO.klidY;
+    this.sirka = BOMBARDIRO.sirka;
+    this.vyska = BOMBARDIRO.vyska;
+    this.x = BOMBARDIRO.klidX;
+    this.y = BOMBARDIRO.klidY;
     this.smer = -1; // kam se dívá (a letí): -1 doleva, 1 doprava
 
-    this.maxZivoty = BOMBARDINO.zivoty;
-    this.zivoty = BOMBARDINO.zivoty;
+    this.maxZivoty = BOMBARDIRO.zivoty;
+    this.zivoty = BOMBARDIRO.zivoty;
 
     this.utok = null;            // právě probíhající útok (objekt), nebo null
     this.nazevUtoku = null;      // jeho název, např. 'nalet'
     this.posledniUtok = null;    // název minulého útoku (aby se neopakoval)
     this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
-    this.casPauzy = BOMBARDINO.pauzaNaZacatku;
+    this.casPauzy = BOMBARDIRO.pauzaNaZacatku;
 
     this.houpe = true;     // houpe se ve vzduchu? (při střelbě ne)
     this.naklon = 0;       // náklon v radiánech (při střemhlavém pádu nosem dolů)
@@ -210,7 +210,7 @@ export class Bombardino {
         this.posledniUtok = this.nazevUtoku;
         this.utok = null;
         this.nazevUtoku = null;
-        this.casPauzy = BOMBARDINO.pauzaMeziUtoky[this.vztek];
+        this.casPauzy = BOMBARDIRO.pauzaMeziUtoky[this.vztek];
       }
     } else {
       // --- Pauza mezi útoky: vznáší se na místě a kouká na hráče ---
@@ -298,8 +298,8 @@ export class Bombardino {
     const meritko = this.meritko;
     const houpani = this.houpani;
     const zasazen = this.casZasahu > 0;
-    const telo = zasazen ? BARVY.bombardinoZasah : BARVY.bombardino;
-    const tmave = zasazen ? BARVY.bombardinoZasah : BARVY.bombardinoTmave;
+    const telo = zasazen ? BARVY.bombardiroZasah : BARVY.bombardiro;
+    const tmave = zasazen ? BARVY.bombardiroZasah : BARVY.bombardiroTmave;
 
     ctx.save();
     ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2 + houpani);

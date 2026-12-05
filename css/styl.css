@@ -189,6 +189,10 @@ dialog::backdrop {
   border-radius: 50%;
 }
 
+.poznamka-nahore {
+  margin: 0 0 0.8rem;
+}
+
 dialog table {
   border-collapse: collapse;
 }

@@ -55,7 +55,7 @@ function vykresliMicekZivota(ctx, x, y, r, plny) {
 /**
  * Ukazatel životů bosse: pruh nahoře uprostřed obrazovky.
  * @param {CanvasRenderingContext2D} ctx
- * @param {import('./bombardino/bombardino.js').Bombardino} boss
+ * @param {import('./bombardiro/bombardiro.js').Bombardiro} boss
  */
 export function vykresliZivotyBosse(ctx, boss) {
   const sirka = 400;

@@ -84,10 +84,10 @@ export const MIC = {
   odTemene: 20,
 };
 
-// --- Boss: Bombardino Crocodilo ---
-export const BOMBARDINO = {
+// --- Boss: Bombardiro Crocodilo ---
+export const BOMBARDIRO = {
   // Velký boss proti malému Sahurovi. Kresba se podle těchto rozměrů
-  // sama zvětší (viz vykresli v bombardino.js).
+  // sama zvětší (viz vykresli v bombardiro.js).
   sirka: 330,
   vyska: 150,
   zivoty: 150,
@@ -114,7 +114,7 @@ export const NALET = {
   // O kolik px se rozestup zmenší s každým stupněm vzteku. Teď 0:
   // test ukázal, že s velkými rychlými bombami i malé zúžení
   // rozestupu dělá z některých míst nepřežitelnou past. Vztek se proto
-  // projevuje jen kratšími pauzami mezi útoky (BOMBARDINO.pauzaMeziUtoky).
+  // projevuje jen kratšími pauzami mezi útoky (BOMBARDIRO.pauzaMeziUtoky).
   zuzeniRozestupu: 0,
   // O kolik sekund dřív, než bomba vypadne, se na zemi ukáže značka
   // (kde dopadne a kam až dosáhne výbuch). Bomba sama padá jen 0,2 s –
@@ -317,7 +317,7 @@ export const SCENKY = {
     delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
     konec: 1.5,             // s po dopadu – pak obrazovka výhry
   },
-  jmenoBosse: 'BOMBARDINO CROCODILO',
+  jmenoBosse: 'BOMBARDIRO CROCODILO',
 };
 
 export const BARVY = {
@@ -326,9 +326,9 @@ export const BARVY = {
   plosina: '#a8763e',
   mic: '#fbf6e9',
   svyMicku: '#a3261b',
-  bombardino: '#6f7f4a',        // olivová – vojenské letadlo
-  bombardinoTmave: '#4a5732',
-  bombardinoZasah: '#e9edd9',   // krátké probliknutí při zásahu
+  bombardiro: '#6f7f4a',        // olivová – vojenské letadlo
+  bombardiroTmave: '#4a5732',
+  bombardiroZasah: '#e9edd9',   // krátké probliknutí při zásahu
   zuby: '#fbf6e9',
   bomba: '#2b2b2b',
   vybuch: '#e8892b',

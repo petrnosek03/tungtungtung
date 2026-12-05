@@ -12,8 +12,8 @@
 // hra má zůstat svižná i při desátém pokusu.
 // =============================================================
 
-import { SCENKY, BOMBARDINO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
-import { Bomba, Vybuch } from './bombardino/bomba.js';
+import { SCENKY, BOMBARDIRO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
+import { Bomba, Vybuch } from './bombardiro/bomba.js';
 
 // -------------------------------------------------------------
 // Úvod bosse
@@ -25,7 +25,7 @@ import { Bomba, Vybuch } from './bombardino/bomba.js';
 // Krátký úvod (další pokus): jen 'jmenovka' – boss už je na místě.
 export class UvodBosse {
   /**
-   * @param {import('./bombardino/bombardino.js').Bombardino} boss
+   * @param {import('./bombardiro/bombardiro.js').Bombardiro} boss
    * @param {boolean} kratky – true = jen krátká jmenovka
    */
   constructor(boss, kratky) {
@@ -68,7 +68,7 @@ export class UvodBosse {
       }
       // Za levým okrajem → přeneseme ho nad výchozí místo.
       if (boss.x + boss.sirka < -20) {
-        boss.x = BOMBARDINO.klidX;
+        boss.x = BOMBARDIRO.klidX;
         boss.y = -boss.vyska - 40;
         this.faze = 'prisedani';
       }
@@ -76,7 +76,7 @@ export class UvodBosse {
     }
 
     if (this.faze === 'prisedani') {
-      if (boss.letNa(BOMBARDINO.klidX, BOMBARDINO.klidY, SCENKY.uvod.rychlostPrisedani, dt)) {
+      if (boss.letNa(BOMBARDIRO.klidX, BOMBARDIRO.klidY, SCENKY.uvod.rychlostPrisedani, dt)) {
         this.faze = 'jmenovka';
         this.cas = this.delkaJmenovky;
       }
@@ -97,8 +97,8 @@ export class UvodBosse {
 
   /** Přeskočení: boss rovnou na výchozí místo. */
   preskoc() {
-    this.boss.x = BOMBARDINO.klidX;
-    this.boss.y = BOMBARDINO.klidY;
+    this.boss.x = BOMBARDIRO.klidX;
+    this.boss.y = BOMBARDIRO.klidY;
     this.boss.otevreniCelisti = 0;
   }
 
@@ -146,7 +146,7 @@ function vykresliJmenovku(ctx, postup) {
 // pokaždé stejně dlouho.
 export class PorazkaBosse {
   /**
-   * @param {import('./bombardino/bombardino.js').Bombardino} boss
+   * @param {import('./bombardiro/bombardiro.js').Bombardiro} boss
    * @param {import('./hrac.js').Hrac} hrac
    */
   constructor(boss, hrac) {

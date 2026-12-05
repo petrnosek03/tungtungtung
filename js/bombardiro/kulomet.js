@@ -22,7 +22,7 @@
 //   mezi útoky je to chvilka, kdy ho jde ještě trefit.
 // =============================================================
 
-import { BOMBARDINO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
+import { BOMBARDIRO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 export class Kulomet {
@@ -40,7 +40,7 @@ export class Kulomet {
 
   /**
    * Připraví útok: vybere stranu arény dál od Sahura.
-   * @param {import('./bombardino.js').Bombardino} boss
+   * @param {import('./bombardiro.js').Bombardiro} boss
    * @param {object} svet
    * @param {import('../hrac.js').Hrac} hrac
    */
@@ -67,7 +67,7 @@ export class Kulomet {
         this.faze = 'sestup';
         return false;
       }
-      if (boss.letNa(this.cilX, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+      if (boss.letNa(this.cilX, BOMBARDIRO.klidY, KULOMET.rychlostPresunu, dt)) {
         this.faze = 'sestup';
       }
       return false;
@@ -77,9 +77,9 @@ export class Kulomet {
       // Nejdřív ROVNĚ nahoru – kdyby letěl rovnou šikmo, prolétl by
       // nízko přes arénu a narazil do Sahura. Pak nad druhý kraj
       // a chvíli tam visí.
-      if (boss.y > BOMBARDINO.klidY) {
-        boss.letNa(boss.x, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt);
-      } else if (boss.letNa(this.cilX, BOMBARDINO.klidY, KULOMET.rychlostPresunu, dt)) {
+      if (boss.y > BOMBARDIRO.klidY) {
+        boss.letNa(boss.x, BOMBARDIRO.klidY, KULOMET.rychlostPresunu, dt);
+      } else if (boss.letNa(this.cilX, BOMBARDIRO.klidY, KULOMET.rychlostPresunu, dt)) {
         // Visení se odpočítává, až když Sahura nic neohrožuje – jinak
         // by se musel krčit před kulkami a nestihl by utéct z místa,
         // kam boss sletí.

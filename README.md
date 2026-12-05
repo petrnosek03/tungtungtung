@@ -16,7 +16,7 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | S | skrčení |
 | S + W | seskok z plošiny |
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
-| pravé tlačítko myši | výstřel rakety (jen po sebrání RPG) |
+| pravé tlačítko myši | použití zařízení (raketa z RPG) |
 
 Míčky Sahur odpaluje pálkou automaticky, jednou za sekundu.
 
@@ -54,8 +54,8 @@ js/rozhrani.js  životy (míčky), životy bosse, obrazovky konce, formát času
 js/rpg.js       RPG: předmět v aréně, raketa
 js/scenky.js    scénky: úvod bosse (dá se přeskočit) a jeho porážka
 js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)
-js/bombardino/  boss Bombardino Crocodilo
-  bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
+js/bombardiro/  boss Bombardiro Crocodilo
+  bombardiro.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   nalet.js        útok nálet – přelet horem a shazování bomb
   bomba.js        značka dopadu, bomba se stínem a její výbuch
   kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)

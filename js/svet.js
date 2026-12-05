@@ -15,7 +15,7 @@
 
 import { PLOSINA, MIC, RAKETA, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
-import { Bombardino } from './bombardino/bombardino.js';
+import { Bombardiro } from './bombardiro/bombardiro.js';
 import { aktualizujRpg } from './rpg.js';
 
 export class Plosina {
@@ -47,7 +47,7 @@ export class Plosina {
  *     Výšky jsou zvolené tak, aby šlo skočit z podlahy na boční
  *     plošinu a z ní na prostřední (Sahur vyskočí asi 180 px).
  *   - micky: Sahurovy míčky, které právě letí (na začátku žádné).
- *   - boss: Bombardino Crocodilo.
+ *   - boss: Bombardiro Crocodilo.
  *   - strelyBosse: všechno, co boss vypustil (bomby, výbuchy…).
  *   - rpg: raketomet ležící v aréně (nebo null), dalsiPrah: který
  *     práh životů bosse (RPG.prahy) přijde na řadu (viz rpg.js).
@@ -64,7 +64,7 @@ export function vytvorArenu(nahoda = Math.random) {
       // new Plosina(880, 470, 230),  // pravá
     ],
     micky: [],
-    boss: new Bombardino(nahoda),
+    boss: new Bombardiro(nahoda),
     strelyBosse: [],
     rpg: null,
     dalsiPrah: 0,

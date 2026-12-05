@@ -185,7 +185,7 @@ function vykresli() {
   vykresliZivotyBosse(ctx, svet.boss);
   ctx.fillStyle = BARVY.text;
   ctx.font = '20px Georgia, serif';
-  ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. kotoul   pravé tl. raketa (s RPG)   střelba je automatická', 24, 40);
+  ctx.fillText('A/D chůze   W skok   S skrčení   levé tl. kotoul   pravé tl. použití zařízení', 24, 40);
 
   // 5) Konec hry: přes vše ztmavení a nápis.
   const napoveda = 'W = hrát znovu   ·   Esc = menu';
@@ -198,7 +198,7 @@ function vykresli() {
     } else if (vysledek !== null && vysledek.poradi > 0) {
       text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
     }
-    vykresliKonec(ctx, 'Bombardino poražen!', text, napoveda);
+    vykresliKonec(ctx, 'Bombardiro poražen!', text, napoveda);
   }
 }
 
