@@ -5,7 +5,7 @@
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
 //   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
 //   'hra'     – normálně se hraje,
-//   'porazka' – scénka porážky bosse (čas už neběží, jde přeskočit),
+//   'porazka' – scénka porážky bosse (čas už neběží, nejde přeskočit),
 //   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W,
 //   'vyhra'   – boss je poražen; svět stojí, ukáže se čas a čeká na W.
 // Samotná logika žije v ostatních souborech.
@@ -106,8 +106,9 @@ function aktualizuj(dt) {
       stav = 'prohra';
     }
   } else if (stav === 'porazka') {
-    // Scénka porážky; přeskočit jde stejně jako úvod.
-    if (vstup.stisklCokoli() || scenka.aktualizuj(dt)) {
+    // Scénka porážky – NEJDE přeskočit: hráč v zápalu boje mačká
+    // klávesy dál a scénku by omylem hned odklikl.
+    if (scenka.aktualizuj(dt)) {
       scenka = null;
       stav = 'vyhra';
     }

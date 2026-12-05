@@ -8,7 +8,7 @@
 //   vykresli(ctx)  → kreslí věci navíc (bombu, kouř, jmenovku…).
 // Boss a Sahur se kreslí normálně v main.js.
 //
-// Scénky jsou schválně krátké (asi 2 s) a jde je přeskočit –
+// Scénky jsou schválně krátké (2–3 s) a úvod jde přeskočit –
 // hra má zůstat svižná i při desátém pokusu.
 // =============================================================
 

@@ -291,7 +291,8 @@ export const OVLADANI = {
 // Úvod bosse: nízký přelet s jednou bombou, slétnutí na místo,
 // cvaknutí čelistí a jmenovka. Při dalším pokusu jen krátká jmenovka.
 // Po porážce: boss se ve spirále zřítí a Sahur třikrát ťukne pálkou.
-// Obě scénky jde přeskočit libovolnou herní klávesou nebo kliknutím.
+// Úvod jde přeskočit libovolnou herní klávesou nebo kliknutím,
+// porážka ne (hráč v zápalu boje mačká klávesy a odklikl by ji).
 export const SCENKY = {
   uvod: {
     vyskaPreletu: 330,      // y bosse při nízkém přeletu
