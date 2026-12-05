@@ -75,7 +75,7 @@ export class Patapim extends Boss {
     this.chveni = 0;        // px – třesení (otřepání)
     this.kolebani = 0;      // -1 až 1 – kolébání při běhu
     this.omameny = false;   // hvězdičky kolem hlavy (po nárazu)
-    this.bublina = null;    // text v bublině nad hlavou ("BRRR!")
+    this.bublina = null;    // znaky v bublině nad hlavou ("!!", "?!")
   }
 
   /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
@@ -139,17 +139,48 @@ export class Patapim extends Boss {
   }
 
   /**
-   * Čím jde obra trefit míčkem: ve stoje celý obdélník, vleže
-   * nízký široký obdélník (tělo leží na zemi).
+   * Je obr právě zranitelný celý? Jen v "oknech": trčí zaseknutý
+   * v zemi (seskok), je omámený (přeběh) nebo leží (mýdlo). Poznáme to
+   * podle násobiče poškození – ten je v oknech větší než 1.
+   */
+  get zranitelny() {
+    return this.nasobicPoskozeni > 1 || this.lezi;
+  }
+
+  /**
+   * Čím jde obra trefit míčkem:
+   *   v okně (zranitelný) – celý obr; vleže nízký široký obdélník,
+   *   jinak – jen tělo NAD pancířem nohou. Míček ze země letí moc nízko
+   *   (do pancíře), takže je potřeba vyskočit a trefit tělo.
    */
   get hitboxMicku() {
-    if (!this.lezi) {
+    if (this.lezi) {
+      // Leží: tělo jde od chodidel (stredX) na stranu, kam padl.
+      const delka = this.vyska;
+      const x = this.naklon > 0 ? this.stredX : this.stredX - delka;
+      return { x, y: UROVEN_PODLAHY - 260, sirka: delka, vyska: 260 };
+    }
+    if (this.zranitelny) {
       return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
     }
-    // Leží: tělo jde od chodidel (stredX) na stranu, kam padl.
-    const delka = this.vyska;
-    const x = this.naklon > 0 ? this.stredX : this.stredX - delka;
-    return { x, y: UROVEN_PODLAHY - 260, sirka: delka, vyska: 260 };
+    return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska - PATAPIM.vyskaPancire };
+  }
+
+  /**
+   * Pancíř: spodek nohou (lýtka a chodidla). Míček se od něj odrazí.
+   * V okně (zranitelný) pancíř nemá.
+   */
+  get hitboxStitu() {
+    if (this.zranitelny || this.naklon !== 0) {
+      return null;
+    }
+    const rozpeti = this.rozpetiChodidel;
+    return {
+      x: this.stredX - rozpeti / 2,
+      y: this.spodek - PATAPIM.vyskaPancire,
+      sirka: rozpeti,
+      vyska: PATAPIM.vyskaPancire,
+    };
   }
 
   /**
@@ -262,26 +293,47 @@ export class Patapim extends Boss {
       strana: ch.strana,
     }));
 
-    // --- Nohy: od chodidla nahoru k boku (čtyřúhelník z mechu) ---
+    // --- Nohy: hruškovité – u boku tenké, dole mohutná lýtka ---
+    // Lýtka jsou obalená kůrou: to je "pancíř", od kterého se míčky
+    // odrážejí (PATAPIM.vyskaPancire). Kůra je proto vidět i v kresbě.
     const bokY = -210 + dolu;
     for (const ch of chodidla) {
       const dole = ch.x + ch.sirka / 2;
-      const nahore = ch.strana * 62;
-      ctx.beginPath();
-      ctx.moveTo(dole - 30, ch.y + 12);
-      ctx.lineTo(nahore - 32, bokY);
-      ctx.lineTo(nahore + 32, bokY);
-      ctx.lineTo(dole + 30, ch.y + 12);
-      ctx.closePath();
+      const nahore = ch.strana * 40;
+      // Obrys nohy: bok (úzký) → lýtko (nejširší) → kotník.
+      const lytkoY = ch.y - 70;
+      const obrysNohy = () => {
+        ctx.beginPath();
+        ctx.moveTo(nahore - 16, bokY);
+        ctx.bezierCurveTo(nahore - 18, lytkoY - 60, dole - 86, lytkoY, dole - 44, ch.y + 12);
+        ctx.lineTo(dole + 44, ch.y + 12);
+        ctx.bezierCurveTo(dole + 86, lytkoY, nahore + 18, lytkoY - 60, nahore + 16, bokY);
+        ctx.closePath();
+      };
+      obrysNohy();
       ctx.fillStyle = mech;
       ctx.fill();
+      // Kůra na lýtku: tmavší spodek nohy s rýhami (jen uvnitř nohy).
+      ctx.save();
+      obrysNohy();
+      ctx.clip();
+      ctx.fillStyle = zasazen ? BARVY.patapimZasah : BARVY.kmenStromu;
+      ctx.fillRect(dole - 80, -PATAPIM.vyskaPancire, 160, PATAPIM.vyskaPancire + 10);
+      ctx.beginPath();
+      for (const x of [-30, -8, 16, 36]) {
+        ctx.moveTo(dole + x, -PATAPIM.vyskaPancire + 12);
+        ctx.lineTo(dole + x + 4, ch.y);
+      }
       ctx.stroke();
-      // Pár tmavších chomáčů mechu na noze.
+      ctx.restore();
+      obrysNohy();
+      ctx.stroke();
+      // Pár tmavších chomáčů mechu na stehně.
       ctx.fillStyle = mechTmavy;
-      for (let i = 1; i <= 3; i++) {
-        const t = i / 4;
+      for (let i = 1; i <= 2; i++) {
+        const t = i / 3;
         ctx.beginPath();
-        ctx.arc(dole + (nahore - dole) * t + (i % 2 ? 10 : -12), ch.y + (bokY - ch.y) * t, 9, 0, Math.PI * 2);
+        ctx.arc(nahore + (dole - nahore) * t * 0.5 + (i % 2 ? 8 : -8), bokY + 20 + i * 18, 8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -319,14 +371,14 @@ export class Patapim extends Boss {
 
     // --- Ruce (za tělem): visí dolů, nebo jedna zvednutá ---
     for (const strana of [-1, 1]) {
-      const ramenoX = strana * 92;
+      const ramenoX = strana * 66;
       const ramenoY = -320 + dolu;
-      let rukaX = strana * 128;
+      let rukaX = strana * 104;
       let rukaY = -205 + dolu;
       if (this.ruka !== null && this.ruka.strana === strana) {
         // Zvednutá ruka: od visící polohy nahoru a do strany.
         const z = this.ruka.zvednuti;
-        rukaX = strana * (128 + 50 * z);
+        rukaX = strana * (104 + 50 * z);
         rukaY = -205 + dolu - 200 * z;
       }
       ctx.beginPath();
@@ -347,14 +399,14 @@ export class Patapim extends Boss {
       ctx.stroke();
     }
 
-    // --- Tělo: velký mechový chumel ---
+    // --- Tělo: štíhlý mechový chumel (hlavní je hlava a nohy) ---
     ctx.beginPath();
-    ctx.ellipse(0, -275 + dolu, 112, 92, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -280 + dolu, 76, 92, 0, 0, Math.PI * 2);
     ctx.fillStyle = mech;
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = mechTmavy;
-    for (const [x, y] of [[-50, -300], [30, -250], [60, -310], [-20, -230], [-70, -250]]) {
+    for (const [x, y] of [[-36, -310], [24, -250], [42, -320], [-14, -228], [-48, -258]]) {
       ctx.beginPath();
       ctx.arc(x, y + dolu, 12, 0, Math.PI * 2);
       ctx.fill();
@@ -404,11 +456,12 @@ export class Patapim extends Boss {
       ctx.arc(tvarX - s * 4, hlavaY + 24, 18, 0.2 * Math.PI, 0.8 * Math.PI);
       ctx.stroke();
     }
-    // Velký převislý nos (kreslí se po ústech, ať je přes ně).
+    // Obří převislý nos – jeho poznávací znamení (kreslí se po ústech,
+    // ať je přes ně). Sahá daleko před obličej a visí přes pusu.
     ctx.beginPath();
-    ctx.moveTo(tvarX - 8, hlavaY - 12);
-    ctx.quadraticCurveTo(tvarX + s * 60, hlavaY - 4, tvarX + s * 40, hlavaY + 30);
-    ctx.quadraticCurveTo(tvarX + s * 14, hlavaY + 40, tvarX + 8 * s, hlavaY + 14);
+    ctx.moveTo(tvarX - s * 10, hlavaY - 22);
+    ctx.quadraticCurveTo(tvarX + s * 105, hlavaY - 18, tvarX + s * 80, hlavaY + 46);
+    ctx.quadraticCurveTo(tvarX + s * 40, hlavaY + 66, tvarX + s * 6, hlavaY + 22);
     ctx.closePath();
     ctx.fillStyle = kuze;
     ctx.fill();
@@ -430,8 +483,10 @@ export class Patapim extends Boss {
       ctx.font = 'bold 34px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = BARVY.text;
-      const x = this.stredX + Math.sin(this.cas * 50) * 3;
-      ctx.fillText(this.bublina, x, this.y - 18 + this.drep * 50);
+      // Nad tělem: ve stoje nad hlavou, vleže nad ležícím tělem.
+      const telo = this.hitboxMicku;
+      const x = telo.x + telo.sirka / 2 + Math.sin(this.cas * 50) * 3;
+      ctx.fillText(this.bublina, x, telo.y - 18 + (this.lezi ? 0 : this.drep * 50));
       ctx.restore();
     }
   }

@@ -123,7 +123,13 @@ export function aktualizujSvet(dt, svet, hrac) {
     // Raketa se počítá jen s trupem letadla (boss.hitboxTela),
     // míček s tím, co boss určí (boss.hitboxMicku – obvykle celé tělo).
     const cil = mic.sestreli ? boss.hitboxTela : boss.hitboxMicku;
-    if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
+    const stit = boss.hitboxStitu;
+    if (mic.zivy && !mic.odrazeny && !mic.sestreli && !boss.porazen && stit !== null
+        && prekryvaji(mic.hitbox, stit) && !prekryvaji(mic.hitbox, cil)) {
+      // Míček trefil pancíř (a ne zranitelné místo) → odrazí se, bez poškození.
+      mic.odraz();
+    }
+    if (mic.zivy && !mic.odrazeny && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
       if (mic.sestreli) {
         // Raketa: čtvrtina životů (bez násobení – i kdyby boss ležel)
         // a sestřelení na zem.

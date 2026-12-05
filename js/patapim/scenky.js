@@ -19,7 +19,7 @@ const JMENOVKA_KRATKA = 0.6; // s – při dalším pokusu
 // -------------------------------------------------------------
 // Celý úvod (poprvé):
 //   'pad'      – seskočí shora na své místo (otřes, padá listí),
-//   'brrr'     – otřese se ("BRR BRR!"),
+//   'brrr'     – otřese se (nad hlavou "!!!"),
 //   'jmenovka' – jeho jméno přes obrazovku.
 // Krátký úvod (další pokus): jen 'jmenovka'.
 export class UvodPatapima {
@@ -62,7 +62,7 @@ export class UvodPatapima {
         this.listi.push(...vytvorListi(14));
         this.faze = 'brrr';
         this.cas = S.uvod.brrr;
-        boss.bublina = 'BRR BRR!';
+        boss.bublina = '!!!';
       }
       return false;
     }

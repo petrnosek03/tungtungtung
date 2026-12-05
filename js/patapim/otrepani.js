@@ -3,7 +3,7 @@
 // mokrý pes a do oblouků rozstříkne kapky vody
 // =============================================================
 // Průběh:
-//   'chveni' – třese se a nad hlavou má "BRRR!" (varování),
+//   'chveni' – třese se a nad hlavou má "!!" (varování),
 //   'sprej'  – vystříkne několik vln kapek. Kapky jedné vlny dopadnou
 //              naráz a pravidelně rozmístěné; každá další vlna padá
 //              do mezer té minulé → mezi vlnami je potřeba se posunout.
@@ -25,7 +25,7 @@ export class Otrepani {
   zacni(boss) {
     this.cas = OTREPANI.chveni;
     this.posun = boss.nahoda() * OTREPANI.rozestup[boss.vztek];
-    boss.bublina = 'BRRR!';
+    boss.bublina = '!!';
   }
 
   aktualizuj(dt, boss, svet, hrac) {

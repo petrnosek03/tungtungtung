@@ -6,7 +6,7 @@
 // ze seznamu míčků vyhodí.
 // =============================================================
 
-import { MIC, SIRKA_PLATNA, BARVY } from './config.js';
+import { MIC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
 
 export class Mic {
   /**
@@ -21,6 +21,18 @@ export class Mic {
     this.polomer = MIC.polomer;
     this.uhel = 0;     // natočení – jen pro efekt rotace při kreslení
     this.zivy = true;  // false = míček skončil a má zmizet
+    this.vy = 0;       // svislá rychlost – nenulová jen po odrazu
+    this.odrazeny = false; // odrazil se od pancíře → už nic nezasáhne
+  }
+
+  /**
+   * Odraz od pancíře bosse: míček odletí kousek zpátky a nahoru
+   * a spadne na zem (už nic nezasáhne, jen je vidět, že neprošel).
+   */
+  odraz() {
+    this.odrazeny = true;
+    this.vx = -this.vx * MIC.odrazX;
+    this.vy = -MIC.odrazY;
   }
 
   /**
@@ -41,6 +53,14 @@ export class Mic {
   /** Posune míček o jeden herní krok. */
   aktualizuj(dt) {
     this.x += this.vx * dt;
+    if (this.odrazeny) {
+      // Po odrazu na míček působí gravitace; na zemi zmizí.
+      this.vy += MIC.gravitaceOdrazu * dt;
+      this.y += this.vy * dt;
+      if (this.y > UROVEN_PODLAHY) {
+        this.zivy = false;
+      }
+    }
 
     // Rotace: kolik radiánů se míček otočí, když se kutálí
     // o danou vzdálenost (dráha / poloměr). Jen pro hezčí pohyb.

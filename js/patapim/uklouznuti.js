@@ -27,7 +27,7 @@ export class Uklouznuti {
 
   /** @param {import('./patapim.js').Patapim} boss */
   zacni(boss) {
-    boss.bublina = 'BRR?!';
+    boss.bublina = '?!';
     // Padá na záda – ale když by tam neměl místo (u zdi), padne
     // na druhou stranu, ať ho jde trefovat.
     if (this.faze === 'pad') this.zvolStranu(boss);
