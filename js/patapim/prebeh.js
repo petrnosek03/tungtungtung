@@ -2,13 +2,11 @@
 // prebeh.js – útok "přeběh": obr dupe přes celou arénu
 // =============================================================
 // Průběh:
-//   'priprava' – otočí se ke vzdálenější zdi, roztáhne nohy a hrabe
+//   'priprava' – otočí se ke vzdálenější zdi, dá nohy k sobě a hrabe
 //                nohou jako býk (varování),
 //   'beh'      – náhle vyrazí ke zdi; zraňují chodidla. Obr je
-//                rychlejší než Sahur a jedním skokem se celý přeskočit
-//                nedá. Jak přežít: skok a ve vzduchu kotoul proti němu,
-//                nebo kotoul skrz přední chodidlo, dopad do mezery mezi
-//                chodidly a skok přes zadní,
+//                rychlejší než Sahur, chodidla má u sebe. Jak přežít:
+//                kotoul skrz obě chodidla (proti němu), nebo je přeskočit,
 //   'naraz'    – nemotorně narazí do zdi a je chvíli omámený
 //                (bere víc poškození); pak případně běží zpátky,
 //   'srovnani' – dá nohy zase k sobě a útok končí.
@@ -49,7 +47,7 @@ export class Prebeh {
     if (this.faze === 'priprava') {
       this.cas = odectiCas(this.cas, dt);
       const postup = 1 - this.cas / PREBEH.priprava; // 0 → 1
-      // Roztáhne nohy (v první polovině přípravy) – hlídáme, aby
+      // Nastaví mezeru mezi nohama (v první polovině přípravy) – hlídáme, aby
       // chodidla přitom nevyjela ze zdi.
       boss.mezera = this.mezeraNaZacatku + (PREBEH.mezera - this.mezeraNaZacatku) * Math.min(postup * 2, 1);
       boss.postavNa(boss.omezStred(boss.stredX));

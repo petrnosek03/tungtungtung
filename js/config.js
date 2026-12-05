@@ -302,10 +302,10 @@ export const SESKOK = {
   drep: 0.15,              // s – krátký podřep před výskokem (varování)
   rychlostVyskoku: 5000,   // px/s
   casMireni: [0.2, 0.4],   // s – náhodně, ať se nedá odpočítat
-  rychlostSledovani: 1300, // px/s – jak rychle stín dohání Sahura
-  predstih: 0.2,           // s – míří, kam Sahur poběží
+  rychlostSledovani: 2500, // px/s – stín se drží přímo na Sahurovi – jak rychle stín dohání Sahura
+  predstih: 0,             // s – míří přesně na Sahura (žádný předstih)
   casZamku: 0.22,          // s – stín ztmavne: teď spadne!
-  rychlostPadu: 5500,      // px/s – pád trvá asi 0,12 s; od zámku po dopad asi 0,34 s
+  rychlostPadu: 6500,      // px/s – pád trvá asi 0,1 s; od zámku po dopad asi 0,32 s
   otres: 0.35,             // s – třesení obrazu po dopadu
   zaseknuti: [0.8, 0.7, 0.6], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
@@ -320,8 +320,8 @@ export const SESKOK = {
 // je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
 export const PREBEH = {
   priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
-  rychlost: [720, 780, 840], // px/s (podle vzteku); Sahur běží 530 – neuteče
-  mezera: 140,               // px mezi chodidly při běhu (dopad mezi ně)
+  rychlost: [780, 840, 900], // px/s (podle vzteku); Sahur běží 530 – neuteče
+  mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
   pocet: [1, 2, 2],          // kolik přeběhů (tam, tam a zpět)
   naraz: [0.6, 0.5, 0.45],    // s – omámený po nárazu do zdi
   poskozeniOmameny: 1.5,     // násobek poškození, když je omámený
@@ -353,7 +353,7 @@ export const SISKY = {
   pocetVln: [3, 4, 5],
   rozestup: 200,            // px mezi šiškami v jedné vlně (zhruba)
   rozptyl: 25,              // ± px – náhodné posunutí každé šišky
-  predstih: 0.48,           // s od objevení stínu do dopadu
+  predstih: 0.58,           // s od objevení stínu do dopadu
   mezivlna: 0.35,           // s mezi vlnami
   polomer: 18,
   vyskaKorun: 40,           // y, odkud šišky padají
