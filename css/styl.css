@@ -43,13 +43,16 @@ h1 {
    se zvětší nebo zmenší tak, aby se celé vešlo do okna a zachovalo
    poměr 16:9. min(…) vybere menší z obou možností: buď plná šířka okna,
    nebo šířka dopočítaná z plné výšky okna.
-   container-type: díky němu můžou prvky uvnitř používat jednotku "cqw"
-   (1 cqw = 1 % šířky obalu) – menu se tak zvětšuje spolu s plátnem. */
+   Proměnná --j je 1 % té šířky. Velikosti v menu se z ní počítají
+   (např. calc(var(--j) * 2)), takže se menu zvětšuje spolu s plátnem. */
+:root {
+  --j: calc(min(100vw, 100vh * 16 / 9) / 100);
+}
+
 #obal {
   position: relative;
-  width: min(100vw, 100vh * 16 / 9);
+  width: calc(var(--j) * 100);
   aspect-ratio: 16 / 9;
-  container-type: inline-size;
 }
 
 #platno {
@@ -67,7 +70,7 @@ h1 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2cqw;
+  gap: calc(var(--j) * 2);
   /* Poloprůhledný závoj – pod ním je vidět aréna s bossem. */
   background: rgba(29, 20, 12, 0.55);
   text-align: center;
@@ -80,14 +83,14 @@ h1 {
 
 #menu h2 {
   margin: 0;
-  font-size: 2.6cqw;
+  font-size: calc(var(--j) * 2.6);
   font-weight: normal;
   font-style: italic;
 }
 
 #menu h2 span {
   display: block;
-  font-size: 5.5cqw;
+  font-size: calc(var(--j) * 5.5);
   font-weight: bold;
   font-style: normal;
   letter-spacing: 0.05em;
@@ -97,23 +100,23 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.8cqw;
+  gap: calc(var(--j) * 0.8);
 }
 
 #formular-hry label {
-  font-size: 1.4cqw;
+  font-size: calc(var(--j) * 1.4);
 }
 
 #jmeno {
-  width: 22cqw;
-  padding: 0.6cqw 1cqw;
+  width: calc(var(--j) * 22);
+  padding: calc(var(--j) * 0.6) calc(var(--j) * 1);
   font: inherit;
-  font-size: 1.8cqw;
+  font-size: calc(var(--j) * 1.8);
   text-align: center;
   color: #2b1a0e;
   background: #f3e8cc;
-  border: 0.25cqw solid #2b1a0e;
-  border-radius: 0.6cqw;
+  border: calc(var(--j) * 0.25) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.6);
 }
 
 /* Společný vzhled tlačítek. */
@@ -121,8 +124,8 @@ button {
   font: inherit;
   color: #2b1a0e;
   background: #e8d9b5;
-  border: 0.25cqw solid #2b1a0e;
-  border-radius: 0.8cqw;
+  border: calc(var(--j) * 0.25) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.8);
   cursor: pointer;
 }
 
@@ -133,21 +136,21 @@ button:focus-visible {
 
 /* Velké hlavní tlačítko. */
 .tlacitko-hrat {
-  margin-top: 1cqw;
-  padding: 1cqw 6cqw;
-  font-size: 3.4cqw;
+  margin-top: calc(var(--j) * 1);
+  padding: calc(var(--j) * 1) calc(var(--j) * 6);
+  font-size: calc(var(--j) * 3.4);
   font-weight: bold;
   background: #e8892b;
 }
 
 .vedlejsi-tlacitka {
   display: flex;
-  gap: 1.5cqw;
+  gap: calc(var(--j) * 1.5);
 }
 
 .vedlejsi-tlacitka button {
-  padding: 0.6cqw 2cqw;
-  font-size: 1.8cqw;
+  padding: calc(var(--j) * 0.6) calc(var(--j) * 2);
+  font-size: calc(var(--j) * 1.8);
 }
 
 /* --- Vyskakovací okna (<dialog>) --- */
