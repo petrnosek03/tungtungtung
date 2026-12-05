@@ -6,9 +6,7 @@
 //   'kop'    – kopne; balvan se rozjede k Sahurovi,
 //   'cekani' – chvilka do dalšího kopu.
 // Dva druhy balvanů (náhodně):
-//   'kutali' – kutálí se po zemi → PŘESKOČIT. Od zdi se jednou odrazí
-//              a kutálí se zpátky (o kus pomaleji) → přeskočit znovu.
-//              U obrových chodidel se pak roztříští.
+//   'kutali' – kutálí se po zemi → PŘESKOČIT,
 //   'skace'  – skáče v obloucích různé délky; kde dopadne příště,
 //              ukazuje stín → stát MIMO místo dopadu (pod obloukem
 //              se dá i podběhnout).
@@ -16,7 +14,6 @@
 
 import { KAMEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
-import { prekryvaji } from '../kolize.js';
 
 export class Kamen {
   constructor() {
@@ -106,7 +103,6 @@ export class Balvan {
     this.nahoda = nahoda;
     this.vy = 0;
     this.dopadX = x; // kam příště dopadne (skákající)
-    this.odrazeny = false; // kutálející: už se odrazil od zdi a jede zpátky
     if (druh === 'skace') {
       this.dalsiOblouk();
     }
@@ -134,18 +130,14 @@ export class Balvan {
     return { x: this.x - r, y: this.y - r, sirka: 2 * r, vyska: 2 * r };
   }
 
-  /**
-   * Ohrožuje Sahura ještě? Kutálející ano, dokud existuje (vrací se),
-   * skákající jen dokud Sahura nepřejel.
-   */
+  /** Ohrožuje, dokud Sahura nepřejel (pak už se nevrací). */
   ohrozuje(hrac) {
-    if (this.druh === 'kutali') return this.zivy;
     const r = KAMEN.polomer;
     if (this.smer < 0) return this.x + r >= hrac.x;
     return this.x - r <= hrac.x + hrac.sirka;
   }
 
-  aktualizuj(dt, svet) {
+  aktualizuj(dt) {
     this.x += this.vx * dt;
     this.uhel += (this.vx * dt) / KAMEN.polomer; // kutálení
     if (this.druh === 'skace') {
@@ -159,21 +151,6 @@ export class Balvan {
       }
     }
     const r = KAMEN.polomer;
-    if (this.druh === 'kutali') {
-      // Náraz do zdi → jednou se odrazí zpátky.
-      const uZdi = this.smer > 0 ? this.x + r >= SIRKA_PLATNA : this.x - r <= 0;
-      if (uZdi && !this.odrazeny) {
-        this.odrazeny = true;
-        this.smer = -this.smer;
-        this.vx = -this.vx * KAMEN.odrazOdZdi;
-        this.x = this.smer > 0 ? r : SIRKA_PLATNA - r;
-        svet.otres = 0.1;
-      }
-      // Vracející se balvan se roztříští o obrova chodidla.
-      if (this.odrazeny && svet.boss.chodidla.some((ch) => prekryvaji(this.hitbox, ch))) {
-        this.zivy = false;
-      }
-    }
     if (this.x < -r * 2 || this.x > SIRKA_PLATNA + r * 2) {
       this.zivy = false;
     }

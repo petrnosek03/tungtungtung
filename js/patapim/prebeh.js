@@ -4,10 +4,11 @@
 // Průběh:
 //   'priprava' – otočí se ke vzdálenější zdi, roztáhne nohy a hrabe
 //                nohou jako býk (varování),
-//   'beh'      – dupe ke zdi; zraňují chodidla. Jak přežít:
-//                přeskočit chodidlo, nebo kotoul skrz něj – a mezi
-//                chodidly je mezera, ve které se dá s obrem chvíli
-//                běžet ("pod obrem", Sahur je o kousek rychlejší),
+//   'beh'      – náhle vyrazí ke zdi; zraňují chodidla. Obr je
+//                rychlejší než Sahur a jedním skokem se celý přeskočit
+//                nedá. Jak přežít: skok a ve vzduchu kotoul proti němu,
+//                nebo kotoul skrz přední chodidlo, dopad do mezery mezi
+//                chodidly a skok přes zadní,
 //   'naraz'    – nemotorně narazí do zdi a je chvíli omámený
 //                (bere víc poškození); pak případně běží zpátky,
 //   'srovnani' – dá nohy zase k sobě a útok končí.

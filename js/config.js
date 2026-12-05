@@ -299,9 +299,9 @@ export const PATAPIM = {
 // jeho stín na zemi sleduje Sahura, pak se zastaví (zámek) a obr
 // dopadne s chodidly u sebe. Po dopadu se zasekne v zemi.
 export const SESKOK = {
-  drep: 0.25,              // s – podřep před výskokem (varování)
-  rychlostVyskoku: 3000,   // px/s
-  casMireni: [0.3, 0.55],  // s – náhodně, ať se nedá odpočítat
+  drep: 0.15,              // s – krátký podřep před výskokem (varování)
+  rychlostVyskoku: 5000,   // px/s
+  casMireni: [0.2, 0.4],   // s – náhodně, ať se nedá odpočítat
   rychlostSledovani: 1300, // px/s – jak rychle stín dohání Sahura
   predstih: 0.2,           // s – míří, kam Sahur poběží
   casZamku: 0.22,          // s – stín ztmavne: teď spadne!
@@ -310,7 +310,7 @@ export const SESKOK = {
   zaseknuti: [0.8, 0.7, 0.6], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
   vytazeni: 0.2,           // s – vytahování chodidel ze země
-  pocetSkoku: [2, 2, 3],   // kolik seskoků za útok
+  pocetSkoku: [2, 3, 3],   // kolik seskoků za útok
   vlnyPodZivoty: 0.5,      // rázové vlny (jako u Bombardira) až od poloviny životů
   odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura
 };
@@ -319,9 +319,9 @@ export const SESKOK = {
 // do které nemotorně narazí. Chodidla jdou přeskočit, mezi nimi
 // je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
 export const PREBEH = {
-  priprava: 0.35,            // s – hrabe nohou jako býk (varování)
-  rychlost: [580, 620, 660], // px/s (podle vzteku); Sahur běží 530 – neuteče
-  mezera: 240,               // px mezi chodidly při běhu (dopad mezi ně)
+  priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
+  rychlost: [720, 780, 840], // px/s (podle vzteku); Sahur běží 530 – neuteče
+  mezera: 140,               // px mezi chodidly při běhu (dopad mezi ně)
   pocet: [1, 2, 2],          // kolik přeběhů (tam, tam a zpět)
   naraz: [0.6, 0.5, 0.45],    // s – omámený po nárazu do zdi
   poskozeniOmameny: 1.5,     // násobek poškození, když je omámený
@@ -381,11 +381,10 @@ export const KORENY = {
 export const KAMEN = {
   naprah: 0.3,              // s – zvedne nohu k nápřahu
   pocet: [3, 4, 5],
-  rychlost: [920, 1000, 1080], // px/s
+  rychlost: [1100, 1180, 1260], // px/s
   mezi: [0.1, 0.45],        // s mezi kopy – náhodně, ať se nedá chytit rytmus
   polomer: 38,
   delkaSkoku: [280, 460],   // px – délka oblouku skákajícího kamene (náhodně od–do)
-  odrazOdZdi: 0.8,          // kutálející se od zdi vrací 0,8× rychlostí
   vyskaSkoku: 180,          // px – pod obloukem se Sahur (70 px) protáhne jen u vrcholu
 };
 
