@@ -82,10 +82,6 @@ export const MIC = {
   // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
   // skrčený, temeno je níž – a tím pádem i míček letí níž.
   odTemene: 20,
-  // Odraz od pancíře bosse (viz mic.js odraz).
-  odrazX: 0.3,          // kolik vodorovné rychlosti si zachová (opačným směrem)
-  odrazY: 500,          // px/s nahoru
-  gravitaceOdrazu: 2600,
 };
 
 // --- Boss: Bombardiro Crocodilo ---
@@ -283,15 +279,11 @@ export const BOMBA = {
 export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
-  zivoty: 170,          // víc než Bombardiro – je to obr
+  zivoty: 220,          // víc než Bombardiro: je to obr a trefit jde skoro pořád
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
   pauzaMeziUtoky: [0.15, 0.1, 0.05],
-  // px od země – spodek nohou je "pancíř": míček ze země (letí asi
-  // 50 px nad zemí) se od něj odrazí. Tělo jde trefit jen výskokem,
-  // celého obra jen v "oknech" (zaseknutý, omámený, leží).
-  vyskaPancire: 150,
   sirkaChodidla: 120,
   vyskaChodidla: 56,
   mezeraChodidel: 0,    // px mezi chodidly ve stoje (chodidla u sebe)

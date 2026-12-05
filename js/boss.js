@@ -90,14 +90,6 @@ export class Boss {
   }
 
   /**
-   * "Pancíř": obdélník, od kterého se míček odrazí a bossovi neublíží
-   * (null = boss žádný nemá). Patapim tak má tvrdé spodky nohou.
-   */
-  get hitboxStitu() {
-    return null;
-  }
-
-  /**
    * Seznam obdélníků, jejichž dotek Sahura zraní.
    * Výchozí: celý boss. Potomek může přepsat (Patapim zraňuje jen chodidly).
    */

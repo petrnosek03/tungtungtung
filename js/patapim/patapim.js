@@ -139,48 +139,17 @@ export class Patapim extends Boss {
   }
 
   /**
-   * Je obr právě zranitelný celý? Jen v "oknech": trčí zaseknutý
-   * v zemi (seskok), je omámený (přeběh) nebo leží (mýdlo). Poznáme to
-   * podle násobiče poškození – ten je v oknech větší než 1.
-   */
-  get zranitelny() {
-    return this.nasobicPoskozeni > 1 || this.lezi;
-  }
-
-  /**
-   * Čím jde obra trefit míčkem:
-   *   v okně (zranitelný) – celý obr; vleže nízký široký obdélník,
-   *   jinak – jen tělo NAD pancířem nohou. Míček ze země letí moc nízko
-   *   (do pancíře), takže je potřeba vyskočit a trefit tělo.
+   * Čím jde obra trefit míčkem: ve stoje celý obdélník, vleže
+   * nízký široký obdélník (tělo leží na zemi).
    */
   get hitboxMicku() {
-    if (this.lezi) {
-      // Leží: tělo jde od chodidel (stredX) na stranu, kam padl.
-      const delka = this.vyska;
-      const x = this.naklon > 0 ? this.stredX : this.stredX - delka;
-      return { x, y: UROVEN_PODLAHY - 260, sirka: delka, vyska: 260 };
-    }
-    if (this.zranitelny) {
+    if (!this.lezi) {
       return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
     }
-    return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska - PATAPIM.vyskaPancire };
-  }
-
-  /**
-   * Pancíř: spodek nohou (lýtka a chodidla). Míček se od něj odrazí.
-   * V okně (zranitelný) pancíř nemá.
-   */
-  get hitboxStitu() {
-    if (this.zranitelny || this.naklon !== 0) {
-      return null;
-    }
-    const rozpeti = this.rozpetiChodidel;
-    return {
-      x: this.stredX - rozpeti / 2,
-      y: this.spodek - PATAPIM.vyskaPancire,
-      sirka: rozpeti,
-      vyska: PATAPIM.vyskaPancire,
-    };
+    // Leží: tělo jde od chodidel (stredX) na stranu, kam padl.
+    const delka = this.vyska;
+    const x = this.naklon > 0 ? this.stredX : this.stredX - delka;
+    return { x, y: UROVEN_PODLAHY - 260, sirka: delka, vyska: 260 };
   }
 
   /**
@@ -294,46 +263,26 @@ export class Patapim extends Boss {
     }));
 
     // --- Nohy: hruškovité – u boku tenké, dole mohutná lýtka ---
-    // Lýtka jsou obalená kůrou: to je "pancíř", od kterého se míčky
-    // odrážejí (PATAPIM.vyskaPancire). Kůra je proto vidět i v kresbě.
     const bokY = -210 + dolu;
     for (const ch of chodidla) {
       const dole = ch.x + ch.sirka / 2;
       const nahore = ch.strana * 40;
       // Obrys nohy: bok (úzký) → lýtko (nejširší) → kotník.
       const lytkoY = ch.y - 70;
-      const obrysNohy = () => {
-        ctx.beginPath();
-        ctx.moveTo(nahore - 16, bokY);
-        ctx.bezierCurveTo(nahore - 18, lytkoY - 60, dole - 86, lytkoY, dole - 44, ch.y + 12);
-        ctx.lineTo(dole + 44, ch.y + 12);
-        ctx.bezierCurveTo(dole + 86, lytkoY, nahore + 18, lytkoY - 60, nahore + 16, bokY);
-        ctx.closePath();
-      };
-      obrysNohy();
+      ctx.beginPath();
+      ctx.moveTo(nahore - 16, bokY);
+      ctx.bezierCurveTo(nahore - 18, lytkoY - 60, dole - 86, lytkoY, dole - 44, ch.y + 12);
+      ctx.lineTo(dole + 44, ch.y + 12);
+      ctx.bezierCurveTo(dole + 86, lytkoY, nahore + 18, lytkoY - 60, nahore + 16, bokY);
+      ctx.closePath();
       ctx.fillStyle = mech;
       ctx.fill();
-      // Kůra na lýtku: tmavší spodek nohy s rýhami (jen uvnitř nohy).
-      ctx.save();
-      obrysNohy();
-      ctx.clip();
-      ctx.fillStyle = zasazen ? BARVY.patapimZasah : BARVY.kmenStromu;
-      ctx.fillRect(dole - 80, -PATAPIM.vyskaPancire, 160, PATAPIM.vyskaPancire + 10);
-      ctx.beginPath();
-      for (const x of [-30, -8, 16, 36]) {
-        ctx.moveTo(dole + x, -PATAPIM.vyskaPancire + 12);
-        ctx.lineTo(dole + x + 4, ch.y);
-      }
       ctx.stroke();
-      ctx.restore();
-      obrysNohy();
-      ctx.stroke();
-      // Pár tmavších chomáčů mechu na stehně.
+      // Pár tmavších chomáčů mechu (na stehně a na lýtku).
       ctx.fillStyle = mechTmavy;
-      for (let i = 1; i <= 2; i++) {
-        const t = i / 3;
+      for (const [x, y, r] of [[-6, bokY + 40, 8], [14, lytkoY - 10, 11], [-20, lytkoY + 30, 9]]) {
         ctx.beginPath();
-        ctx.arc(nahore + (dole - nahore) * t * 0.5 + (i % 2 ? 8 : -8), bokY + 20 + i * 18, 8, 0, Math.PI * 2);
+        ctx.arc((x > 0 ? dole : (dole + nahore) / 2) + x * ch.strana, y, r, 0, Math.PI * 2);
         ctx.fill();
       }
     }

@@ -70,7 +70,7 @@ js/bombardiro/  boss Bombardiro Crocodilo
   stremhlav.js    útok střemhlav – míření, pád, rázové vlny
   sestreleni.js   boss sestřelený raketou – pád, ležení, vzlet
 js/patapim/     boss Brr Brr Patapim – lesní obr
-  patapim.js      boss: tělo z dílů, chodidla jako hitboxy, pancíř nohou, uklouznutí na mýdle
+  patapim.js      boss: tělo z dílů, chodidla jako hitboxy, uklouznutí na mýdle
   seskok.js       útok seskok – výskok, stín nad Sahurem, dopad (od půlky životů vlny)
   prebeh.js       útok přeběh – rozběh přes arénu, náraz do zdi (omámení)
   otrepani.js     útok "brrr" – otřepe se, kapky padají na označená místa
@@ -93,9 +93,9 @@ vynutit (`vynutUtok`), pak přijde hned po dokončení toho současného.
 
 Bossové nejdou trefit kdykoli – každý má „okna“:
 - **Bombardiro** létá vysoko; trefit jde hlavně po střemhlavém pádu nebo sestřelení.
-- **Patapim** má spodek nohou obalený kůrou („pancíř“) – míček ze země se od něj
-  odrazí, tělo jde trefit výskokem. Celý (a s větším poškozením) je zranitelný,
-  jen když trčí zaseknutý po seskoku, je omámený po nárazu do zdi nebo leží.
+- **Patapim** je na zemi a trefit jde skoro pořád (kromě seskoku – to je mimo
+  obrazovku), má proto víc životů. Větší poškození bere, když trčí zaseknutý
+  po seskoku, je omámený po nárazu do zdi nebo leží.
 
 Každý boss má své zařízení, které padá do arény při ztrátě životů:
 - **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro
