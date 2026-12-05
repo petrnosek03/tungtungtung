@@ -18,7 +18,7 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
 | pravé tlačítko myši | výstřel rakety (jen po sebrání RPG) |
 
-Míčky Sahur odpaluje automaticky, pořád dokola.
+Míčky Sahur odpaluje pálkou automaticky, jednou za sekundu.
 
 ## Spuštění na vlastním počítači
 

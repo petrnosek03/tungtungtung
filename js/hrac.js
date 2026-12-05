@@ -57,6 +57,11 @@ export class Hrac {
     this.casPropadavani = 0; // jak dlouho ještě propadá plošinami po S + W
     this.casDoVystrelu = 0;  // za jak dlouho smí znovu vystřelit (míček)
     this.casDoRakety = 0;    // za jak dlouho smí znovu vystřelit raketu
+    this.casSwihu = 0;       // > 0 = právě švihá pálkou (odpal míčku)
+    this.odpalil = false;    // vyletěl už v tomto švihu míček?
+    // Ťuknutí pálkou o zem (0 = pálka zvednutá, 1 = u země) – nastavuje
+    // ho scénka po porážce bosse ("tung tung tung").
+    this.tuknuti = 0;
     this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
     this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
 
@@ -150,6 +155,7 @@ export class Hrac {
     this.casPropadavani = odectiCas(this.casPropadavani, dt);
     this.casDoVystrelu = odectiCas(this.casDoVystrelu, dt);
     this.casDoRakety = odectiCas(this.casDoRakety, dt);
+    this.casSwihu = odectiCas(this.casSwihu, dt);
     this.casDoKotoulu = odectiCas(this.casDoKotoulu, dt);
     this.casNezranitelnosti = odectiCas(this.casNezranitelnosti, dt);
 
@@ -186,6 +192,12 @@ export class Hrac {
       this.kotoulVeVzduchuPouzit = true;
     }
     this.skrceny = false;
+    // Kotoul přeruší rozpracovaný švih. Když míček ještě nevyletěl,
+    // vrátíme i prodlevu – po kotoulu Sahur hned odpálí znovu.
+    if (this.casSwihu > 0 && !this.odpalil) {
+      this.casDoVystrelu = 0;
+    }
+    this.casSwihu = 0;
     // Při kotoulu je Sahur "schoulený" – stejně malý jako při skrčení.
     this.nastavVysku(HRAC.vyskaSkrcena);
   }
@@ -317,15 +329,69 @@ export class Hrac {
   // ------------------------------------------------------------
 
   /**
-   * Střelba míčků je AUTOMATICKÁ: kdykoli uplyne prodleva, vyletí
-   * další míček. Prodleva hlídá, aby z pálky nevyletělo 60 míčků
-   * za sekundu. Střílíme až po pohybu, aby míček vyletěl z místa,
-   * kde Sahur v tomto kroku opravdu je.
+   * Střelba míčků je AUTOMATICKÁ: kdykoli uplyne prodleva, Sahur
+   * švihne pálkou a v okamžiku úderu (MIC.okamzikUderu) vyletí míček.
+   * Střílíme až po pohybu, aby míček vyletěl z místa, kde Sahur
+   * v tomto kroku opravdu je.
    */
   strelba(svet) {
-    if (this.casDoVystrelu > 0) return; // ještě se "nabíjí"
-    svet.micky.push(this.vystrel());
-    this.casDoVystrelu = MIC.prodleva;
+    // Začátek švihu, jakmile je pálka "nabitá".
+    if (this.casSwihu === 0 && this.casDoVystrelu === 0) {
+      this.casSwihu = MIC.trvaniSwihu;
+      this.casDoVystrelu = MIC.prodleva;
+      this.odpalil = false;
+    }
+    // Úder: švih došel do okamžiku úderu → míček letí.
+    if (this.casSwihu > 0 && !this.odpalil && this.postupSwihu >= MIC.okamzikUderu) {
+      svet.micky.push(this.vystrel());
+      this.odpalil = true;
+    }
+  }
+
+  /** Jak daleko je švih: 0 = začátek, 1 = konec (bez švihu 0). */
+  get postupSwihu() {
+    return this.casSwihu > 0 ? 1 - this.casSwihu / MIC.trvaniSwihu : 0;
+  }
+
+  /**
+   * Úhel pálky v radiánech: 0 = svisle nahoru, kladný = dopředu
+   * (ve směru pohledu), záporný = dozadu.
+   *   v klidu je zvednutá trochu dozadu (-0,5),
+   *   při švihu: nápřah (-1,5) → úder vodorovně dopředu (1,6) → zpět,
+   *   při ťuknutí (scénka) se sklopí až k zemi (2,0).
+   */
+  get uhelPalky() {
+    const klid = -0.5;
+    const p = this.postupSwihu;
+    if (this.casSwihu > 0) {
+      // Tři úseky švihu; v každém plynulý přechod mezi dvěma úhly.
+      if (p < 0.4) return klid + (-1.5 - klid) * (p / 0.4);        // nápřah
+      if (p < 0.7) return -1.5 + (1.6 + 1.5) * ((p - 0.4) / 0.3);  // úder
+      return 1.6 + (klid - 1.6) * ((p - 0.7) / 0.3);               // zpět
+    }
+    return klid + this.tuknuti * 2.5;
+  }
+
+  /** Nakreslí pálku v ruce Sahura (otočenou podle uhelPalky). */
+  vykresliPalku(ctx) {
+    const rukaX = this.x + this.sirka / 2 + this.smer * 14;
+    const rukaY = this.y + this.vyska * 0.57;
+    ctx.save();
+    ctx.translate(rukaX, rukaY);
+    ctx.rotate(this.uhelPalky * this.smer); // zrcadlení podle směru pohledu
+    ctx.fillStyle = BARVY.palka;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    // Pálka míří "nahoru" (záporné y): dole tenká rukojeť, nahoře širší.
+    ctx.moveTo(-3, 0);
+    ctx.lineTo(-7, -48);
+    ctx.lineTo(7, -48);
+    ctx.lineTo(3, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   /**
@@ -414,6 +480,11 @@ export class Hrac {
     const okoX = this.smer === 1 ? this.x + this.sirka - 14 : this.x + 6;
     ctx.fillStyle = BARVY.hracObrys;
     ctx.fillRect(okoX, this.y + 12, 8, 8);
+
+    // Pálka (během kotoulu ne – Sahur je schoulený do klubíčka).
+    if (this.casKotoulu === 0) {
+      this.vykresliPalku(ctx);
+    }
 
     // Má raketu? Nad hlavou malá raketka jako připomínka.
     if (this.maRaketu) {

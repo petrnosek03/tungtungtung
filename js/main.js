@@ -137,6 +137,17 @@ function vykresli() {
   ctx.fillStyle = BARVY.pozadi;
   ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
 
+  // Kamera: scénka porážky může obraz přiblížit. Měníme jen kreslení
+  // SVĚTA (ne rozhraní), proto save() teď a restore() před bodem 4.
+  // Přiblížení kolem bodu (x, y): posun na bod, zvětšení, posun zpět.
+  ctx.save();
+  const kamera = scenka !== null ? scenka.kamera : undefined;
+  if (kamera !== undefined) {
+    ctx.translate(kamera.x, kamera.y);
+    ctx.scale(kamera.zoom, kamera.zoom);
+    ctx.translate(-kamera.x, -kamera.y);
+  }
+
   // 2) Podlaha – od úrovně podlahy až po spodní okraj.
   ctx.fillStyle = BARVY.podlaha;
   ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
@@ -146,8 +157,9 @@ function vykresli() {
   hrac.vykresli(ctx);
   vykresliPoprediSveta(ctx, svet);
   if (scenka !== null) {
-    scenka.vykresli(ctx); // bomba, kouř, pálka, jmenovka…
+    scenka.vykresli(ctx); // bomba, kouř, jmenovka…
   }
+  ctx.restore(); // konec kamery – rozhraní se kreslí bez přiblížení
 
   // 4) Rozhraní: životy hráče, životy bosse a nápověda.
   vykresliZivoty(ctx, hrac.zivoty);

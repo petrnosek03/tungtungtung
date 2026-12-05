@@ -69,8 +69,16 @@ export const KOTOUL = {
 export const MIC = {
   rychlost: 1300,  // px/s
   polomer: 10,     // velikost míčku
-  prodleva: 0.2,   // nejkratší čas (s) mezi dvěma výstřely při držení tlačítka
-  poskozeni: 1,    // kolik životů ubere bossovi
+  // Sahur odpálí míček jednou za sekundu (každý odpal je vidět jako
+  // švih pálkou). Dřív to bylo 5× za sekundu po 1 životu; teď je míček
+  // silnější: 5 × 1 = 5 za sekundu → 5,4 za sekundu, o kousek víc,
+  // protože z méně míčků jich víc mine (boss bývá vysoko).
+  prodleva: 1,     // s mezi dvěma odpaly
+  poskozeni: 5.4,  // kolik životů ubere bossovi jeden míček
+  // Švih pálkou: nápřah dozadu, úder dopředu, dokmih. Míček vyletí
+  // v okamžiku úderu (část švihu "okamzikUderu": 0 = začátek, 1 = konec).
+  trvaniSwihu: 0.22, // s
+  okamzikUderu: 0.55,
   // O kolik px pod temenem hlavy míček vyletí. Když je Sahur
   // skrčený, temeno je níž – a tím pádem i míček letí níž.
   odTemene: 20,
@@ -294,15 +302,20 @@ export const SCENKY = {
     jmenovkaKratka: 0.6,    // s – při dalším pokusu
   },
   porazka: {
-    gravitace: 1800,        // px/s² – jak rychle padá
-    rotace: 7,              // rad/s – roztočení při pádu
+    vzlet: 0.35,            // s – rychlý vzlet doprostřed nahoru
+    vyskaVzletu: 170,       // y středu bosse po vzletu
+    spirala: 1.2,           // s – pád po spirále
+    otocek: 3,              // kolikrát se při pádu otočí
+    polomerSpiraly: 160,    // px – jak široko krouží (na začátku pádu)
+    odstupDopadu: 220,      // px od středu arény, kam dopadne (strana bez Sahura)
+    priblizeni: 1.15,       // jak moc se obraz přiblíží (1 = vůbec)
+    oddaleni: 0.4,          // s po dopadu – návrat obrazu
     kourKazdych: 0.04,      // s – jak často se vypustí obláček kouře
     tuknuti: [0.3, 0.55, 0.8], // s po dopadu – tři ťuknutí pálkou
     delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
     konec: 1.5,             // s po dopadu – pak obrazovka výhry
   },
   jmenoBosse: 'BOMBARDINO CROCODILO',
-  podtitulBosse: 'postrach bažinatého letiště',
 };
 
 export const BARVY = {

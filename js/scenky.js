@@ -129,18 +129,21 @@ function vykresliJmenovku(ctx, postup) {
   ctx.textAlign = 'center';
   ctx.fillStyle = BARVY.pozadi;
   ctx.font = 'bold 56px Georgia, serif';
-  ctx.fillText(SCENKY.jmenoBosse, SIRKA_PLATNA / 2, stredY + 4);
-  ctx.font = 'italic 24px Georgia, serif';
-  ctx.fillText(SCENKY.podtitulBosse, SIRKA_PLATNA / 2, stredY + 38);
+  ctx.fillText(SCENKY.jmenoBosse, SIRKA_PLATNA / 2, stredY + 15);
   ctx.restore(); // vrátí posun i zarovnání textu
 }
 
 // -------------------------------------------------------------
 // Porážka bosse
 // -------------------------------------------------------------
-//   'pad'  – boss se roztočí a ve spirále padá, za ním se kouří,
-//   'lezi' – po dopadu výbuch; leží a kouří, Sahur třikrát ťukne
-//            pálkou o zem ("tung tung tung") a scénka skončí.
+// Vždy stejný průběh, ať byl boss poražen kdekoli (ve vzduchu,
+// na zemi, u kraje) – hráč pokaždé uvidí totéž:
+//   'vzlet'   – boss rychle vyletí doprostřed nahoru, obraz se přiblíží,
+//   'spirala' – ve třech otočkách se po spirále zřítí k zemi a kouří,
+//   'lezi'    – výbuch, obraz se vrátí; Sahur třikrát ťukne pálkou
+//               o zem ("tung tung tung") a scénka skončí.
+// Všechny části mají PEVNOU délku (ne rychlost), proto trvá scénka
+// pokaždé stejně dlouho.
 export class PorazkaBosse {
   /**
    * @param {import('./bombardino/bombardino.js').Bombardino} boss
@@ -149,9 +152,8 @@ export class PorazkaBosse {
   constructor(boss, hrac) {
     this.boss = boss;
     this.hrac = hrac;
-    this.faze = 'pad';
-    this.vy = 0;          // rychlost pádu bosse
-    this.cas = 0;         // čas od dopadu
+    this.faze = 'vzlet';
+    this.cas = 0;         // čas od začátku právě probíhající části
     this.casKoure = 0;    // odpočet do dalšího obláčku
     this.kour = [];       // obláčky kouře: {x, y, r, zivot}
     this.efekty = [];     // výbuch při dopadu
@@ -159,75 +161,134 @@ export class PorazkaBosse {
     boss.varovani = null;
     boss.otevreniCelisti = 0.6; // tlama dokořán – "au!"
 
+    // Odkud boss startuje (jeho střed) – odtud vzlétne.
+    this.startX = boss.x + boss.sirka / 2;
+    this.startY = boss.y + boss.vyska / 2;
+    this.startNaklon = boss.naklon;
+    // Dopadne na polovinu arény, kde NENÍ Sahur (aby nespadl na něj).
+    const sahurVlevo = hrac.x + hrac.sirka / 2 < SIRKA_PLATNA / 2;
+    this.dopadX = SIRKA_PLATNA / 2 + (sahurVlevo ? 1 : -1) * SCENKY.porazka.odstupDopadu;
+
     // Sahur: konec kotoulu i blikání, ať je ve scénce pěkně vidět.
     if (hrac.casKotoulu > 0) {
       hrac.casKotoulu = 0;
       hrac.ukonciKotoul();
     }
+    hrac.casSwihu = 0;
     hrac.nastavSkrceni(false);
     hrac.casNezranitelnosti = 0;
     hrac.maRaketu = false;
   }
 
+  /** Umístí bosse tak, aby jeho STŘED byl v bodě (x, y). */
+  postavBosse(x, y) {
+    this.boss.x = x - this.boss.sirka / 2;
+    this.boss.y = y - this.boss.vyska / 2;
+  }
+
   aktualizuj(dt) {
     const boss = this.boss;
     const hrac = this.hrac;
+    const P = SCENKY.porazka;
     boss.cas += dt;
     // Probliknutí po poslední ráně musí doběhnout i tady (boss se teď
     // neaktualizuje sám) – jinak by zůstal celou scénku bílý.
     boss.casZasahu = Math.max(boss.casZasahu - dt, 0);
+    this.cas += dt;
 
     // Sahur doskočí na zem (kdyby zrovna byl ve vzduchu).
     if (hrac.y + hrac.vyska < UROVEN_PODLAHY) {
       hrac.y = Math.min(hrac.y + 900 * dt, UROVEN_PODLAHY - hrac.vyska);
     }
+    hrac.tuknuti = this.uderPalky;
 
-    // Kouř: nové obláčky ze středu bosse; staré rostou a mizí.
+    this.aktualizujKour(dt);
+
+    if (this.faze === 'vzlet') {
+      // t = 0 → 1 za pevnou dobu; "ease-out" (1 - (1-t)²) = rychlý
+      // start a jemné zpomalení na konci.
+      const t = Math.min(this.cas / P.vzlet, 1);
+      const e = 1 - (1 - t) * (1 - t);
+      this.postavBosse(
+        this.startX + (SIRKA_PLATNA / 2 - this.startX) * e,
+        this.startY + (P.vyskaVzletu - this.startY) * e,
+      );
+      boss.naklon = this.startNaklon * (1 - e);
+      if (t === 1) {
+        this.faze = 'spirala';
+        this.cas = 0;
+      }
+      return false;
+    }
+
+    if (this.faze === 'spirala') {
+      const t = Math.min(this.cas / P.spirala, 1);
+      // Osa spirály se posouvá ze středu k místu dopadu, boss kolem ní
+      // krouží (sinus) a poloměr kroužení se zmenšuje k nule.
+      const osaX = SIRKA_PLATNA / 2 + (this.dopadX - SIRKA_PLATNA / 2) * t;
+      const uhel = t * P.otocek * Math.PI * 2; // celkem 3 otočky
+      const x = osaX + Math.sin(uhel) * P.polomerSpiraly * (1 - t);
+      // Dolů zrychleně (t²) – jako by padal.
+      const zemY = UROVEN_PODLAHY - 40;
+      const y = P.vyskaVzletu + (zemY - P.vyskaVzletu) * t * t;
+      this.postavBosse(x, y);
+      boss.naklon = uhel; // s každou otočkou se protočí i letadlo
+      if (t === 1) {
+        boss.naklon = 0.3; // leží nakřivo, nosem k zemi
+        this.efekty.push(new Vybuch(x, UROVEN_PODLAHY));
+        this.faze = 'lezi';
+        this.cas = 0;
+      }
+      return false;
+    }
+
+    // faze === 'lezi'
+    return this.cas >= P.konec;
+  }
+
+  /** Kouř: nové obláčky ze středu bosse; staré stoupají, rostou a mizí. */
+  aktualizujKour(dt) {
+    const boss = this.boss;
     this.casKoure -= dt;
     if (this.casKoure <= 0) {
       this.casKoure = SCENKY.porazka.kourKazdych;
       this.kour.push({ x: boss.x + boss.sirka / 2, y: boss.y + boss.vyska / 2, r: 14, zivot: 1 });
     }
     for (const oblak of this.kour) {
-      oblak.y -= 60 * dt;    // stoupá
-      oblak.r += 40 * dt;    // roste
-      oblak.zivot -= dt;     // mizí (za 1 s)
+      oblak.y -= 60 * dt;
+      oblak.r += 40 * dt;
+      oblak.zivot -= dt; // zmizí za 1 s
     }
     this.kour = this.kour.filter((oblak) => oblak.zivot > 0);
-
     for (const efekt of this.efekty) {
       efekt.aktualizuj(dt);
     }
     this.efekty = this.efekty.filter((efekt) => efekt.zivy);
-
-    if (this.faze === 'pad') {
-      // Padá čím dál rychleji (gravitace) a točí se.
-      this.vy += SCENKY.porazka.gravitace * dt;
-      boss.y += this.vy * dt;
-      boss.naklon += SCENKY.porazka.rotace * dt;
-      // Celý na obrazovce: kdyby byl u kraje, posune se dovnitř.
-      const min = 40;
-      const max = SIRKA_PLATNA - boss.sirka - 40;
-      boss.x = Math.min(Math.max(boss.x, min), max);
-
-      // Dopad: střed letadla kousek nad zemí.
-      const stredY = boss.y + boss.vyska / 2;
-      if (stredY >= UROVEN_PODLAHY - 40) {
-        boss.y = UROVEN_PODLAHY - 40 - boss.vyska / 2;
-        boss.naklon = 0.3; // leží nakřivo, nosem k zemi
-        this.efekty.push(new Vybuch(boss.x + boss.sirka / 2, UROVEN_PODLAHY));
-        this.faze = 'lezi';
-      }
-      return false;
-    }
-
-    // faze === 'lezi'
-    this.cas += dt;
-    return this.cas >= SCENKY.porazka.konec;
   }
 
   /**
-   * Úhel pálky (0 = zvednutá, 1 = ťuknutí o zem) podle času od dopadu.
+   * Přiblížení obrazu (kamera) – čte ho main.js při kreslení světa.
+   * zoom 1 = normální pohled; x, y = bod, kolem kterého se přibližuje.
+   * Přibližuje se během vzletu, drží během spirály a po dopadu
+   * se plynule vrátí.
+   */
+  get kamera() {
+    const P = SCENKY.porazka;
+    let podil; // 0 = bez přiblížení, 1 = plné přiblížení
+    if (this.faze === 'vzlet') podil = Math.min(this.cas / P.vzlet, 1);
+    else if (this.faze === 'spirala') podil = 1;
+    else podil = Math.max(1 - this.cas / P.oddaleni, 0);
+    return {
+      zoom: 1 + (P.priblizeni - 1) * podil,
+      // Střed přiblížení: mezi středem arény a místem dopadu, u země –
+      // vidět je spirála i Sahur.
+      x: (SIRKA_PLATNA / 2 + this.dopadX) / 2,
+      y: UROVEN_PODLAHY - 120,
+    };
+  }
+
+  /**
+   * Úhel ťuknutí pálkou (0 = zvednutá, 1 = u země) podle času od dopadu.
    * Každé ťuknutí: pálka jde dolů a zase nahoru (půlvlna sinu).
    */
   get uderPalky() {
@@ -254,34 +315,7 @@ export class PorazkaBosse {
     for (const efekt of this.efekty) {
       efekt.vykresli(ctx);
     }
-
-    this.vykresliPalku(ctx);
     this.vykresliTung(ctx);
-  }
-
-  /** Pálka v ruce Sahura: zvednutá šikmo, při ťuknutí sklopená k zemi. */
-  vykresliPalku(ctx) {
-    const hrac = this.hrac;
-    const rukaX = hrac.x + hrac.sirka / 2 + hrac.smer * 14;
-    const rukaY = hrac.y + 40;
-    // Úhel od svislice: zvednutá = 0,5 rad dozadu, ťuknutí = 2 rad dopředu.
-    const uhel = (-0.5 + this.uderPalky * 2.5) * hrac.smer;
-    ctx.save();
-    ctx.translate(rukaX, rukaY);
-    ctx.rotate(uhel);
-    ctx.fillStyle = BARVY.palka;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    // Pálka míří "nahoru" (záporné y); dole tenká rukojeť, nahoře širší.
-    ctx.moveTo(-3, 0);
-    ctx.lineTo(-7, -48);
-    ctx.lineTo(7, -48);
-    ctx.lineTo(3, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   }
 
   /** Nápis "TUNG!" nad Sahurem po každém ťuknutí. */
