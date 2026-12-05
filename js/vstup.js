@@ -41,6 +41,10 @@ export class Vstup {
     // není přímo nad plátnem.
     window.addEventListener('keydown', (udalost) => {
       if (!POUZIVANE_KODY.has(udalost.code)) return;
+      // Psaní do políčka (jméno) a ovládání vyskakovacích oken hra
+      // nechá být – jinak by třeba "w" nešlo napsat a Esc by okno nezavřel.
+      // closest() hledá zadaný prvek od cíle události směrem nahoru.
+      if (udalost.target instanceof Element && udalost.target.closest('input, dialog')) return;
       udalost.preventDefault();
       // Když klávesu držíš, systém posílá "keydown" opakovaně
       // (autorepeat). Ty opakované mají repeat === true a jako

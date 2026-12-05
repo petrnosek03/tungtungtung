@@ -1,5 +1,5 @@
 // =============================================================
-// rozhrani.js – herní rozhraní (HUD): životy, obrazovka prohry
+// rozhrani.js – herní rozhraní (HUD): životy, obrazovka konce
 // =============================================================
 // "HUD" (heads-up display) = informace nakreslené přes hru,
 // které se nehýbou se světem – životy, později třeba čas.
@@ -8,43 +8,48 @@
 import { HRAC, SIRKA_PLATNA, VYSKA_PLATNA, BARVY } from './config.js';
 
 /**
- * Nakreslí srdíčka vlevo nahoře: plná = zbývající životy,
- * prázdná (jen obrys) = ztracené.
+ * Životy vlevo nahoře jako baseballové míčky (stejné, jaké Sahur
+ * odpaluje): celý míček = zbývající život, vybledlý = ztracený.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} zivoty – kolik životů hráči zbývá
  */
 export function vykresliZivoty(ctx, zivoty) {
   for (let i = 0; i < HRAC.zivoty; i++) {
-    const x = 40 + i * 44; // srdíčka vedle sebe s rozestupem 44 px
+    const x = 40 + i * 44; // míčky vedle sebe s rozestupem 44 px
     const y = 80;
-    vykresliSrdce(ctx, x, y, 16, i < zivoty);
+    vykresliMicekZivota(ctx, x, y, 16, i < zivoty);
   }
 }
 
 /**
- * Nakreslí jedno srdce složené ze dvou půlkruhů nahoře a špičky dole.
+ * Nakreslí jeden míček: bílý kruh se dvěma červenými švy.
  * @param {CanvasRenderingContext2D} ctx
- * @param {number} x – střed srdce
- * @param {number} y – střed srdce
- * @param {number} r – poloměr jednoho "oblouku"
- * @param {boolean} plne – vyplnit (true), nebo jen obrys (false)
+ * @param {number} x – střed
+ * @param {number} y – střed
+ * @param {number} r – poloměr
+ * @param {boolean} plny – zbývající život (true), nebo ztracený (false)
  */
-function vykresliSrdce(ctx, x, y, r, plne) {
+function vykresliMicekZivota(ctx, x, y, r, plny) {
+  ctx.save();
+  // Ztracený život: míček skoro průhledný – je vidět, kolik jich bylo.
+  ctx.globalAlpha = plny ? 1 : 0.25;
   ctx.beginPath();
-  // Levý oblouk, pravý oblouk (Math.PI = půlkruh)…
-  ctx.arc(x - r / 2, y - r / 4, r / 2, Math.PI, 0);
-  ctx.arc(x + r / 2, y - r / 4, r / 2, Math.PI, 0);
-  // …a dvě čáry dolů do špičky.
-  ctx.lineTo(x, y + r);
-  ctx.closePath();
-
-  if (plne) {
-    ctx.fillStyle = BARVY.srdce;
-    ctx.fill();
-  }
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = BARVY.mic;
+  ctx.fill();
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 3;
   ctx.stroke();
+  // Švy: dva oblouky, jejichž středy leží mimo míček po stranách.
+  ctx.strokeStyle = BARVY.svyMicku;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x - r, y, r * 0.7, -0.9, 0.9);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + r, y, r * 0.7, Math.PI - 0.9, Math.PI + 0.9);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /**
@@ -89,8 +94,9 @@ export function formatujCas(sekundy) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {string} nadpis
  * @param {string} podnadpis
+ * @param {string} [napoveda] – menší řádek dole (co stisknout)
  */
-export function vykresliKonec(ctx, nadpis, podnadpis) {
+export function vykresliKonec(ctx, nadpis, podnadpis, napoveda = '') {
   // Poloprůhledný tmavý obdélník přes celé plátno.
   // Čtvrté číslo v rgba() je průhlednost: 0 = nevidět, 1 = plné.
   ctx.fillStyle = 'rgba(29, 20, 12, 0.7)';
@@ -102,5 +108,7 @@ export function vykresliKonec(ctx, nadpis, podnadpis) {
   ctx.fillText(nadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 - 20);
   ctx.font = '28px Georgia, serif';
   ctx.fillText(podnadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 40);
+  ctx.font = '22px Georgia, serif';
+  ctx.fillText(napoveda, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 90);
   ctx.textAlign = 'left'; // vrátíme výchozí zarovnání
 }

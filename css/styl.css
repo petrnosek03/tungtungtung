@@ -1,8 +1,8 @@
 /* =============================================================
    styl.css – vzhled stránky se hrou
    =============================================================
-   Celá hra se kreslí do <canvas>, takže CSS řeší jen to,
-   aby plátno bylo uprostřed okna a vešlo se na obrazovku.
+   Hra se kreslí do <canvas>. CSS řeší, aby plátno bylo uprostřed
+   okna a vešlo se na obrazovku, a vzhled menu a vyskakovacích oken.
    ============================================================= */
 
 /* box-sizing: border-box = šířka prvku zahrnuje i padding a rámeček. */
@@ -39,16 +39,184 @@ h1 {
   white-space: nowrap;
 }
 
-/* Plátno má vnitřně vždy 1280×720, ale na obrazovce se zvětší
-   nebo zmenší tak, aby se celé vešlo do okna a zachovalo poměr 16:9.
-   min(…) vybere menší z obou možností: buď plná šířka okna,
-   nebo šířka dopočítaná z plné výšky okna. */
+/* Obal plátna a menu. Plátno má vnitřně vždy 1280×720, ale na obrazovce
+   se zvětší nebo zmenší tak, aby se celé vešlo do okna a zachovalo
+   poměr 16:9. min(…) vybere menší z obou možností: buď plná šířka okna,
+   nebo šířka dopočítaná z plné výšky okna.
+   container-type: díky němu můžou prvky uvnitř používat jednotku "cqw"
+   (1 cqw = 1 % šířky obalu) – menu se tak zvětšuje spolu s plátnem. */
+#obal {
+  position: relative;
+  width: min(100vw, 100vh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+}
+
 #platno {
   display: block;
-  width: min(100vw, 100vh * 16 / 9);
-  height: auto;
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 100%;
   background: #e8d9b5;
+}
+
+/* --- Úvodní menu: leží přes celé plátno (inset: 0 = všechny okraje 0) --- */
+#menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  /* Poloprůhledný závoj – pod ním je vidět aréna s bossem. */
+  background: rgba(29, 20, 12, 0.55);
+  text-align: center;
+}
+
+/* Atribut hidden musí vyhrát nad display: flex výše. */
+#menu[hidden] {
+  display: none;
+}
+
+#menu h2 {
+  margin: 0;
+  font-size: 2.6cqw;
+  font-weight: normal;
+  font-style: italic;
+}
+
+#menu h2 span {
+  display: block;
+  font-size: 5.5cqw;
+  font-weight: bold;
+  font-style: normal;
+  letter-spacing: 0.05em;
+}
+
+#formular-hry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+}
+
+#formular-hry label {
+  font-size: 1.4cqw;
+}
+
+#jmeno {
+  width: 22cqw;
+  padding: 0.6cqw 1cqw;
+  font: inherit;
+  font-size: 1.8cqw;
+  text-align: center;
+  color: #2b1a0e;
+  background: #f3e8cc;
+  border: 0.25cqw solid #2b1a0e;
+  border-radius: 0.6cqw;
+}
+
+/* Společný vzhled tlačítek. */
+button {
+  font: inherit;
+  color: #2b1a0e;
+  background: #e8d9b5;
+  border: 0.25cqw solid #2b1a0e;
+  border-radius: 0.8cqw;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #f6d365;
+}
+
+/* Velké hlavní tlačítko. */
+.tlacitko-hrat {
+  margin-top: 1cqw;
+  padding: 1cqw 6cqw;
+  font-size: 3.4cqw;
+  font-weight: bold;
+  background: #e8892b;
+}
+
+.vedlejsi-tlacitka {
+  display: flex;
+  gap: 1.5cqw;
+}
+
+.vedlejsi-tlacitka button {
+  padding: 0.6cqw 2cqw;
+  font-size: 1.8cqw;
+}
+
+/* --- Vyskakovací okna (<dialog>) --- */
+dialog {
+  min-width: min(90vw, 480px);
+  padding: 1.2rem 1.5rem 1.5rem;
+  color: #2b1a0e;
+  background: #f3e8cc;
+  border: 4px solid #2b1a0e;
+  border-radius: 12px;
+}
+
+/* ::backdrop = ztmavení stránky za otevřeným oknem. */
+dialog::backdrop {
+  background: rgba(29, 20, 12, 0.6);
+}
+
+.hlavicka-okna {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.hlavicka-okna h2 {
+  margin: 0;
+}
+
+.zavrit {
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  border-width: 3px;
+  border-radius: 50%;
+}
+
+dialog table {
+  border-collapse: collapse;
+}
+
+dialog th,
+dialog td {
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  border-bottom: 1px solid #c9b48a;
+}
+
+#seznam-zebricku {
+  margin: 0;
+  padding-left: 1.8rem;
+}
+
+#seznam-zebricku li {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #c9b48a;
+}
+
+/* Čas zarovnaný doprava na stejném řádku jako jméno. */
+#seznam-zebricku .cas {
+  float: right;
+  font-weight: bold;
+}
+
+.poznamka {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+  font-style: italic;
 }
 
 .upozorneni {

@@ -3,11 +3,14 @@
 // =============================================================
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
+//   'menu'    – úvodní menu (HTML přes plátno); za ním se vznáší boss,
 //   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
 //   'hra'     – normálně se hraje,
 //   'porazka' – scénka porážky bosse (čas už neběží, nejde přeskočit),
-//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W,
-//   'vyhra'   – boss je poražen; svět stojí, ukáže se čas a čeká na W.
+//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu)
+//               nebo Esc (menu),
+//   'vyhra'   – boss je poražen; čas se zapíše do žebříčku, svět stojí
+//               a čeká na W nebo Esc.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
@@ -18,6 +21,7 @@ import { Hrac } from './hrac.js';
 import { vytvorArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta } from './svet.js';
 import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, formatujCas } from './rozhrani.js';
 import { UvodBosse, PorazkaBosse } from './scenky.js';
+import { nactiZebricek, zapisBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -40,6 +44,7 @@ let hrac;
 let stav;
 let scenka = null;      // právě běžící scénka (UvodBosse/PorazkaBosse), nebo null
 let uvodVidel = false;  // viděl hráč už celý úvod? Pak jen krátká jmenovka.
+let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo null)
 // Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
 // až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna mačká W
 // kvůli skákání, obrazovku hned "proklikl" a ani by ji neviděl.
@@ -60,6 +65,7 @@ const TEST_ZIVOTY_BOSSE = parametrZivoty >= 1 && parametrZivoty <= 100 ? paramet
  */
 function novaHra(nahoda = Math.random, sUvodem = true) {
   svet = vytvorArenu(nahoda);
+  vysledek = null;
   // Testovací start: adresa s "?zivoty=55" začne souboj s bossem
   // na 55 % životů (hodí se na zkoušení RPG nebo útoků při vzteku).
   if (TEST_ZIVOTY_BOSSE !== null) {
@@ -81,7 +87,10 @@ function novaHra(nahoda = Math.random, sUvodem = true) {
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
-  if (stav === 'uvod') {
+  if (stav === 'menu') {
+    // V menu se jen houpe boss v pozadí (ovládá se myší v HTML menu).
+    svet.boss.cas += dt;
+  } else if (stav === 'uvod') {
     // Úvod: hraje scénka; libovolná klávesa/kliknutí ji přeskočí.
     if (vstup.stisklCokoli()) {
       scenka.preskoc();
@@ -111,12 +120,18 @@ function aktualizuj(dt) {
     if (scenka.aktualizuj(dt)) {
       scenka = null;
       stav = 'vyhra';
+      // Do žebříčku jen opravdové běhy – ne testovací start "?zivoty=".
+      if (TEST_ZIVOTY_BOSSE === null) {
+        vysledek = zapisBeh(nactiJmeno() || 'Anonym', svet.cas);
+      }
     }
   } else {
-    // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W.
+    // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W / Esc.
     casKonce += dt;
     if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.skok)) {
       novaHra();
+    } else if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.menu)) {
+      ukazMenu();
     }
   }
 
@@ -162,6 +177,9 @@ function vykresli() {
   }
   ctx.restore(); // konec kamery – rozhraní se kreslí bez přiblížení
 
+  // V menu jen aréna – menu samo je HTML přes plátno.
+  if (stav === 'menu') return;
+
   // 4) Rozhraní: životy hráče, životy bosse a nápověda.
   vykresliZivoty(ctx, hrac.zivoty);
   vykresliZivotyBosse(ctx, svet.boss);
@@ -170,10 +188,17 @@ function vykresli() {
   ctx.fillText('A/D chůze   W skok   S skrčení   S+W seskok   levé tl. kotoul   pravé tl. raketa (s RPG)   střelba je automatická', 24, 40);
 
   // 5) Konec hry: přes vše ztmavení a nápis.
+  const napoveda = 'W = hrát znovu   ·   Esc = menu';
   if (stav === 'prohra') {
-    vykresliKonec(ctx, 'Sahur padl!', 'Stiskni W pro nový pokus');
+    vykresliKonec(ctx, 'Sahur padl!', 'Zkus to znovu!', napoveda);
   } else if (stav === 'vyhra') {
-    vykresliKonec(ctx, 'Bombardino poražen!', `Čas: ${formatujCas(svet.cas)}   ·   W = hrát znovu`);
+    let text = `Čas: ${formatujCas(svet.cas)}`;
+    if (vysledek !== null && vysledek.rekord) {
+      text += '   ·   Nový rekord!';
+    } else if (vysledek !== null && vysledek.poradi > 0) {
+      text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
+    }
+    vykresliKonec(ctx, 'Bombardino poražen!', text, napoveda);
   }
 }
 
@@ -195,6 +220,71 @@ window.ladeni = {
   zapomenUvod() { uvodVidel = false; },
 };
 
-// --- Start ---
-novaHra();
+// --- Úvodní menu (HTML) ---
+const menu = document.getElementById('menu');
+const formularHry = document.getElementById('formular-hry');
+const poleJmena = document.getElementById('jmeno');
+const oknoOvladani = document.getElementById('okno-ovladani');
+const oknoZebricek = document.getElementById('okno-zebricek');
+const seznamZebricku = document.getElementById('seznam-zebricku');
+
+/** Ukáže menu; za ním aréna s vznášejícím se bossem. */
+function ukazMenu() {
+  svet = vytvorArenu();
+  hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
+  scenka = null;
+  stav = 'menu';
+  poleJmena.value = nactiJmeno();
+  menu.hidden = false;
+}
+
+// Hrát (tlačítko i Enter v políčku jména odešlou formulář).
+formularHry.addEventListener('submit', (udalost) => {
+  udalost.preventDefault(); // jinak by prohlížeč stránku znovu načetl
+  ulozJmeno(poleJmena.value);
+  menu.hidden = true;
+  // Fokus pryč z formuláře, ať klávesy patří hře.
+  document.activeElement.blur();
+  novaHra();
+});
+
+document.getElementById('tlacitko-ovladani').addEventListener('click', () => {
+  oknoOvladani.showModal();
+});
+
+document.getElementById('tlacitko-zebricek').addEventListener('click', () => {
+  naplnZebricek();
+  oknoZebricek.showModal();
+});
+
+// Křížek zavře okno, ve kterém leží.
+for (const tlacitko of document.querySelectorAll('dialog .zavrit')) {
+  tlacitko.addEventListener('click', () => tlacitko.closest('dialog').close());
+}
+
+/** Vypíše žebříček do seznamu v okně. */
+function naplnZebricek() {
+  seznamZebricku.replaceChildren(); // smaže staré řádky
+  const zebricek = nactiZebricek();
+  if (zebricek.length === 0) {
+    const prazdny = document.createElement('li');
+    prazdny.textContent = 'Zatím nikdo nedokončil. Buď první!';
+    seznamZebricku.append(prazdny);
+    return;
+  }
+  for (const zaznam of zebricek) {
+    const radek = document.createElement('li');
+    // textContent (ne innerHTML): jméno se vypíše jako text, i kdyby
+    // v něm byly znaky jako < > – nemůže tak "rozbít" stránku.
+    radek.textContent = zaznam.jmeno;
+    const cas = document.createElement('span');
+    cas.className = 'cas';
+    cas.textContent = formatujCas(zaznam.cas);
+    radek.append(cas);
+    seznamZebricku.append(radek);
+  }
+}
+
+// --- Start: nejdřív menu ---
+ukazMenu();
 spustSmycku(aktualizuj, vykresli);

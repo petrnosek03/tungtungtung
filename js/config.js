@@ -283,6 +283,7 @@ export const OVLADANI = {
   // střílet se nic nestojí, takže by hráč stejně pořád držel tlačítko.
   kotoul: 'MysLeva',    // kotoul s nezranitelností
   raketa: 'MysPrava',   // výstřel rakety (jen když má Sahur sebrané RPG)
+  menu: 'Escape',       // po konci souboje zpět do menu
 };
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---
@@ -325,7 +326,6 @@ export const BARVY = {
   plosina: '#a8763e',
   mic: '#fbf6e9',
   svyMicku: '#a3261b',
-  srdce: '#a3261b',
   bombardino: '#6f7f4a',        // olivová – vojenské letadlo
   bombardinoTmave: '#4a5732',
   bombardinoZasah: '#e9edd9',   // krátké probliknutí při zásahu

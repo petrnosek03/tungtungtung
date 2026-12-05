@@ -50,9 +50,10 @@ js/svet.js      aréna: plošiny, míčky, boss, střely bosse a jejich srážky
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
-js/rozhrani.js  srdíčka, životy bosse, obrazovky konce, formát času
+js/rozhrani.js  životy (míčky), životy bosse, obrazovky konce, formát času
 js/rpg.js       RPG: předmět v aréně, raketa
 js/scenky.js    scénky: úvod bosse (dá se přeskočit) a jeho porážka
+js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)
 js/bombardino/  boss Bombardino Crocodilo
   bombardino.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   nalet.js        útok nálet – přelet horem a shazování bomb
