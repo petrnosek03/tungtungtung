@@ -4,12 +4,33 @@
 // Průběh:
 //   'uder'    – zvedne ruku a praští do stromu (otřes obrazu),
 //   'padani'  – padá několik vln šišek. Kam šiška dopadne, ukazuje
-//               předem stín na zemi (roste, jak se blíží). Další vlna
-//               padá do mezer té minulé.
+//               předem stín na zemi (roste, jak se blíží). Každá vlna
+//               padá jinam (náhodný posun) – nedá se naučit nazpaměť,
+//               je potřeba číst stíny. Mezera mezi šiškami vždy zbude.
 // =============================================================
 
 import { SISKY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+
+/**
+ * Náhodná místa dopadu jedné vlny (šišky i kapky z otřepání).
+ * Místa jsou zhruba po "rozestup" px; celá řada je posunutá o "posun"
+ * a každé místo se ještě náhodně hne o ± "rozptyl" px. Mezi sousedy tak
+ * zbude nejméně rozestup − 2·rozptyl – rozptyl je v configu nastavený
+ * tak, aby se do mezery vždy vešel Sahur.
+ * @returns {{posun:number, mista:number[]}}
+ */
+export function mistaDopadu(nahoda, rozestup, minulyPosun, rozptyl, okraj) {
+  // Nový posun: o 30–70 % rozestupu jinde než minule – vlna nikdy
+  // nedopadne tam, kde ta minulá, ale ani přesně doprostřed mezer.
+  const posun = (minulyPosun + rozestup * (0.3 + 0.4 * nahoda())) % rozestup;
+  const mista = [];
+  for (let x = okraj + posun; x < SIRKA_PLATNA - okraj; x += rozestup) {
+    const misto = x + (nahoda() * 2 - 1) * rozptyl;
+    mista.push(Math.min(Math.max(misto, okraj), SIRKA_PLATNA - okraj));
+  }
+  return { posun, mista };
+}
 
 export class Sisky {
   constructor() {
@@ -46,7 +67,7 @@ export class Sisky {
 
     // faze === 'padani'
     if (this.cas === 0 && this.vypustenoVln < SISKY.pocetVln[boss.vztek]) {
-      this.vypustVlnu(svet);
+      this.vypustVlnu(boss, svet);
       this.vypustenoVln += 1;
       this.cas = SISKY.mezivlna;
       boss.ruka = null;
@@ -58,11 +79,11 @@ export class Sisky {
     return false;
   }
 
-  /** Jedna vlna šišek s pravidelným rozestupem (liché o půl vedle). */
-  vypustVlnu(svet) {
-    const rozestup = SISKY.rozestup;
-    const prvni = (this.posun + (this.vypustenoVln % 2) * rozestup / 2) % rozestup;
-    for (let x = prvni + 15; x < SIRKA_PLATNA - 15; x += rozestup) {
+  /** Jedna vlna šišek – pokaždé jinde (viz mistaDopadu). */
+  vypustVlnu(boss, svet) {
+    const vlna = mistaDopadu(boss.nahoda, SISKY.rozestup, this.posun, SISKY.rozptyl, 15);
+    this.posun = vlna.posun;
+    for (const x of vlna.mista) {
       svet.strelyBosse.push(new Siska(x));
     }
   }

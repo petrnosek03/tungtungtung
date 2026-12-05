@@ -5,20 +5,21 @@
 // Průběh:
 //   'chveni' – třese se a nad hlavou má "!!" (varování),
 //   'sprej'  – vystříkne několik vln kapek. Kapky jedné vlny dopadnou
-//              naráz a pravidelně rozmístěné; každá další vlna padá
-//              do mezer té minulé → mezi vlnami je potřeba se posunout.
+//              naráz; každá vlna padá jinam (náhodně, stejně jako
+//              šišky) → mezi vlnami je potřeba číst značky a posunout se.
 //              Místo dopadu každé kapky je na zemi vidět předem.
 // =============================================================
 
-import { OTREPANI, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { OTREPANI, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { mistaDopadu } from './sisky.js';
 
 export class Otrepani {
   constructor() {
     this.faze = 'chveni';
     this.cas = 0;
     this.vypustenoVln = 0;
-    this.posun = 0; // náhodný posun mřížky dopadů (ať není pokaždé stejná)
+    this.posun = 0; // posun řady dopadů minulé vlny (viz mistaDopadu)
   }
 
   /** @param {import('./patapim.js').Patapim} boss */
@@ -55,19 +56,16 @@ export class Otrepani {
     return false;
   }
 
-  /**
-   * Vystříkne jednu vlnu: kapky dopadnou na místa s pravidelným
-   * rozestupem; liché vlny o půl rozestupu vedle.
-   */
+  /** Vystříkne jednu vlnu kapek – pokaždé jinam (viz mistaDopadu). */
   vypustVlnu(boss, svet) {
-    const rozestup = OTREPANI.rozestup[boss.vztek];
-    const prvni = (this.posun + (this.vypustenoVln % 2) * rozestup / 2) % rozestup;
+    const vlna = mistaDopadu(boss.nahoda, OTREPANI.rozestup[boss.vztek], this.posun, OTREPANI.rozptyl, 10);
+    this.posun = vlna.posun;
     // Odkud kapky letí: z hlavy obra.
     const odX = boss.stredX;
     const odY = boss.y + 90;
     // Kolem obra nic nepadá (tam stejně kvůli chodidlům nikdo nestojí).
     const [leve, prave] = boss.chodidla;
-    for (let x = prvni + 10; x < SIRKA_PLATNA - 10; x += rozestup) {
+    for (const x of vlna.mista) {
       if (x > leve.x - 20 && x < prave.x + prave.sirka + 20) continue;
       svet.strelyBosse.push(new Kapka(odX, odY, x));
     }

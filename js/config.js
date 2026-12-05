@@ -301,11 +301,11 @@ export const PATAPIM = {
 export const SESKOK = {
   drep: 0.25,              // s – podřep před výskokem (varování)
   rychlostVyskoku: 3000,   // px/s
-  casMireni: [0.35, 0.6],  // s – náhodně, ať se nedá odpočítat
-  rychlostSledovani: 1100, // px/s – jak rychle stín dohání Sahura
+  casMireni: [0.3, 0.55],  // s – náhodně, ať se nedá odpočítat
+  rychlostSledovani: 1300, // px/s – jak rychle stín dohání Sahura
   predstih: 0.2,           // s – míří, kam Sahur poběží
-  casZamku: 0.2,           // s – stín ztmavne: teď spadne!
-  rychlostPadu: 3600,      // px/s – od zámku po dopad asi 0,36 s
+  casZamku: 0.22,          // s – stín ztmavne: teď spadne!
+  rychlostPadu: 5500,      // px/s – pád trvá asi 0,12 s; od zámku po dopad asi 0,34 s
   otres: 0.35,             // s – třesení obrazu po dopadu
   zaseknuti: [0.8, 0.7, 0.6], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
@@ -335,7 +335,10 @@ export const PREBEH = {
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
-  rozestup: [190, 175, 160],  // px mezi místy dopadu kapek
+  rozestup: [190, 175, 160],  // px mezi místy dopadu kapek (zhruba)
+  // ± px – každá kapka se náhodně hne. Nejužší mezera je pak
+  // 160 − 2·25 − 2·11 = 88 px; Sahur (40 px) se do ní vejde.
+  rozptyl: 25,
   vzlet: 0.35,                // s – kapky vystříknou nahoru nad místo dopadu
   vyskaVrcholu: 40,           // y, odkud pak padají rovně dolů
   gravitace: 3400,            // pád z výšky trvá asi 0,56 s
@@ -348,7 +351,8 @@ export const OTREPANI = {
 export const SISKY = {
   uder: 0.35,               // s – nápřah a úder do stromu
   pocetVln: [3, 4, 5],
-  rozestup: 200,            // px mezi šiškami v jedné vlně
+  rozestup: 200,            // px mezi šiškami v jedné vlně (zhruba)
+  rozptyl: 25,              // ± px – náhodné posunutí každé šišky
   predstih: 0.48,           // s od objevení stínu do dopadu
   mezivlna: 0.35,           // s mezi vlnami
   polomer: 18,
@@ -375,13 +379,14 @@ export const KORENY = {
 //   kutálí se po zemi → PŘESKOČIT,
 //   skáče ve velkých obloucích → zůstat mimo místa dopadu (ukáže se stín).
 export const KAMEN = {
-  naprah: 0.35,             // s – zvedne nohu k nápřahu
-  pocet: [3, 3, 4],
-  rychlost: [800, 880, 950], // px/s
-  mezi: 0.55,               // s mezi kopy
+  naprah: 0.3,              // s – zvedne nohu k nápřahu
+  pocet: [3, 4, 5],
+  rychlost: [920, 1000, 1080], // px/s
+  mezi: [0.1, 0.45],        // s mezi kopy – náhodně, ať se nedá chytit rytmus
   polomer: 38,
-  delkaSkoku: 380,          // px – jeden oblouk skákajícího kamene
-  vyskaSkoku: 230,          // px
+  delkaSkoku: [280, 460],   // px – délka oblouku skákajícího kamene (náhodně od–do)
+  odrazOdZdi: 0.8,          // kutálející se od zdi vrací 0,8× rychlostí
+  vyskaSkoku: 180,          // px – pod obloukem se Sahur (70 px) protáhne jen u vrcholu
 };
 
 // Útok "povodeň": dvakrát dupne, ze stromů spadnou kmeny a od potoka
