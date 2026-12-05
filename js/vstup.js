@@ -97,6 +97,11 @@ export class Vstup {
     return this.nove.has(kod);
   }
 
+  /** Stiskl hráč v tomto kroku cokoli (klávesu hry nebo myš)? */
+  stisklCokoli() {
+    return this.nove.size > 0;
+  }
+
   /**
    * Volá se na konci každého herního kroku. Smaže "nové stisky",
    * aby se jeden stisk nepočítal ve dvou krocích za sebou.

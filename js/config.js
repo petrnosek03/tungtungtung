@@ -85,7 +85,7 @@ export const BOMBARDINO = {
   zivoty: 150,
   klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
   klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
-  pauzaNaZacatku: 1.2,     // s – než zaútočí poprvé
+  pauzaNaZacatku: 0.6,     // s – než zaútočí poprvé (po úvodní scénce)
   // Pauza mezi útoky podle "vzteku" (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
   // Čím méně životů, tím rychleji útočí – bez viditelných fází.
   // Boss se mezi útoky nikam nevrací – zůstane, kde útok skončil,
@@ -279,6 +279,32 @@ export const OVLADANI = {
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---
 // Sépiové tóny už teď, ať si zvykáme na atmosféru starého filmu.
+// --- Scénky (krátké, ať hra zůstane svižná) ---
+// Úvod bosse: nízký přelet s jednou bombou, slétnutí na místo,
+// cvaknutí čelistí a jmenovka. Při dalším pokusu jen krátká jmenovka.
+// Po porážce: boss se ve spirále zřítí a Sahur třikrát ťukne pálkou.
+// Obě scénky jde přeskočit libovolnou herní klávesou nebo kliknutím.
+export const SCENKY = {
+  uvod: {
+    vyskaPreletu: 330,      // y bosse při nízkém přeletu
+    rychlostPreletu: 2000,  // px/s
+    bombaNadX: 700,         // nad jakým x pustí bombu
+    rychlostPrisedani: 1500, // px/s – slétnutí shora na výchozí místo
+    jmenovka: 0.9,          // s – jak dlouho svítí jméno (celý úvod)
+    jmenovkaKratka: 0.6,    // s – při dalším pokusu
+  },
+  porazka: {
+    gravitace: 1800,        // px/s² – jak rychle padá
+    rotace: 7,              // rad/s – roztočení při pádu
+    kourKazdych: 0.04,      // s – jak často se vypustí obláček kouře
+    tuknuti: [0.3, 0.55, 0.8], // s po dopadu – tři ťuknutí pálkou
+    delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
+    konec: 1.5,             // s po dopadu – pak obrazovka výhry
+  },
+  jmenoBosse: 'BOMBARDINO CROCODILO',
+  podtitulBosse: 'postrach bažinatého letiště',
+};
+
 export const BARVY = {
   pozadi: '#e8d9b5',
   podlaha: '#6b4a2b',
@@ -307,4 +333,5 @@ export const BARVY = {
   hracObrys: '#2b1a0e',
   hracKotoul: '#d9a066',
   text: '#2b1a0e',
+  palka: '#c9a06a',              // pálka Sahura (ve scénce po porážce)
 };

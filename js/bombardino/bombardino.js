@@ -74,6 +74,7 @@ export class Bombardino {
     this.dotekZranuje = true;  // false = sestřelený, dotyk Sahura nezraní
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
 
+    this.otevreniCelisti = 0; // 0 = zavřená tlama, 1 = dokořán (cvakání ve scénce)
     this.casZasahu = 0; // krátké probliknutí po zásahu
     this.cas = 0;       // celkový čas – pro houpání ve vzduchu
     this.nahoda = nahoda;
@@ -357,10 +358,16 @@ export class Bombardino {
     ctx.fillStyle = telo;
     ctx.fill();
     ctx.stroke();
+    // Dolní čelist se otáčí kolem "pantu" vzadu (bod 56, 14) –
+    // otevreniCelisti 1 = otevřená asi o 35°.
+    ctx.save();
+    ctx.translate(56, 14);
+    ctx.rotate(this.otevreniCelisti * 0.6);
     ctx.beginPath();
-    ctx.roundRect(56, 14, 48, 12, 5);
+    ctx.roundRect(0, 0, 48, 12, 5);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
     // Zuby – bílé trojúhelníčky mezi čelistmi.
     ctx.fillStyle = BARVY.zuby;

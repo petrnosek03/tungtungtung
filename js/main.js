@@ -3,18 +3,21 @@
 // =============================================================
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
-//   'hra'    – normálně se hraje,
-//   'prohra' – Sahurovi došly životy; svět stojí a čeká na W,
-//   'vyhra'  – boss je poražen; svět stojí, ukáže se čas a čeká na W.
+//   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
+//   'hra'     – normálně se hraje,
+//   'porazka' – scénka porážky bosse (čas už neběží, jde přeskočit),
+//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W,
+//   'vyhra'   – boss je poražen; svět stojí, ukáže se čas a čeká na W.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
-import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, BARVY } from './config.js';
+import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, HRAC, BARVY } from './config.js';
 import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
 import { vytvorArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta } from './svet.js';
 import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, formatujCas } from './rozhrani.js';
+import { UvodBosse, PorazkaBosse } from './scenky.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -35,6 +38,8 @@ const vstup = new Vstup(platno);
 let svet;
 let hrac;
 let stav;
+let scenka = null;      // právě běžící scénka (UvodBosse/PorazkaBosse), nebo null
+let uvodVidel = false;  // viděl hráč už celý úvod? Pak jen krátká jmenovka.
 // Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
 // až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna mačká W
 // kvůli skákání, obrazovku hned "proklikl" a ani by ji neviděl.
@@ -51,30 +56,60 @@ const TEST_ZIVOTY_BOSSE = parametrZivoty >= 1 && parametrZivoty <= 100 ? paramet
  * Připraví hru od začátku (první spuštění i každý nový pokus).
  * @param {function():number} [nahoda] – zdroj náhody pro bosse;
  *   normálně Math.random, testy si sem dají vlastní.
+ * @param {boolean} [sUvodem] – začít úvodní scénkou? (testy ji vypnou)
  */
-function novaHra(nahoda = Math.random) {
+function novaHra(nahoda = Math.random, sUvodem = true) {
   svet = vytvorArenu(nahoda);
   // Testovací start: adresa s "?zivoty=55" začne souboj s bossem
   // na 55 % životů (hodí se na zkoušení RPG nebo útoků při vzteku).
   if (TEST_ZIVOTY_BOSSE !== null) {
     svet.boss.zivoty = svet.boss.maxZivoty * TEST_ZIVOTY_BOSSE / 100;
   }
-  hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
-  stav = 'hra';
   casKonce = 0;
+  if (sUvodem) {
+    // Sahur stojí rovnou na zemi; boss předvede úvod.
+    hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
+    scenka = new UvodBosse(svet.boss, uvodVidel);
+    uvodVidel = true;
+    stav = 'uvod';
+  } else {
+    hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+    scenka = null;
+    stav = 'hra';
+  }
 }
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
-  if (stav === 'hra') {
+  if (stav === 'uvod') {
+    // Úvod: hraje scénka; libovolná klávesa/kliknutí ji přeskočí.
+    if (vstup.stisklCokoli()) {
+      scenka.preskoc();
+      zacniSouboj();
+    } else if (scenka.aktualizuj(dt)) {
+      zacniSouboj();
+    }
+  } else if (stav === 'hra') {
     hrac.aktualizuj(dt, vstup, svet);
     aktualizujSvet(dt, svet, hrac);
     // Výhra má přednost: když hráč dá bossovi poslední ránu ve stejném
     // kroku, ve kterém sám přijde o poslední život, počítá se výhra.
     if (svet.boss.porazen) {
-      stav = 'vyhra';
+      // Čas se zastaví (svět se už neaktualizuje) a přijde scénka.
+      // Střely a míčky zmizí, ať ve scénce nevisí ve vzduchu.
+      svet.strelyBosse = [];
+      svet.micky = [];
+      svet.rpg = null;
+      scenka = new PorazkaBosse(svet.boss, hrac);
+      stav = 'porazka';
     } else if (hrac.mrtvy) {
       stav = 'prohra';
+    }
+  } else if (stav === 'porazka') {
+    // Scénka porážky; přeskočit jde stejně jako úvod.
+    if (vstup.stisklCokoli() || scenka.aktualizuj(dt)) {
+      scenka = null;
+      stav = 'vyhra';
     }
   } else {
     // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W.
@@ -86,6 +121,12 @@ function aktualizuj(dt) {
 
   // Až všichni zpracují vstup, smažeme "nové stisky".
   vstup.konecKroku();
+}
+
+/** Konec úvodu: scénka zmizí a začne se hrát. */
+function zacniSouboj() {
+  scenka = null;
+  stav = 'hra';
 }
 
 // --- Vykreslení jednoho snímku ---
@@ -104,6 +145,9 @@ function vykresli() {
   vykresliPozadiSveta(ctx, svet);
   hrac.vykresli(ctx);
   vykresliPoprediSveta(ctx, svet);
+  if (scenka !== null) {
+    scenka.vykresli(ctx); // bomba, kouř, pálka, jmenovka…
+  }
 
   // 4) Rozhraní: životy hráče, životy bosse a nápověda.
   vykresliZivoty(ctx, hrac.zivoty);
@@ -132,7 +176,10 @@ window.ladeni = {
   get stav() { return stav; },
   vstup,
   aktualizuj,
+  vykresli,
   novaHra,
+  // Příští novaHra() ukáže zase celý úvod (jako po načtení stránky).
+  zapomenUvod() { uvodVidel = false; },
 };
 
 // --- Start ---
