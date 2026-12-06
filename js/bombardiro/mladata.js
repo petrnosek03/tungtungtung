@@ -34,6 +34,16 @@ export class Mladata {
       ? SIRKA_PLATNA - boss.sirka - KULOMET.okraj
       : KULOMET.okraj;
     this.zbyva = MLADATA.pocet[boss.vztek];
+    // Druhy skoků předem: náhodně, ale vždy aspoň jeden oblouk
+    // a aspoň jeden rovný výpad – ať útok nikdy není jednotvárný.
+    this.druhy = [];
+    for (let i = 0; i < this.zbyva; i++) {
+      this.druhy.push(boss.nahoda() < 0.5 ? 'oblouk' : 'vypad');
+    }
+    const a = Math.floor(boss.nahoda() * this.zbyva);
+    const b = (a + 1 + Math.floor(boss.nahoda() * (this.zbyva - 1))) % this.zbyva;
+    this.druhy[a] = 'oblouk';
+    this.druhy[b] = 'vypad';
   }
 
   aktualizuj(dt, boss, svet, hrac) {
@@ -66,7 +76,8 @@ export class Mladata {
       if (this.cas === 0) {
         // Plivnutí: mládě vyletí z tlamy.
         const usti = boss.usti('vysoko');
-        svet.strelyBosse.push(new Mlade(usti.x, usti.y, boss.smer, hrac, boss.nahoda));
+        const druh = this.druhy[this.druhy.length - this.zbyva];
+        svet.strelyBosse.push(new Mlade(usti.x, usti.y, boss.smer, hrac, boss.nahoda, druh));
         this.zbyva -= 1;
         this.otevira = false;
         const [min, max] = MLADATA.mezera;
@@ -110,8 +121,9 @@ export class Mlade {
    * @param {number} smer – 1 doprava, -1 doleva (kam vyletí z tlamy)
    * @param {import('../hrac.js').Hrac} hrac – na koho číhá
    * @param {function():number} nahoda
+   * @param {'oblouk'|'vypad'} druhSkoku – jak skočí (ukáže se v přípravě)
    */
-  constructor(x, y, smer, hrac, nahoda) {
+  constructor(x, y, smer, hrac, nahoda, druhSkoku) {
     this.sirka = MLADATA.sirka;
     this.vyska = MLADATA.vyska;
     this.x = x - this.sirka / 2;
@@ -124,8 +136,7 @@ export class Mlade {
     this.vy = -200;      // malý oblouk z tlamy
     this.cas = 0;        // časovač fáze
     this.animace = 0;    // pro cupitání nožek
-    // Jak skočí: obloukem, nebo rovně (losuje se hned, ukáže se v přípravě).
-    this.druhSkoku = nahoda() < 0.5 ? 'oblouk' : 'vypad';
+    this.druhSkoku = druhSkoku;
     this.zivy = true;
     this.skodi = true;
   }

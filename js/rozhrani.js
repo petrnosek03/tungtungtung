@@ -29,7 +29,7 @@ export function vykresliZivoty(ctx, zivoty) {
  * @param {number} r – poloměr
  * @param {boolean} plny – zbývající život (true), nebo ztracený (false)
  */
-function vykresliMicekZivota(ctx, x, y, r, plny) {
+export function vykresliMicekZivota(ctx, x, y, r, plny) {
   ctx.save();
   // Ztracený život: míček skoro průhledný – je vidět, kolik jich bylo.
   ctx.globalAlpha = plny ? 1 : 0.25;
@@ -128,4 +128,27 @@ export function vykresliKonec(ctx, nadpis, podnadpis, napoveda = '') {
   ctx.font = '22px Georgia, serif';
   ctx.fillText(napoveda, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 90);
   ctx.textAlign = 'left'; // vrátíme výchozí zarovnání
+}
+
+/**
+ * Uzdravení po poraženém bossovi: nad Sahurem vyletí míček s "+1"
+ * a během chvilky stoupá a mizí.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x – střed nad Sahurem
+ * @param {number} y – výška nad hlavou Sahura
+ * @param {number} postup – 0 (začátek) až 1 (zmizelo)
+ */
+export function vykresliUzdraveni(ctx, x, y, postup) {
+  const vyska = y - 20 - postup * 50; // stoupá
+  ctx.save();
+  ctx.globalAlpha = 1 - postup;       // mizí
+  vykresliMicekZivota(ctx, x - 16, vyska, 14, true);
+  ctx.font = 'bold 30px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.fillStyle = BARVY.pozadi;
+  ctx.strokeText('+1', x + 4, vyska + 11);
+  ctx.fillText('+1', x + 4, vyska + 11);
+  ctx.restore();
 }

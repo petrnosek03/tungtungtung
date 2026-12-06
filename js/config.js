@@ -184,19 +184,19 @@ export const KULOMET = {
 // a pak na něj skočí: obloukem (uhnout), nebo rovně (přeskočit).
 export const MLADATA = {
   vyskaBosse: 460,          // y bosse (tlama je pak kousek nad zemí)
-  pocet: [3, 4, 5],         // kolik mláďat (podle vzteku)
+  pocet: [4, 4, 5],         // kolik mláďat (vždy aspoň 1 oblouk a 1 výpad)
   otevreni: 0.25,           // s – tlama se otevírá, pak plivne
   mezera: [0.3, 0.7],       // s mezi plivnutími (náhodně od–do)
   sirka: 54,
   vyska: 26,
-  gravitace: 4000,
+  gravitace: 5400,
   plazeni: [0.5, 1.2],      // s – jak dlouho se nejdéle plazí (náhodně od–do)
-  rychlostPlazeni: 220,     // px/s
+  rychlostPlazeni: 280,     // px/s
   dosahSkoku: 320,          // px – blíž k Sahurovi už se neplazí a skočí
   priprava: 0.25,           // s – přikrčení před skokem (varování)
-  dobaOblouku: 0.5,         // s – skok obloukem (výška ≈ g·T²/8 ≈ 125 px)
+  dobaOblouku: 0.42,        // s – skok obloukem (výška ≈ g·T²/8 ≈ 120 px)
   predstih: 0.2,            // s – oblouk míří tam, kde Sahur bude
-  rychlostVypadu: 950,      // px/s – rovný výpad po zemi (přeskočit)
+  rychlostVypadu: 1100,     // px/s – rovný výpad po zemi (přeskočit)
 };
 
 // Útok "smrtící rotace" (krokodýlí "death roll"): boss se nahoře
@@ -209,7 +209,7 @@ export const ROTACE = {
   pocetVencu: [3, 4, 4],
   pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 18,         // na zemi jsou mezi kulkami mezery 150+ px
-  rychlostKulky: 580,       // px/s – k zemi letí asi 0,7 s, dá se reagovat
+  rychlostKulky: 610,       // px/s – k zemi letí asi 0,7 s, dá se reagovat
   polomerKulky: 8,
 };
 
