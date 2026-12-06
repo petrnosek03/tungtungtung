@@ -205,11 +205,11 @@ export const MLADATA = {
 export const ROTACE = {
   vyskaBosse: 150,          // y bosse při rotaci (pod lištou životů)
   rychlostNastupu: 2000,    // px/s
-  otocka: 0.5,              // s – jedna otočka (svítí hlavně = varování)
+  otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
   pocetVencu: [3, 4, 4],
   pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 18,         // na zemi jsou mezi kulkami mezery 150+ px
-  rychlostKulky: 610,       // px/s – k zemi letí asi 0,7 s, dá se reagovat
+  rychlostKulky: 670,       // px/s – k zemi letí asi 0,65 s, dá se reagovat
   polomerKulky: 8,
 };
 
@@ -382,7 +382,7 @@ export const OTREPANI = {
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
   gravitace: 5000,
-  mezivlna: 0.38,             // s mezi vlnami
+  mezivlna: 0.4,              // s mezi vlnami
   polomer: 11,
 };
 
