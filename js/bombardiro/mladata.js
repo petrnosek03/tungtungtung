@@ -21,6 +21,7 @@ import { odectiCas } from '../casovac.js';
 export class Mladata {
   constructor() {
     this.faze = 'presun';
+    this.smer = 1;      // kterým směrem plive
     this.cilX = 0;
     this.zbyva = 0;     // kolik mláďat ještě vyplivne
     this.cas = 0;
@@ -61,6 +62,7 @@ export class Mladata {
 
     if (this.faze === 'sestup') {
       boss.smer = boss.x < SIRKA_PLATNA / 2 ? 1 : -1; // čelem do arény
+      this.smer = boss.smer;
       if (boss.letNa(this.cilX, MLADATA.vyskaBosse, KULOMET.rychlostPresunu, dt)) {
         this.faze = 'chrleni';
         this.zacniOtevirat();
@@ -96,6 +98,16 @@ export class Mladata {
       }
     }
     return false;
+  }
+
+  /** Kterým směrem útočí (viz Boss.jeZaZady). */
+  get smerUtoku() {
+    return this.faze === 'chrleni' ? this.smer : 0;
+  }
+
+  /** Sahur je za zády → útok končí. */
+  prerus(boss) {
+    boss.otevreniCelisti = 0;
   }
 
   zacniOtevirat() {

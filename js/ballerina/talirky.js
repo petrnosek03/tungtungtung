@@ -1,19 +1,20 @@
 // =============================================================
-// talirky.js – útok "talířky": v piruetě hází talířky jako bumerang
+// talirky.js – útok "talířky": talíř se roztříští a zpomalí se čas
 // =============================================================
-// Průběh:
+// Průběh jednoho hodu (podle vzteku jeden nebo dva):
 //   'odstup'  – je-li Sahur blízko, odklouže od něj,
-//   'napriah' – roztáhne ruce, v ruce se zaleskne talířek (varování),
-//   'hazeni'  – točí se v piruetě a jeden po druhém hází tři talířky
-//               ke vzdálenější zdi: náhodně dva NAHOŘE (skrčit se)
-//               a jeden DOLE (přeskočit), nebo naopak.
-//               U zdi počkají na poslední, prohodí si výšky (kdo letěl
-//               nahoře, vrátí se dole) a ve stejném pořadí letí zpátky.
-// Kdo se schovává u zdi, toho zasáhnou čekající talířky.
+//   'napriah' – drží talířek; přes sál se zaleskne čára, kudy poletí,
+//   'strepy'  – talíř proletí bleskově ve výšce hlavy až ke zdi
+//               (skrčit se nebo přeskočit) a roztříští se. Střepy
+//               vyletí obloukem přes celý sál a pod stropem se
+//               extrémně ZPOMALÍ ČAS – jen Sahur běhá normálně. Podle
+//               drah střepů musí najít mezeru a stoupnout si do ní,
+//               než se čas zase rozběhne a všechny dopadnou.
 // =============================================================
 
-import { TALIRKY, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
+import { TALIRKY, HRAC, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { prekryvaji } from '../kolize.js';
 import { vykresliTalirek } from './kresba.js';
 
 export class Talirky {
@@ -22,118 +23,92 @@ export class Talirky {
     this.cas = 0;
     this.cilX = 0;
     this.zbyva = 0;
-    this.nahore = []; // pro každý talířek: letí ke zdi nahoře?
-    this.mezi = 0; // s mezi hody (pevné, i kdyby se vztek během útoku změnil)
-    this.smerHodu = 1;
+    this.talir = null;
+    this.strepy = null;
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
-    this.cas = TALIRKY.napriah;
-    // Jeden talířek je jinak než ostatní dva – náhodně který a jak.
-    const vetsinaNahore = boss.nahoda() < 0.5;
-    const jiny = Math.floor(boss.nahoda() * TALIRKY.pocet);
-    for (let i = 0; i < TALIRKY.pocet; i++) {
-      this.nahore.push(i === jiny ? !vetsinaNahore : vetsinaNahore);
-    }
-    this.mezi = TALIRKY.mezi[boss.vztek];
-    this.zbyva = TALIRKY.pocet;
-    this.cilX = boss.mistoOdstupu(hrac, 360);
+    this.zbyva = TALIRKY.pocet[boss.vztek];
+    this.pripravHod(boss, hrac);
+  }
+
+  pripravHod(boss, hrac) {
+    this.faze = 'odstup';
+    this.cilX = boss.mistoOdstupu(hrac, TALIRKY.odstup);
+    this.zbyva -= 1;
+    this.strepy = null;
     boss.ruce = 'roztazene';
     boss.drziTalirek = true;
   }
 
-  aktualizuj(dt, boss, svet) {
+  aktualizuj(dt, boss, svet, hrac) {
     if (this.faze === 'odstup') {
       if (boss.klouzej(this.cilX, dt)) {
         boss.toceni = 0;
-        // Hází ke vzdálenější zdi – tam, kde je víc místa (a obvykle Sahur).
-        this.smerHodu = boss.stredX < SIRKA_PLATNA / 2 ? 1 : -1;
-        boss.smer = this.smerHodu;
+        boss.otocSeK(hrac);
+        this.talir = new Talir(boss.stredX + boss.smer * 60, boss.smer);
+        svet.strelyBosse.push(this.talir);
         this.faze = 'napriah';
+        this.cas = TALIRKY.napriah;
       }
       return false;
     }
-    this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'napriah') {
-      if (this.cas === 0) this.faze = 'hazeni';
-      return false;
-    }
-
-    // faze === 'hazeni': točí se, dokud letí talířky.
-    const leti = svet.strelyBosse.some((strela) => strela instanceof Talirek);
-    if (this.zbyva > 0 || leti) {
-      boss.toceni += dt * 12;
-      boss.noha = { typ: 'passe', mira: 1 };
-    } else {
-      // Dotočí se čelem k nám a skončí.
-      const zbytek = (2 * Math.PI - (boss.toceni % (2 * Math.PI))) % (2 * Math.PI);
-      const krok = Math.min(zbytek, dt * 12);
-      boss.toceni += krok;
-      if (zbytek - krok < 0.01) {
-        boss.toceni = 0;
-        return true;
+      this.cas = odectiCas(this.cas, dt);
+      if (this.cas === 0) {
+        this.talir.hod();
+        boss.drziTalirek = false;
+        boss.noha = { typ: 'passe', mira: 1 };
+        this.faze = 'strepy';
       }
       return false;
     }
-    if (this.cas === 0 && this.zbyva > 0) {
-      svet.strelyBosse.push(new Talirek(
-        boss.stredX + this.smerHodu * 40, this.smerHodu,
-        TALIRKY.pocet - this.zbyva, this.nahore, this.mezi,
-      ));
-      this.zbyva -= 1;
-      this.cas = this.mezi;
-      boss.drziTalirek = this.zbyva > 0;
+
+    // faze === 'strepy': talíř doletěl ke zdi → roztříští se.
+    if (this.strepy === null) {
+      boss.toceni += dt * 14;
+      if (!this.talir.zivy) {
+        this.strepy = new Strepy(this.talir.x, boss, hrac);
+        svet.strelyBosse.push(this.strepy);
+        svet.otres = TALIRKY.otres;
+      }
+      return false;
     }
+    // Točí se v piruetě – ve zpomaleném čase i ona skoro stojí.
+    boss.toceni += dt * 14 * this.strepy.tempo;
+    if (this.strepy.skodi || !this.strepy.vybuchlo) return false;
+    boss.toceni = 0;
+    boss.noha = null;
+    if (this.zbyva === 0) return true;
+    this.pripravHod(boss, hrac);
     return false;
   }
-}
 
-/**
- * Kolik s po prvním talířku se od zdi vrací talířek "poradi".
- * @param {boolean[]} nahore – kdo letěl KE ZDI nahoře (zpátky naopak)
- */
-function zpozdeniNavratu(nahore, poradi) {
-  let cas = 0;
-  for (let i = 1; i <= poradi; i++) {
-    const minulyDole = nahore[i - 1];
-    const tentoDole = nahore[i];
-    if (minulyDole) cas += TALIRKY.zpetPoSkoku;
-    else cas += tentoDole ? TALIRKY.zpetVstat : TALIRKY.zpetSkrceny;
+  /** Kterým směrem útočí (viz Boss.jeZaZady). Střepy už
+   *  padají všude, ty se nepřeruší. */
+  get smerUtoku() {
+    return this.faze === 'napriah' ? this.talir.smer : 0;
   }
-  return cas;
+
+  /** Sahur je za zády → útok končí. */
+  prerus(boss) {
+    this.talir.zivy = false;
+    boss.postoj();
+  }
 }
 
-/**
- * Talířek. Poloha se počítá přímo z času od hodu:
- *   let ke zdi → čekání na ostatní → prohození výšek → let zpátky.
- */
-export class Talirek {
-  /**
-   * @param {number} x0 – odkud letí (a kam se vrátí)
-   * @param {number} smer – 1 doprava, -1 doleva
-   * @param {number} poradi – kolikátý je (0 = první)
-   * @param {boolean[]} nahore – pro všechny talířky: letí ke zdi nahoře?
-   * @param {number} mezi – s mezi hody
-   */
-  constructor(x0, smer, poradi, nahore, mezi) {
-    this.x0 = x0;
+/** Letící talíř. Než ho hodí, jen se leskne čára, kudy poletí. */
+export class Talir {
+  constructor(x, smer) {
+    this.x = x;
+    this.y = UROVEN_PODLAHY - TALIRKY.vyskaLetu;
     this.smer = smer;
-    const zed = smer === 1 ? SIRKA_PLATNA - TALIRKY.polomer : TALIRKY.polomer;
-    this.vzdalenost = Math.abs(zed - x0);
-    this.vyskaTam = nahore[poradi] ? TALIRKY.vyskaNahore : TALIRKY.vyskaDole;
-    this.vyskaZpet = nahore[poradi] ? TALIRKY.vyskaDole : TALIRKY.vyskaNahore;
-    // U zdi leží na talířku, který už v téže výšce čeká (o kus výš).
-    this.naHromadce = nahore.slice(0, poradi).filter((n) => n === nahore[poradi]).length * 10;
-    // Kdy si prohodí výšky: až ke zdi doletí i poslední talířek.
-    this.casProhozeni = (nahore.length - 1 - poradi) * mezi + TALIRKY.let;
-    this.casNavratu = this.casProhozeni + TALIRKY.prohozeni + zpozdeniNavratu(nahore, poradi);
     this.t = 0;
-    this.x = x0;
-    this.y = UROVEN_PODLAHY - this.vyskaTam;
+    this.hozeny = false;
     this.zivy = true;
-    this.skodi = true;
+    this.skodi = false;
   }
 
   get hitbox() {
@@ -141,33 +116,221 @@ export class Talirek {
     return { x: this.x - r, y: this.y - r * 0.6, sirka: 2 * r, vyska: r * 1.2 };
   }
 
-  /** Letí právě? 1 = ke zdi, -1 = zpátky, 0 = čeká u zdi. */
-  get pohyb() {
-    if (this.t < TALIRKY.let) return 1;
-    return this.t > this.casNavratu ? -1 : 0;
+  hod() {
+    this.hozeny = true;
+    this.skodi = true;
   }
 
   aktualizuj(dt) {
     this.t += dt;
-    const tam = Math.min(this.t / TALIRKY.let, 1);
-    const zpet = Math.min(Math.max((this.t - this.casNavratu) / TALIRKY.let, 0), 1);
-    this.x = this.x0 + this.smer * this.vzdalenost * (tam - zpet);
-    const prohozeno = Math.min(Math.max((this.t - this.casProhozeni) / TALIRKY.prohozeni, 0), 1);
-    const hladce = prohozeno * prohozeno * (3 - 2 * prohozeno);
-    const pred = this.vyskaTam + (tam === 1 ? this.naHromadce : 0);
-    this.y = UROVEN_PODLAHY - (pred + (this.vyskaZpet - pred) * hladce);
-    if (zpet === 1) this.zivy = false; // chytila ho
+    if (!this.hozeny) return;
+    this.x += this.smer * TALIRKY.rychlost * dt;
+    const r = TALIRKY.polomer;
+    if (this.x < r || this.x > SIRKA_PLATNA - r) {
+      this.x = Math.min(Math.max(this.x, r), SIRKA_PLATNA - r);
+      this.zivy = false;
+    }
   }
 
   vykresli(ctx) {
-    // Talířek se točí (kmitá) a v letu za sebou nechává tenkou šmouhu.
-    const kmit = Math.sin(this.t * 40) * 0.25;
-    if (this.pohyb !== 0) {
-      ctx.save();
-      ctx.globalAlpha = 0.3;
-      vykresliTalirek(ctx, this.x - this.pohyb * this.smer * 18, this.y, kmit);
+    ctx.save();
+    ctx.strokeStyle = BARVY.talirek;
+    if (!this.hozeny) {
+      // Varování: čára se protáhne přes sál až ke zdi a sílí.
+      const t = Math.min(this.t / TALIRKY.napriah, 1);
+      const zed = this.smer === 1 ? SIRKA_PLATNA : 0;
+      ctx.globalAlpha = 0.25 + 0.6 * t;
+      ctx.lineWidth = 2 + 3 * t;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      ctx.lineTo(this.x + (zed - this.x) * Math.min(t * 2, 1), this.y);
+      ctx.stroke();
       ctx.restore();
+      return;
     }
-    vykresliTalirek(ctx, this.x, this.y, kmit);
+    // Za letícím talířem dlouhá světlá šmouha.
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x - this.smer * 190, this.y);
+    ctx.stroke();
+    ctx.restore();
+    vykresliTalirek(ctx, this.x, this.y, 0);
   }
+}
+
+/**
+ * Všechny střepy jednoho talíře (jeden objekt). Mají vlastní čas
+ * (this.t), který běží různě rychle (tempo):
+ *   normálně nahoru → skoro se zastaví → normálně dolů na podlahu.
+ * Dopadnou po celém sále hustě vedle sebe, jen v jednom místě poblíž
+ * Sahura zůstane mezera.
+ */
+export class Strepy {
+  /**
+   * @param {number} x – kde se talíř roztříštil (u zdi)
+   * @param {import('./ballerina.js').Ballerina} boss
+   * @param {import('../hrac.js').Hrac} hrac
+   */
+  constructor(x, boss, hrac) {
+    this.t = 0;                                    // čas střepů
+    this.zpomaleni = TALIRKY.zpomaleni[boss.vztek]; // s, kolik ho ještě zbývá
+    this.zivy = true;
+    this.skodi = false;
+    const mezera = TALIRKY.mezera[boss.vztek];
+    this.mezeraX = vyberMezeru(boss, hrac);
+    this.kusy = [];
+    const pocet = TALIRKY.strepu;
+    for (let i = 0; i < pocet; i++) {
+      const cil = ((i + 0.3 + boss.nahoda() * 0.4) / pocet) * SIRKA_PLATNA;
+      const doba = TALIRKY.let[0] + boss.nahoda() * (TALIRKY.let[1] - TALIRKY.let[0]);
+      const kus = new Strep(x, cil, doba, boss.nahoda);
+      // Kudy projde výškou stojícího Sahura? Do mezery nesmí.
+      const vstup = kus.misto(kus.casVeVysce(HRAC.vyska + TALIRKY.polomerStrepu)).x;
+      const od = Math.min(vstup, cil) - TALIRKY.polomerStrepu;
+      const do_ = Math.max(vstup, cil) + TALIRKY.polomerStrepu;
+      if (do_ < this.mezeraX - mezera / 2 || od > this.mezeraX + mezera / 2) this.kusy.push(kus);
+    }
+  }
+
+  /** Už letěly střepy vzhůru a začaly být nebezpečné? */
+  get vybuchlo() {
+    return this.t >= TALIRKY.zacatekZpomaleni;
+  }
+
+  /** Stojí právě čas? */
+  get zpomaleno() {
+    return this.vybuchlo && this.zpomaleni > 0;
+  }
+
+  /** Jak rychle střepům běží čas (1 = normálně). */
+  get tempo() {
+    return this.zpomaleno ? TALIRKY.tempo : 1;
+  }
+
+  get hitbox() {
+    return { x: 0, y: 0, sirka: 0, vyska: 0 };
+  }
+
+  zasahuje(hrac) {
+    const r = TALIRKY.polomerStrepu;
+    return this.kusy.some((kus) => {
+      if (this.t >= kus.doba) return false; // už dopadl
+      const { x, y } = kus.misto(this.t);
+      return prekryvaji({ x: x - r, y: y - r, sirka: 2 * r, vyska: 2 * r }, hrac);
+    });
+  }
+
+  aktualizuj(dt) {
+    const tempo = this.tempo;
+    if (this.zpomaleno) this.zpomaleni = odectiCas(this.zpomaleni, dt);
+    this.t += dt * tempo;
+    // Cestou nahoru od zdi ještě nezraňují (Sahur může stát hned vedle).
+    const konec = Math.max(...this.kusy.map((kus) => kus.doba));
+    this.skodi = this.vybuchlo && this.t < konec;
+    if (this.t > konec + TALIRKY.mizeni) this.zivy = false;
+  }
+
+  vykresli(ctx) {
+    ctx.save();
+    if (this.zpomaleno) {
+      // Zpomalený čas: sál zmodrá a je vidět, kam který střep letí.
+      ctx.fillStyle = 'rgba(70, 110, 210, 0.2)';
+      ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+      ctx.strokeStyle = BARVY.talirek;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.5;
+      for (const kus of this.kusy) {
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const { x, y } = kus.misto(this.t + ((kus.doba - this.t) * i) / 10);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (const kus of this.kusy) kus.vykresli(ctx, this.t);
+    ctx.restore();
+  }
+}
+
+/** Jeden střep: letí obloukem (parabola) od zdi na dané místo podlahy. */
+class Strep {
+  /**
+   * @param {number} x0 – odkud letí
+   * @param {number} cil – x, kam dopadne
+   * @param {number} doba – s, za jak dlouho dopadne
+   * @param {() => number} nahoda
+   */
+  constructor(x0, cil, doba, nahoda) {
+    this.x0 = x0;
+    this.doba = doba;
+    this.vx = (cil - x0) / doba;
+    // Rychlost nahoru taková, aby byl přesně za "doba" na podlaze.
+    this.vy = (TALIRKY.gravitace * doba) / 2 - TALIRKY.vyskaLetu / doba;
+    this.uhel = nahoda() * Math.PI * 2;
+    this.otaceni = (nahoda() - 0.5) * 16;
+    this.velikost = 10 + nahoda() * 5;
+  }
+
+  /** Kde je v čase t (po dopadu zůstane ležet). */
+  misto(t) {
+    const cas = Math.min(t, this.doba);
+    const vyska = TALIRKY.vyskaLetu + this.vy * cas - (TALIRKY.gravitace * cas * cas) / 2;
+    return { x: this.x0 + this.vx * cas, y: UROVEN_PODLAHY - vyska };
+  }
+
+  /** Kdy cestou DOLŮ proletí danou výškou nad zemí. */
+  casVeVysce(vyska) {
+    const g = TALIRKY.gravitace;
+    return (this.vy + Math.sqrt(this.vy * this.vy - 2 * g * (vyska - TALIRKY.vyskaLetu))) / g;
+  }
+
+  vykresli(ctx, t) {
+    const { x, y } = this.misto(t);
+    const v = this.velikost;
+    ctx.save();
+    // Po dopadu zmizí.
+    ctx.globalAlpha = Math.min(Math.max(1 - (t - this.doba) / TALIRKY.mizeni, 0), 1);
+    ctx.translate(x, y);
+    ctx.rotate(this.uhel + this.otaceni * Math.min(t, this.doba));
+    ctx.beginPath();
+    ctx.moveTo(-v, v * 0.6);
+    ctx.lineTo(-v * 0.2, -v);
+    ctx.lineTo(v, v * 0.3);
+    ctx.lineTo(v * 0.2, v * 0.8);
+    ctx.closePath();
+    ctx.fillStyle = BARVY.talirek;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.fill();
+    ctx.stroke();
+    // Kousek zlatého proužku z talířku.
+    ctx.beginPath();
+    ctx.moveTo(-v * 0.4, v * 0.35);
+    ctx.lineTo(v * 0.4, v * 0.1);
+    ctx.strokeStyle = BARVY.zlato;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Střed mezery: kus od Sahura (musí se pohnout), ale ne u baletky. */
+function vyberMezeru(boss, hrac) {
+  const sahur = hrac.x + hrac.sirka / 2;
+  const [od, do_] = TALIRKY.mezeraOdSahura;
+  const vzdalenost = od + boss.nahoda() * (do_ - od);
+  const smer = boss.nahoda() < 0.5 ? 1 : -1;
+  const jde = (x) => x > 70 && x < SIRKA_PLATNA - 70
+    && Math.abs(x - boss.stredX) > TALIRKY.mezeraOdBaletky
+    && Math.sign(x - boss.stredX) === Math.sign(sahur - boss.stredX);
+  for (const x of [sahur + smer * vzdalenost, sahur - smer * vzdalenost, sahur + smer * od, sahur - smer * od]) {
+    if (jde(x)) return x;
+  }
+  // Málo místa na obou stranách → zůstane nad Sahurem.
+  return Math.min(Math.max(sahur, 70), SIRKA_PLATNA - 70);
 }

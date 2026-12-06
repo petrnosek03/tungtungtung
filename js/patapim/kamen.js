@@ -10,6 +10,7 @@
 //   'skace'  – skáče v obloucích různé délky; kde dopadne příště,
 //              ukazuje stín → stát MIMO místo dopadu (pod obloukem
 //              se dá i podběhnout).
+// Proběhne-li Sahur obrovi za záda, obr přestane kopat.
 // =============================================================
 
 import { KAMEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
@@ -88,6 +89,16 @@ export class Kamen {
     // Hotovo, až žádný balvan už Sahura neohrožuje.
     return this.zbyva === 0
       && !svet.strelyBosse.some((strela) => strela instanceof Balvan && strela.ohrozuje(hrac));
+  }
+
+  /** Kterým směrem útočí (viz Boss.jeZaZady). */
+  get smerUtoku() {
+    return this.strana;
+  }
+
+  /** Sahur je za zády → útok končí. */
+  prerus(boss) {
+    boss.zvednutiNohy = null;
   }
 }
 

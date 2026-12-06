@@ -540,6 +540,7 @@ export const KAVA = {
   naklon: 0.9,              // s – nakloní šálek (varování), pak začne téct
   uhelNaklonu: 0.25,        // rad – úklon celého těla
   uhelHlavy: 0.75,          // rad – o kolik víc se nakloní samotný šálek
+  doklopeni: 0.4,           // rad – jak šálek ubývá, klopí se ještě víc
   rychlostHlavy: 2.5,       // rad/s – jak rychle šálek zase narovná
   stoupani: [3.6, 3.6, 3.0], // s – od podlahy pod strop (podle vzteku)
   vrchHladiny: 200,         // y – nejvýš (nejvyšší kostka je nad tím)
@@ -568,23 +569,28 @@ export const STUHA = {
   vyskaPasu: 230,           // px – vyšší než skok
 };
 
-// Útok "talířky": tři talířky letí jeden po druhém ke zdi – náhodně dva
-// nahoře a jeden dole, nebo naopak. Nahoře → skrčit se, dole → přeskočit.
-// U zdi na sebe počkají, PROHODÍ si výšky (kdo letěl nahoře, vrátí se
-// dole) a ve stejném pořadí letí zpátky.
+// Útok "talířky": jeden talíř proletí bleskově ke zdi a roztříští se.
+// Střepy vyletí nad celý sál, čas se extrémně zpomalí (Sahur běhá
+// normálně) a pak všechny dopadnou – kromě jedné mezery.
 export const TALIRKY = {
-  pocet: 3,
-  napriah: 0.35,            // s – talířek se zaleskne v ruce (varování)
-  mezi: [0.78, 0.74, 0.7],  // s mezi hody (skok trvá 0,6 s)
-  let: 0.8,                 // s – let přes sál (jedním směrem)
-  prohozeni: 0.45,          // s – u zdi si prohodí výšky (varování)
-  // Mezery při návratu podle toho, co hráč zrovna dělá:
-  zpetPoSkoku: 0.68,        // s – po nízkém (skok trvá 0,6 s)
-  zpetSkrceny: 0.22,        // s – vysoký po vysokém (zůstat dole)
-  zpetVstat: 0.36,          // s – nízký po vysokém (vstát a skočit)
-  vyskaDole: 20,            // px nad zemí (střed) – přeskočit
-  vyskaNahore: 62,          // px nad zemí (střed) – skrčit se
+  pocet: [1, 2, 2],         // kolik hodů za útok (podle vzteku)
+  odstup: 360,              // px – jak daleko od Sahura hází
+  napriah: 0.55,            // s – čára ukazuje, kudy poletí (varování)
+  rychlost: 3600,           // px/s
+  vyskaLetu: 57,            // px nad zemí (střed) – skrčit se, nebo přeskočit
   polomer: 18,
+  otres: 0.2,               // s – otřes obrazu při roztříštění
+  strepu: 32,               // hustě vedle sebe (Sahur se mezi ně nevejde)
+  polomerStrepu: 8,         // px – zásah (kresba je o kus větší)
+  let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
+  gravitace: 2400,          // px/s²
+  zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
+  zpomaleni: [1.3, 1.1, 0.9], // s – jak dlouho je čas zpomalený
+  tempo: 0.08,              // jak rychle mezitím běží střepům čas
+  mezera: [100, 90, 80],    // px – jediné bezpečné místo (Sahur má 40)
+  mezeraOdSahura: [130, 330], // px – jak daleko od něj je
+  mezeraOdBaletky: 130,     // px
+  mizeni: 0.3,              // s – střep na podlaze zmizí
 };
 
 // Útok "noty": melodie letí sálem. Nízká nota → přeskočit,
@@ -633,7 +639,7 @@ export const VALCIK = {
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
   // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [1.0, 1.0, 0.92],
+  doba: [0.95, 0.95, 0.875],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
@@ -677,12 +683,14 @@ export const SCENKY_BALLERINA = {
   },
   porazka: {
     presun: 0.35,           // s – doprostřed
-    zpomaleni: 1.0,         // s – točí se pomaleji a pomaleji
-    pad: 0.5,               // s – usedne na zem
+    celo: 0.9,              // s – ruka na čelo, zakloní se
+    kymaceni: 1.3,          // s – kymácí se ze strany na stranu
+    pad: 0.6,               // s – skácí se na zem
+    rozliti: 1.3,           // s – káva se rozlévá kolem ní
     otres: 0.25,
     priblizeni: 1.12,
     oddaleni: 0.4,
-    konec: 1.5,
+    konec: 1.9,
   },
 };
 

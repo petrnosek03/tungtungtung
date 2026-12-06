@@ -13,6 +13,7 @@
 //              VELKÁ nota (celá nota přes obě výšky, od vzteku 2)
 //              → nedá se přeskočit ani podlézt, jen kotoul.
 //   V každé melodii je vždy aspoň jedna nízká i jedna vysoká nota.
+// Dostane-li se Sahur baletce za záda, melodie hned skončí.
 // =============================================================
 
 import { NOTY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
@@ -93,6 +94,17 @@ export class Noty {
     if (hotovo) this.osnova.zivy = false;
     return hotovo;
   }
+
+  /** Kterým směrem útočí (viz Boss.jeZaZady). */
+  get smerUtoku() {
+    return this.faze === 'odstup' ? 0 : this.smer;
+  }
+
+  /** Sahur je za zády → útok končí. */
+  prerus(boss) {
+    this.osnova.zivy = false;
+    boss.postoj();
+  }
 }
 
 /** Notová osnova přes sál – jen ozdoba (neškodí), drží ji útok. */
@@ -148,6 +160,12 @@ export class Nota {
   get hitbox() {
     const r = NOTY.polomer;
     return { x: this.x - r, y: this.y - r, sirka: 2 * r, vyska: 2 * r };
+  }
+
+  /** Ohrožuje, dokud Sahura nepřeletěla (pak už se nevrací). */
+  ohrozuje(hrac) {
+    const { x, sirka } = this.hitbox;
+    return this.vx < 0 ? x + sirka >= hrac.x : x <= hrac.x + hrac.sirka;
   }
 
   aktualizuj(dt) {

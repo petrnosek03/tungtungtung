@@ -68,12 +68,14 @@ export class Ballerina extends Boss {
   postoj() {
     this.drep = 0;          // 0 = stojí na špičce, 1 = hluboké plié
     this.noha = null;       // volná noha: {typ: 'passe'|'arabeska', mira: 0–1}
-    this.ruce = 'klid';     // 'klid', 'nahoru', 'roztazene', 'stuha', 'poklona'
+    this.ruce = 'klid';     // 'klid', 'nahoru', 'roztazene', 'stuha', 'poklona', 'celo'
     this.uhelRuky = 0;      // ruka se stuhou: úhel (rad), kam míří
     this.toceni = 0;        // pirueta: úhel otočení (rad); 0 = čelem k nám
     this.naklon = 0;        // úklon kolem špičky (rad)
     this.naklonHlavy = 0;   // o kolik víc je nakloněný samotný šálek (lití kávy)
-    this.sedi = false;      // sedí na zemi (po porážce)
+    this.zavreneOci = false; // omdlévá (po porážce)
+    this.kavaVSalku = 1;    // 1 = plný šálek, 0 = prázdný
+    this.kaluz = 0;         // rozlitá káva kolem ležící baletky, 0–1
     this.bublina = null;    // znaky nad hlavou ("♪", "?!")
     this.omamena = false;   // hvězdičky kolem šálku
     this.drziTalirek = false;
@@ -158,11 +160,10 @@ export class Ballerina extends Boss {
     return this.omezStred(sahur - pryc * odstup);
   }
 
-  /** Čím jde baletku trefit míčkem: celý obdélník; vsedě nižší. */
+  /** Čím jde baletku trefit míčkem: celý obdélník. */
   get hitboxMicku() {
-    if (this.sedi) {
-      return { x: this.stredX - 80, y: this.spodek - 200, sirka: 160, vyska: 200 };
-    }
+    // Když ji nadnáší káva, netrefí ji nic (prázdný obdélník mimo sál).
+    if (this.utok instanceof Kava && this.utok.plave) return { x: -1000, y: -1000, sirka: 0, vyska: 0 };
     return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
   }
 
@@ -171,9 +172,8 @@ export class Ballerina extends Boss {
     return this.hitboxMicku;
   }
 
-  /** Dotek zraňuje jen užší pruh (tělo a šálek, ne tutu). Vsedě ne. */
+  /** Dotek zraňuje jen užší pruh (tělo a šálek, ne tutu). */
   get hitboxyDotyku() {
-    if (this.sedi) return [];
     // Při kávě nezraňuje dotek: ke zdi klouže piruetou (i kolem
     // Sahura) a pak je pod hladinou – zraňuje jen káva. Ani při
     // valčíku: bezpečné prkno může být zrovna pod ní. Ani když před
@@ -259,6 +259,7 @@ export class Ballerina extends Boss {
     // Zúžení při piruetě – ale nikdy úplně na nulu (byla by neviditelná).
     const sx = Math.sign(otoceni || 1) * Math.max(Math.abs(otoceni), 0.18);
 
+    if (this.kaluz > 0) this.vykresliKaluz(ctx);
     ctx.save();
     ctx.translate(this.stredX, this.spodek);
     ctx.rotate(this.naklon);
@@ -266,13 +267,6 @@ export class Ballerina extends Boss {
     ctx.lineWidth = 3;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-
-    if (this.sedi) {
-      this.vykresliSedici(ctx, B);
-      ctx.restore();
-      this.vykresliBublinu(ctx);
-      return;
-    }
 
     ctx.save();
     ctx.scale(sx, 1);
@@ -292,6 +286,8 @@ export class Ballerina extends Boss {
     ctx.translate(0, hrudY - 12);
     ctx.rotate(this.naklonHlavy); // šálek se naklání kolem krku
     this.vykresliSalek(ctx, B, 0, zepredu);
+    // Ruka na čele patří před šálek (a naklání se s ním).
+    if (this.ruce === 'celo') vykresliRuku(ctx, B, { x: this.smer * 22, y: 18 }, { x: this.smer * 92, y: -22 }, { x: this.smer * 16, y: -76 });
     ctx.restore();
 
     ctx.restore();
@@ -404,6 +400,11 @@ export class Ballerina extends Boss {
           dlan = { x: strana * 4, y: hrudY + 22 };
         }
         break;
+      case 'celo': // omdlévá: jedna ruka na čele (viz vykresli), druhá bezvládně
+        if (strana === this.smer) return;
+        loket = { x: strana * 50, y: hrudY + 34 };
+        dlan = { x: strana * 74, y: hrudY + 76 };
+        break;
       case 'stuha':
         if (strana === 1) {
           // Ruka se stuhou míří úhlem uhelRuky (0 = doprava, -π/2 = nahoru).
@@ -420,23 +421,7 @@ export class Ballerina extends Boss {
         loket = { x: strana * 40, y: hrudY + 40 };
         dlan = { x: strana * 22, y: hrudY + 74 };
     }
-    ctx.beginPath();
-    ctx.moveTo(rameno.x, rameno.y);
-    ctx.lineTo(loket.x, loket.y);
-    ctx.lineTo(dlan.x, dlan.y);
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.stroke();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = B.kuze;
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.beginPath();
-    ctx.arc(dlan.x, dlan.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = B.kuze;
-    ctx.fill();
-    ctx.stroke();
+    vykresliRuku(ctx, B, rameno, loket, dlan);
     // Talířek v ruce (útok talířky).
     if (this.drziTalirek && strana === 1) {
       vykresliTalirek(ctx, dlan.x, dlan.y - 8, 0);
@@ -498,6 +483,7 @@ export class Ballerina extends Boss {
     ctx.fill();
 
     if (this.naklonHlavy !== 0) this.vykresliHladinuVSalku(ctx, B, vrchY);
+    else if (this.kavaVSalku < 1) this.vykresliNeplnySalek(ctx, vrchY);
 
     if (!zepredu) return;
     // Obličej, mírně posunutý ke směru pohledu.
@@ -510,6 +496,18 @@ export class Ballerina extends Boss {
         ctx.beginPath();
         ctx.arc(x, ociY, 9, 0, Math.PI * 1.7);
         ctx.stroke();
+        continue;
+      }
+      if (this.zavreneOci) {
+        // Zavřená víčka: oblouček dolů a vytažená linka.
+        const ven = posun > 0 ? 1 : -1;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x - ven * 12, ociY);
+        ctx.quadraticCurveTo(x, ociY + 13, x + ven * 13, ociY);
+        ctx.lineTo(x + ven * 20, ociY - 5);
+        ctx.stroke();
+        ctx.lineWidth = 3;
         continue;
       }
       ctx.beginPath();
@@ -542,7 +540,7 @@ export class Ballerina extends Boss {
     }
     // Pusa: úsměv; omámená nebo zasažená "ó".
     ctx.beginPath();
-    if (this.omamena || this.casZasahu > 0) {
+    if (this.omamena || this.zavreneOci || this.casZasahu > 0) {
       ctx.ellipse(ox, ociY + 28, 6, 7, 0, 0, Math.PI * 2);
       ctx.fillStyle = BARVY.hracObrys;
       ctx.fill();
@@ -582,7 +580,11 @@ export class Ballerina extends Boss {
     ctx.clip();
     // Zpátky do vodorovna: káva je všechno pod rovnou čárou hladiny.
     ctx.rotate(-uhel);
-    const hladina = -60 * Math.abs(Math.sin(uhel)) * (1 - 0.65 * mira) - 12 * (1 - mira);
+    // Plný šálek má hladinu nahoře; jak káva ubývá, klesá až k nejnižšímu
+    // místu okraje – tam z něj vyteče poslední kapka.
+    const plna = -60 * Math.abs(Math.sin(uhel)) * (1 - 0.65 * mira) - 12 * (1 - mira);
+    const prazdna = 55 * Math.abs(Math.sin(uhel)) + 14 * Math.abs(Math.cos(uhel));
+    const hladina = prazdna + (plna - prazdna) * this.kavaVSalku;
     ctx.fillStyle = BARVY.kava;
     ctx.fillRect(-90, hladina, 180, 160);
     ctx.fillStyle = BARVY.kavaSvetla; // pěna u hladiny
@@ -590,26 +592,49 @@ export class Ballerina extends Boss {
     ctx.restore();
   }
 
-  /** Vsedě na zemi (po porážce): tutu na zemi, nohy před sebou. */
-  vykresliSedici(ctx, B) {
-    const s = this.smer;
-    // Nohy natažené před sebe.
-    for (const posun of [0, 14]) {
-      noha(ctx, B, [[-s * 10, -40], [s * 40, -18 - posun / 2], [s * 96, -12 - posun]]);
-      spicka(ctx, B, s * 96, -12 - posun, s * Math.PI / 2);
-    }
-    // Tutu rozprostřené na zemi.
+  /** Vzpřímený, ale ne plný šálek: je vidět vnitřní stěna a káva níž. */
+  vykresliNeplnySalek(ctx, vrchY) {
+    const k = this.kavaVSalku;
+    ctx.save();
     ctx.beginPath();
-    ctx.ellipse(0, -34, 86, 24, 0, 0, Math.PI * 2);
-    ctx.fillStyle = B.ruzova;
+    ctx.ellipse(0, vrchY + 1, 54, 10, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.cukrStin;
     ctx.fill();
-    ctx.stroke();
-    const hrudY = -96;
-    this.ruce = 'klid';
-    this.vykresliRuce(ctx, B, hrudY, -1);
-    this.vykresliTelo(ctx, B, -38, hrudY);
-    this.vykresliRuce(ctx, B, hrudY, 1);
-    this.vykresliSalek(ctx, B, hrudY - 12, true);
+    ctx.clip();
+    if (k > 0) {
+      ctx.beginPath();
+      ctx.ellipse(0, vrchY + 1 + (1 - k) * 16, 54 - (1 - k) * 8, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.kava;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Káva rozlitá po parketu: vyteče z ležícího šálku a rozteče se
+   * kolem celé baletky. (Leží na stranu, kam se kouká.)
+   */
+  vykresliKaluz(ctx) {
+    const k = this.kaluz;
+    const s = this.smer;
+    const usta = this.stredX + s * 305;   // kde leží okraj šálku
+    const stred = this.stredX + s * 170;  // střed celé baletky
+    const x = usta + (stred - usta) * k;
+    const y = UROVEN_PODLAHY + 34;
+    ctx.save();
+    for (const [mira, barva] of [[1, BARVY.hracObrys], [0.985, BARVY.kavaSvetla], [0.95, BARVY.kava]]) {
+      // Nepravidelný okraj (louže, ne přesná elipsa).
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const u = (i / 40) * Math.PI * 2;
+        const vlna = 1 + 0.05 * Math.sin(u * 3 + 1) + 0.04 * Math.sin(u * 5);
+        ctx.lineTo(x + Math.cos(u) * 270 * k * vlna * mira, y + Math.sin(u) * 42 * Math.sqrt(k) * vlna * mira);
+      }
+      ctx.closePath();
+      ctx.fillStyle = barva;
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /** Bublina s textem nad šálkem (♪, ?!). */
@@ -638,6 +663,27 @@ export class Ballerina extends Boss {
 // ------------------------------------------------------------
 // Pomocné kreslicí funkce
 // ------------------------------------------------------------
+
+/** Ruka: rameno – loket – dlaň. */
+function vykresliRuku(ctx, B, rameno, loket, dlan) {
+  ctx.beginPath();
+  ctx.moveTo(rameno.x, rameno.y);
+  ctx.lineTo(loket.x, loket.y);
+  ctx.lineTo(dlan.x, dlan.y);
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = B.kuze;
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.beginPath();
+  ctx.arc(dlan.x, dlan.y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = B.kuze;
+  ctx.fill();
+  ctx.stroke();
+}
 
 /** Noha: lomená čára přes body (kyčel, koleno, kotník) – obrys a kůže. */
 function noha(ctx, B, body) {

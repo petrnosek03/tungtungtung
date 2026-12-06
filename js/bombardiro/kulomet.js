@@ -28,6 +28,7 @@ import { odectiCas } from '../casovac.js';
 export class Kulomet {
   constructor() {
     this.faze = 'presun';
+    this.smer = 1;          // kterým směrem střílí
     this.cilX = 0;          // kam (x) boss přeletí
     this.zbyvaDavek = 0;    // kolik dávek ještě vystřelí
     this.druhDavky = null;  // 'vysoko', 'nizko' nebo 'stena'
@@ -100,6 +101,7 @@ export class Kulomet {
       // Výška, ve které tlama míří přesně do výšky vysoké dávky.
       const cilY = KULOMET.yVysoka - boss.posunUsti('vysoko').y - boss.vyska / 2;
       boss.smer = boss.x < SIRKA_PLATNA / 2 ? 1 : -1; // čelem do arény
+      this.smer = boss.smer;
       boss.houpe = false; // při střelbě se nehoupe – kulky letí přesně
       if (boss.letNa(this.cilX, cilY, KULOMET.rychlostPresunu, dt)) {
         this.faze = 'davky';
@@ -118,6 +120,17 @@ export class Kulomet {
       return true;
     }
     return false;
+  }
+
+  /** Kterým směrem útočí (viz Boss.jeZaZady). */
+  get smerUtoku() {
+    return this.faze === 'davky' ? this.smer : 0;
+  }
+
+  /** Sahur je za zády → útok končí. */
+  prerus(boss) {
+    boss.varovani = null;
+    boss.houpe = true;
   }
 
   /**

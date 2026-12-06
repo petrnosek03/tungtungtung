@@ -12,6 +12,9 @@ import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
 
 const S = SCENKY_BALLERINA;
 
+const ZAKLON = 0.18; // rad – jak se zakloní s rukou na čele
+const VLEZE = 1.4;   // rad – úklon, když leží (špička i šálek u země)
+
 // -------------------------------------------------------------
 // Úvod
 // -------------------------------------------------------------
@@ -110,9 +113,10 @@ export class UvodBalleriny {
 // -------------------------------------------------------------
 // Vždy stejný průběh (pevné délky):
 //   'presun' – doklouže doprostřed sálu,
-//   'toceni' – točí se v piruetě, pomaleji a pomaleji, a vrávorá,
-//   'pad'    – usedne na zem (omámená),
-//   'lezi'   – lístky růží padají; Sahur třikrát ťukne pálkou.
+//   'celo'   – dramaticky si dá ruku na čelo a zakloní se,
+//   'kymaceni' – kymácí se ze strany na stranu, čím dál víc,
+//   'pad'    – skácí se na zem,
+//   'lezi'   – káva z šálku se rozlije kolem ní, lístky růží padají; Sahur třikrát ťukne pálkou.
 // (Jméno 'lezi' kvůli main.js – stejné jako u ostatních bossů.)
 export class PorazkaBalleriny {
   /**
@@ -129,10 +133,10 @@ export class PorazkaBalleriny {
     this.startX = boss.stredX;
     this.startY = boss.y;
     boss.postoj();
-    boss.ruce = 'roztazene';
-    // Usedne na stranu, kde Sahur NENÍ – ať je na oba dobře vidět.
+    // Lehne si na stranu, kde Sahur NENÍ – ať je na oba dobře vidět.
     const sahurVlevo = hrac.x + hrac.sirka / 2 < SIRKA_PLATNA / 2;
-    this.cilX = SIRKA_PLATNA / 2 + (sahurVlevo ? 1 : -1) * 120;
+    boss.smer = sahurVlevo ? 1 : -1;
+    this.cilX = SIRKA_PLATNA / 2 + boss.smer * 120;
 
     // Sahur: konec kotoulu, blikání a zařízení – ať je ve scénce vidět.
     if (hrac.casKotoulu > 0) {
@@ -165,38 +169,53 @@ export class PorazkaBalleriny {
       boss.postavNa(this.startX + (this.cilX - this.startX) * e);
       boss.y += (this.startY - (UROVEN_PODLAHY - boss.vyska)) * (1 - e);
       if (t === 1) {
-        this.faze = 'toceni';
+        this.faze = 'celo';
         this.cas = 0;
-        boss.ruce = 'nahoru';
-        boss.noha = { typ: 'passe', mira: 1 };
+        boss.ruce = 'celo';
+        boss.bublina = '…';
       }
       return false;
     }
 
-    if (this.faze === 'toceni') {
-      // Rychlost otáčení klesá z 14 rad/s k nule; vrávorá čím dál víc.
-      const t = Math.min(this.cas / S.porazka.zpomaleni, 1);
-      boss.toceni += 14 * (1 - t) * dt;
-      boss.naklon = Math.sin(this.cas * 9) * 0.12 * t;
+    if (this.faze === 'celo') {
+      // Zakloní se (od směru pohledu) a pomalu zavře oči.
+      const t = Math.min(this.cas / S.porazka.celo, 1);
+      const e = t * t * (3 - 2 * t);
+      boss.naklon = -boss.smer * ZAKLON * e;
+      boss.naklonHlavy = -boss.smer * 0.2 * e;
+      boss.zavreneOci = t > 0.5;
+      if (t === 1) {
+        this.faze = 'kymaceni';
+        this.cas = 0;
+        boss.bublina = null;
+      }
+      return false;
+    }
+
+    if (this.faze === 'kymaceni') {
+      // Dva a půl kyvu: začne v záklonu a skončí v předklonu.
+      const t = Math.min(this.cas / S.porazka.kymaceni, 1);
+      const kyv = -Math.cos(t * Math.PI * 5);
+      boss.naklon = boss.smer * kyv * (ZAKLON + 0.12 * t);
+      boss.naklonHlavy = boss.smer * kyv * 0.2;
+      boss.drep = 0.35 * t;
       if (t === 1) {
         this.faze = 'pad';
         this.cas = 0;
-        boss.toceni = 0;
-        boss.noha = null;
-        boss.ruce = 'roztazene';
-        boss.omamena = true;
       }
       return false;
     }
 
     if (this.faze === 'pad') {
+      // Padá jako strom: čím dál rychleji. Vleže je trochu z boku
+      // (toceni zúží tutu, ať neleží pod podlahou).
       const t = Math.min(this.cas / S.porazka.pad, 1);
-      boss.drep = t;
-      boss.naklon = boss.smer * 0.2 * t;
+      const e = t * t;
+      boss.naklon = boss.smer * (ZAKLON + 0.12 + (VLEZE - ZAKLON - 0.12) * e);
+      boss.naklonHlavy = boss.smer * 0.2;
+      boss.toceni = 1 * e;
+      boss.drep = 0.35 * (1 - t);
       if (t === 1) {
-        boss.naklon = 0;
-        boss.drep = 0;
-        boss.sedi = true;
         this.otres = S.porazka.otres;
         this.listky.push(...vytvorListky(24));
         this.faze = 'lezi';
@@ -205,6 +224,10 @@ export class PorazkaBalleriny {
       return false;
     }
 
+    // Káva vyteče ze šálku a rozlije se kolem ní.
+    const rozlito = Math.min(this.cas / S.porazka.rozliti, 1);
+    boss.kaluz = 1 - (1 - rozlito) * (1 - rozlito);
+    boss.kavaVSalku = 1 - boss.kaluz;
     // faze === 'lezi'
     return this.cas >= S.porazka.konec + SCENKY.porazka.dobeh;
   }
@@ -214,7 +237,7 @@ export class PorazkaBalleriny {
     return this.faze === 'lezi' && this.cas >= S.porazka.konec;
   }
 
-  /** Přiblížení během piruety a pádu, po dopadu návrat (+ otřes). */
+  /** Přiblížení během omdlévání a pádu, po dopadu návrat (+ otřes). */
   get kamera() {
     const P = S.porazka;
     let podil;

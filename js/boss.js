@@ -27,6 +27,9 @@
 
 import { odectiCas } from './casovac.js';
 
+/** O kolik px za středem bosse musí Sahur být, aby byl "za zády". */
+const ZA_ZADY = 40;
+
 export class Boss {
   /**
    * @param {object} nastaveni – čísla bosse z config.js (sirka, vyska,
@@ -163,7 +166,11 @@ export class Boss {
 
     if (this.utok !== null) {
       // --- Probíhá útok ---
-      const hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
+      let hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
+      if (!hotovo && this.jeZaZady(hrac)) {
+        this.utok.prerus(this);
+        hotovo = true;
+      }
       if (hotovo) {
         this.posledniUtok = this.nazevUtoku;
         this.utok = null;
@@ -199,6 +206,17 @@ export class Boss {
     this.nazevUtoku = nazev;
     this.utok = this.tovarna[nazev]();
     this.utok.zacni(this, svet, hrac);
+  }
+
+  /**
+   * Útočí boss jedním směrem a Sahur se mu dostal za záda? Takový útok
+   * se hned přeruší (a boss se k Sahurovi otočí). Týká se jen útoků,
+   * které mají "smerUtoku" (-1 nebo 1; 0 = zrovna nemíří) a "prerus".
+   */
+  jeZaZady(hrac) {
+    if (!this.utok.smerUtoku) return false;
+    const odBosse = hrac.x + hrac.sirka / 2 - (this.x + this.sirka / 2);
+    return odBosse * this.utok.smerUtoku < -ZA_ZADY;
   }
 
   /** Otočí se čelem k Sahurovi. */

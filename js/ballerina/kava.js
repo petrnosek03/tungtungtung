@@ -5,7 +5,8 @@
 //   'odstup' – odklouže ke zdi dál od Sahura; ve zbytku sálu se
 //              objeví úzké kostky cukru (plošiny) – schody ke stropu,
 //   'naklon' – nakloní šálek (varování), sál začne hnědnout,
-//   'liti'   – z šálku se lije káva a hladina stoupá od podlahy až
+//   'liti'   – z šálku se lije káva (a v šálku jí ubývá, až je
+//              prázdný) a hladina stoupá od podlahy až
 //              těsně pod strop. Káva zraňuje – je potřeba vyskákat
 //              po kostkách až na tu nejvyšší a tam přečkat,
 //   'drzeni' – hladina chvíli stojí u stropu (s mlékem déle).
@@ -17,7 +18,7 @@
 // Zasáhne-li káva Sahura, hned opadne – zraní jen jednou (a Sahur
 // přitom přijde o mléko).
 // Baletku káva nadnáší, takže šálek čouhá nad hladinou a proud je
-// pořád vidět.
+// pořád vidět. Dokud ji nadnáší, míčky ji netrefí.
 // =============================================================
 
 import { KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
@@ -91,6 +92,10 @@ export class Kava {
     }
 
     if (this.faze === 'liti') {
+      // Co je v sále, už není v šálku; čím míň v něm zbývá, tím víc ho klopí.
+      const vylito = (UROVEN_PODLAHY - this.hladina.y) / (UROVEN_PODLAHY - KAVA.vrchHladiny);
+      boss.kavaVSalku = 1 - vylito;
+      boss.naklonHlavy = boss.smer * (KAVA.uhelHlavy + KAVA.doklopeni * vylito);
       if (this.hladina.faze === 'drzeni') {
         this.faze = 'drzeni';
         this.cas = hrac.zarizeni === 'mleko' ? MLEKO.drzeni : KAVA.drzeni;
@@ -121,6 +126,7 @@ export class Kava {
     if (this.faze === 'odtok') {
       const zbyva = this.cas / this.dobaOdtoku; // 1 → 0
       boss.kavaTon = Math.min(boss.kavaTon, zbyva);
+      boss.kavaVSalku = Math.max(boss.kavaVSalku, 1 - zbyva); // káva se vrací do šálku
       boss.naklon = boss.smer * KAVA.uhelNaklonu * zbyva;
       if (this.cas > 0) return false;
       this.uklid(boss);
@@ -161,7 +167,11 @@ export class Kava {
 
   /** Káva baletku nadnáší: okraj šálku drží kousek nad hladinou. */
   nadnes(boss) {
-    const okrajNaZemi = UROVEN_PODLAHY - 207; // y okraje nakloněného šálku, když stojí
+    // y okraje nakloněného šálku, kdyby stála na zemi. (Čím víc ho klopí,
+    // tím je okraj níž. Narovnaný šálek má okraj výš, ale kvůli tomu se
+    // nepotopí – proto aspoň -207.)
+    const okraj = bodSalku(boss, boss.smer * 57, -310).y - boss.spodek;
+    const okrajNaZemi = UROVEN_PODLAHY + Math.max(-207, okraj);
     const zdvih = Math.max(0, okrajNaZemi + KAVA.salekNadHladinou - this.hladina.y);
     boss.y = UROVEN_PODLAHY - boss.vyska - zdvih;
   }
@@ -174,6 +184,12 @@ export class Kava {
     boss.kavaTon = 0;
     boss.naklon = 0;
     boss.naklonHlavy = 0;
+    boss.kavaVSalku = 1;
+  }
+
+  /** Nadnáší ji právě káva? (míčky ji netrefí) */
+  get plave() {
+    return ['liti', 'drzeni', 'mleko', 'odtok'].includes(this.faze);
   }
 
   /** Teče právě káva ze šálku? (kresba proudu) */
@@ -391,6 +407,8 @@ export class HladinaKavy {
     // Čelo proudu na začátku teprve padá – má stejné zrychlení jako proud.
     const konecY = Math.min(this.y + 5, okraj.y + (PAD_KAVY * this.cas * this.cas) / 2);
     const dobaPadu = Math.sqrt((2 * (konecY - okraj.y)) / PAD_KAVY);
+    // Dochází-li káva v šálku, proud zeslábne.
+    const sila = Math.min(1, 0.25 + this.boss.kavaVSalku * 5);
     // Body levého a pravého kraje proudu odshora dolů.
     const vnejsi = [];
     const vnitrni = [];
@@ -400,7 +418,7 @@ export class HladinaKavy {
       // Dole se proud maličko vlní (čím níž, tím víc).
       const vlneni = Math.sin(y / 26 - this.t * 22) * Math.min(t * 5, 1.6);
       const x = okraj.x + s * 70 * t + vlneni;
-      const pul = 5.5 + 7 * Math.exp(-t * 9);
+      const pul = (5.5 + 7 * Math.exp(-t * 9)) * sila;
       vnejsi.push([x + s * pul, y - (i === 0 ? 7 : 0)]);
       vnitrni.push([x - s * pul, y + (i === 0 ? 3 : 0)]);
     }
