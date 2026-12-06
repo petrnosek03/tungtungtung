@@ -125,7 +125,7 @@ export const NALET = {
   // Každý další přelet letí opačným směrem a bomby padají o půl
   // rozestupu vedle – přesně do mezer z minulého přeletu. Kdo by
   // zůstal stát v mezeře, dostane zásah; je potřeba se přesunout.
-  pocetPreletu: [2, 2, 3],
+  pocetPreletu: [1, 1, 1],   // 1 – ať se útoky víc střídají
   // Jak dlouho (s) je boss mimo obrazovku, než se otočí na další přelet.
   // Bez téhle chvilky by u kraje arény padla bomba zpáteční cesty hned
   // po té poslední – kotoul by se nestihl znovu nabít.
@@ -237,7 +237,7 @@ export const STREMHLAV = {
   casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
-  pocetPadu: [2, 2, 3],   // kolik pádů za útok (podle vzteku)
+  pocetPadu: [1, 1, 1],   // kolik pádů za útok (1 – ať se útoky víc střídají)
   // Rázové vlny posílá, až když má boss nejvýš tuto část životů (0,5 = polovina).
   vlnyPodZivoty: 0.5,
   vlna: {
