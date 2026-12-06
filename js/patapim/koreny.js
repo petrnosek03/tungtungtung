@@ -114,8 +114,9 @@ export class Koren {
         this.zivy = false;
       }
     }
-    // Zraňuje, jen když trčí aspoň kousek ze země.
-    this.skodi = this.vyska > 10;
+    // Zraňuje, jen když trčí aspoň kousek ze země – a ne, když už
+    // zajíždí zpátky (Sahur se může hned vrátit, kudy přišel).
+    this.skodi = this.vyska > 10 && this.faze !== 'zasunuti';
   }
 
   vykresli(ctx) {

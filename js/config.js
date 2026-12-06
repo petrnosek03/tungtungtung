@@ -370,8 +370,8 @@ export const KORENY = {
   rozestup: [0.35, 0.35, 0.45], // s mezi kořeny (při 2 kořenech naráz víc)
   varovani: 0.52,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
-  nahore: 0.35,             // s – trčí nahoře
-  zasunuti: 0.15,           // s – zajede zpátky
+  nahore: 0.3,              // s – trčí nahoře (vysunutí + nahoře + zasunutí = 0,5 s)
+  zasunuti: 0.12,           // s – zajede zpátky (už nezraňuje – dá se jít zpět)
   sirka: 54,
   vyska: 250,               // nejvyšší skok Sahura sahá asi 180 px nad zem
   druhyOdVzteku: 2,         // od tohoto vzteku vyráží 2 kořeny naráz
@@ -396,15 +396,16 @@ export const KAMEN = {
 // Kmeny plavou s proudem; zachrání kterýkoli z nich.
 export const POVODEN = {
   dupnuti: 0.45,            // s – dvě dupnutí, kmeny padají
-  predVodou: 0.35,          // s – potok se vzdouvá (varování), pak voda vyrazí
+  predVodou: 0.8,           // s – potok se vzdouvá (varování), pak voda vyrazí;
+                            //     kmeny už leží – je čas na ně doskočit
   pocetKmenu: [3, 3, 2],
   sirkaKmene: 100,
   tloustkaKmene: 24,
   odPotoka: 300,         // px od pravé zdi (potok), kam kmeny nepadají
-  rychlostCela: 1300,       // px/s – jak rychle se voda přežene arénou
+  rychlostCela: 700,        // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne
-  trvani: [1.8, 1.9, 2.0],  // s – jak dlouho je zaplaveno (od vyražení vody z potoka)
+  trvani: [2.6, 2.7, 2.8],  // s – jak dlouho je zaplaveno (od vyražení vody z potoka)
   proud: [110, 130, 150],   // px/s – kmeny plavou doleva
   odtok: 0.4,               // s – voda opadne
 };
