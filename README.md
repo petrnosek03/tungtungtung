@@ -47,6 +47,7 @@ index.html      stránka se hrou (canvas)
 server.py       vývojový server bez mezipaměti
 css/styl.css    vycentrování a škálování plátna
 js/main.js      vstupní bod – poskládá hru, řídí stavy (hra / prohra / výhra), spustí smyčku
+js/nacti.js     spustí hru vždy v nejnovější verzi (kontrola souborů v prohlížeči)
 js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy)
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
