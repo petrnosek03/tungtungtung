@@ -406,7 +406,7 @@ export const KORENY = {
   rozestup: [0.35, 0.35, 0.45], // s mezi kořeny (při 2 kořenech naráz víc)
   varovani: 0.52,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
-  nahore: 0.3,              // s – trčí nahoře (vysunutí + nahoře + zasunutí = 0,5 s)
+  nahore: 0.15,             // s – trčí nahoře; pak hned zajede – za Sahurem je rychle volno
   zasunuti: 0.12,           // s – zajede zpátky (už nezraňuje – dá se jít zpět)
   sirka: 54,
   vyska: 250,               // nejvyšší skok Sahura sahá asi 180 px nad zem
