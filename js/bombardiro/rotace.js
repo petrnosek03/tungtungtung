@@ -14,8 +14,9 @@
 //   Po posledním věnci útok končí.
 // =============================================================
 
-import { ROTACE, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { ROTACE, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { vykresliKulku } from './kulomet.js';
 
 export class Rotace {
   constructor() {
@@ -129,18 +130,6 @@ export class SikmaKulka {
   }
 
   vykresli(ctx) {
-    const delka = 24 / ROTACE.rychlostKulky;
-    ctx.strokeStyle = BARVY.kulka;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = this.polomer;
-    ctx.beginPath();
-    ctx.moveTo(this.x - this.vx * delka, this.y - this.vy * delka);
-    ctx.lineTo(this.x, this.y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = BARVY.kulka;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.polomer, 0, Math.PI * 2);
-    ctx.fill();
+    vykresliKulku(ctx, this.x, this.y, this.polomer, Math.atan2(this.vy, this.vx));
   }
 }

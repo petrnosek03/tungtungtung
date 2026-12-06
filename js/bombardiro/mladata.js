@@ -240,7 +240,7 @@ export class Mlade {
     this.vy = -this.gravitaceOblouku * T / 2;
   }
 
-  /** Malý krokodýl: tělo, ocásek, hlava s tlamičkou, nožky. */
+  /** Malý krokodýl: ocásek, nožky, tělo s ostny, hlava se zuby. */
   vykresli(ctx) {
     ctx.save();
     ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2);
@@ -260,49 +260,77 @@ export class Mlade {
       ctx.rotate(Math.atan2(this.vy, Math.abs(this.vx)) * 0.6);
     }
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     const pul = this.sirka / 2;
+    const kuze = BARVY.mlade;
+    const obrazec = (body, barva) => {
+      ctx.beginPath();
+      for (const [x, y] of body) ctx.lineTo(x, y);
+      ctx.closePath();
+      ctx.fillStyle = barva;
+      ctx.fill();
+      ctx.stroke();
+    };
     // Nožky – cupitají (při plazení pomalu, při výpadu rychle).
     const rychlostNozek = this.faze === 'vypad' ? 45 : 18;
-    const krok = this.faze === 'priprava' ? 0 : Math.sin(this.animace * rychlostNozek) * 3;
-    ctx.fillStyle = BARVY.bombardiroTmave;
-    for (const [x, posun] of [[-pul * 0.4, krok], [pul * 0.3, -krok]]) {
-      ctx.fillRect(x - 4, 4 + posun, 8, 10);
+    const krok = this.faze === 'priprava' ? 0 : Math.sin(this.animace * rychlostNozek) * 4;
+    for (const [x, posun] of [[-pul * 0.5, krok], [pul * 0.15, -krok]]) {
+      obrazec([[x - 4, 3], [x + 4, 3], [x + 8 + posun, 13], [x - 2 + posun, 13]], BARVY.mladeTmave);
     }
-    // Ocásek.
-    ctx.fillStyle = BARVY.bombardiro;
+    // Ocásek se vlní.
+    const vlni = Math.sin(this.animace * 16) * 4;
     ctx.beginPath();
-    ctx.moveTo(-pul + 6, -2);
-    ctx.lineTo(-pul - 14, 4);
-    ctx.lineTo(-pul + 6, 8);
+    ctx.moveTo(-pul + 10, -5);
+    ctx.quadraticCurveTo(-pul - 6, -3, -pul - 16, vlni - 2);
+    ctx.quadraticCurveTo(-pul - 4, 8, -pul + 10, 8);
     ctx.closePath();
+    ctx.fillStyle = kuze;
     ctx.fill();
     ctx.stroke();
-    // Tělo.
+    // Ostny a tělo se světlým břichem.
+    for (const x of [-16, -8, 0]) obrazec([[x - 4, -6], [x - 2, -14], [x + 4, -6]], BARVY.mladeTmave);
     ctx.beginPath();
-    ctx.roundRect(-pul + 4, -this.vyska / 2 + 4, this.sirka - 14, this.vyska - 10, 8);
+    ctx.ellipse(-4, 1, pul - 7, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = kuze;
     ctx.fill();
-    ctx.stroke();
-    // Hlava s tlamičkou (při přípravě dokořán).
-    const tlama = this.faze === 'priprava' ? 0.7 : Math.abs(Math.sin(this.animace * 14)) * 0.5;
     ctx.save();
-    ctx.translate(pul - 12, -2);
-    ctx.beginPath();
-    ctx.roundRect(0, -6, 18, 7, 3);
-    ctx.fill();
-    ctx.stroke();
-    ctx.rotate(tlama);
-    ctx.beginPath();
-    ctx.roundRect(0, 1, 16, 6, 3);
-    ctx.fill();
-    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = BARVY.mladeBricho;
+    ctx.fillRect(-pul, 5, this.sirka, 8);
     ctx.restore();
+    ctx.stroke();
+    // Hlava: dolní čelist se otevírá (při přípravě dokořán), pak horní.
+    const tlama = this.faze === 'priprava' ? 0.7 : 0.1 + Math.abs(Math.sin(this.animace * 14)) * 0.4;
+    ctx.save();
+    ctx.translate(pul - 16, 0);
+    ctx.save();
+    ctx.rotate(tlama);
+    obrazec([[-2, 0], [21, 0], [21, 5], [0, 7]], BARVY.mladeBricho);
+    ctx.restore();
+    ctx.lineWidth = 1.2;
+    for (const x of [8, 13, 18]) obrazec([[x, 0], [x + 2, 5], [x + 4, 0]], BARVY.zuby);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-5, 1);
+    ctx.quadraticCurveTo(-6, -13, 4, -13);
+    ctx.quadraticCurveTo(10, -12, 12, -7);
+    ctx.quadraticCurveTo(24, -9, 24, 1);
+    ctx.closePath();
+    ctx.fillStyle = kuze;
+    ctx.fill();
+    ctx.stroke();
     // Oko (při přípravě červené – varování).
+    ctx.lineWidth = 2;
     ctx.fillStyle = this.faze === 'priprava' ? BARVY.znacka : BARVY.zuby;
     ctx.beginPath();
-    ctx.arc(pul - 10, -10, 4, 0, Math.PI * 2);
+    ctx.arc(4, -9, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = BARVY.hracObrys;
+    ctx.fillRect(4.5, -11.5, 1.8, 5);
+    ctx.restore();
     ctx.restore();
   }
 }

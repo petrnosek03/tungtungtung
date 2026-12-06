@@ -67,6 +67,9 @@ js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porá�
 js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)
 js/bombardiro/  boss Bombardiro Crocodilo
   bombardiro.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
+  kresba.js       vzhled letadla-krokodýla a bomby
+  pohyb.js        plynulé animace, kouř, prach, nábojnice (jen pro oko)
+  letiste.js      kulisy letiště (radar, mraky, hangár, rudá obloha v zuřivosti)
   nalet.js        útok nálet – přelet horem a shazování bomb
   bomba.js        značka dopadu, bomba se stínem a její výbuch
   kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)

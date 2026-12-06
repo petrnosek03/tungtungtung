@@ -19,7 +19,7 @@
 // nové soubory, aniž bychom tenhle soubor přepisovali.
 // =============================================================
 
-import { BOMBARDIRO, RPG, BARVY } from '../config.js';
+import { BOMBARDIRO, RPG, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { RpgPredmet } from '../rpg.js';
 import { prekryvaji } from '../kolize.js';
@@ -30,6 +30,8 @@ import { Stremhlav } from './stremhlav.js';
 import { Sestreleni } from './sestreleni.js';
 import { Mladata } from './mladata.js';
 import { Rotace } from './rotace.js';
+import { Pohyb } from './pohyb.js';
+import { vykresliBombardira } from './kresba.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 // Nový útok = nový řádek tady + nový soubor.
@@ -72,6 +74,8 @@ export class Bombardiro extends Boss {
     this.dotekZranuje = true;  // false = sestřelený, dotyk Sahura nezraní
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
     this.otevreniCelisti = 0; // 0 = zavřená tlama, 1 = dokořán (cvakání ve scénce)
+    this.pohled = { x: 1, y: 0.5 }; // kam kouká oko (x dopředu, y dolů; -1 až 1)
+    this.pohyb = new Pohyb();  // plynulé animace, kouř, nábojnice… (jen pro oko)
   }
 
   /**
@@ -86,6 +90,11 @@ export class Bombardiro extends Boss {
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
     if (!prekryvaji(this.hitboxMicku, hrac)) this.bezDoteku = false;
+    // Oko sleduje Sahura.
+    const dx = (hrac.x + hrac.sirka / 2 - this.x - this.sirka / 2) * this.smer;
+    const dy = hrac.y - this.y;
+    const d = Math.hypot(dx, dy) || 1;
+    this.pohled = { x: dx / d, y: dy / d };
   }
 
   /** Sestřelený boss Sahura dotekem nezraní (ani když mu Sahur proklouzl za záda). */
@@ -214,128 +223,90 @@ export class Bombardiro extends Boss {
   }
 
   /**
-   * Nakreslí bosse. Zatím jednoduché tvary, ať je poznat
-   * letadlo s krokodýlí hlavou a kam se dívá.
-   * Kreslíme ho "otočeného doprava" kolem jeho středu
-   * a pro pohled doleva ho celé zrcadlíme (scale -1).
-   * Čísla v kresbě jsou navržená pro bosse širokého 220 px;
-   * "meritko" je zvětší na skutečnou velikost z config.js.
+   * Nakreslí bosse: stín, kouř a čáry za ním, letadlo, svítící hlavně
+   * a nakonec nábojnice a prach před ním. Samotné letadlo je v kresba.js,
+   * jeho plynulé pohyby v pohyb.js.
    * @param {CanvasRenderingContext2D} ctx
    */
   vykresli(ctx) {
-    // Houpání ve vzduchu – jen vizuální (hitbox se nehýbe).
+    const pohyb = this.pohyb;
+    pohyb.posun(this);
     const meritko = this.meritko;
-    const houpani = this.houpani;
-    const zasazen = this.casZasahu > 0;
-    const telo = zasazen ? BARVY.bombardiroZasah : BARVY.bombardiro;
-    const tmave = zasazen ? BARVY.bombardiroZasah : BARVY.bombardiroTmave;
+    const stredX = this.x + this.sirka / 2;
+    const stredY = this.y + this.vyska / 2 + this.houpani;
+
+    // Stín na zemi: čím výš letí, tím je menší a slabší.
+    const vyska = Math.max(UROVEN_PODLAHY - this.y - this.vyska, 0);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.28 - vyska / 2400, 0.06);
+    ctx.fillStyle = BARVY.hracObrys;
+    ctx.beginPath();
+    ctx.ellipse(stredX, UROVEN_PODLAHY + 6, Math.max(160 - vyska * 0.15, 70), 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    pohyb.vykresliVzadu(ctx);
 
     ctx.save();
-    ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2 + houpani);
+    ctx.translate(stredX - this.smer * pohyb.zpetnyRaz * 8, stredY);
     // Náklon: kladný úhel = nosem dolů. Při pohledu doleva je nos
     // vlevo, proto úhel násobíme směrem.
-    ctx.rotate(this.naklon * this.smer);
-    // Zvětšení + zrcadlení: smer = -1 → otočí se doleva.
-    ctx.scale(this.smer * meritko, meritko);
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3 / meritko; // obrys stejně silný jako u ostatních věcí
-
-    // Ocasní ploutev (vzadu = vlevo).
-    ctx.beginPath();
-    ctx.moveTo(-104, 0);
-    ctx.lineTo(-96, -46);
-    ctx.lineTo(-66, 0);
-    ctx.closePath();
-    ctx.fillStyle = tmave;
-    ctx.fill();
-    ctx.stroke();
-
-    // Trup.
-    ctx.beginPath();
-    ctx.roundRect(-104, -12, 170, 42, 20);
-    ctx.fillStyle = telo;
-    ctx.fill();
-    ctx.stroke();
-
-    // Křídlo s motorem a vrtulí.
-    ctx.beginPath();
-    ctx.roundRect(-44, 4, 92, 14, 6);
-    ctx.fillStyle = tmave;
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(30, 22, 10, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.bomba;
-    ctx.fill();
-    // Vrtule – rychle se točící elipsa (šířka se mění s časem).
-    ctx.beginPath();
-    ctx.ellipse(42, 22, 3, 16 * Math.abs(Math.sin(this.cas * 40)) + 2, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Kulometná věžička pod břichem (střílí nízké dávky).
-    ctx.beginPath();
-    ctx.roundRect(22, 28, 30, 14, 4);
-    ctx.fillStyle = tmave;
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = BARVY.bomba;
-    ctx.fillRect(44, USTI_V_KRESBE.nizko.y - 3, USTI_V_KRESBE.nizko.x - 44, 6);
-
-    // Krokodýlí hlava vepředu: horní a dolní čelist.
-    ctx.beginPath();
-    ctx.roundRect(56, -10, 54, 22, 6);
-    ctx.fillStyle = telo;
-    ctx.fill();
-    ctx.stroke();
-    // Dolní čelist se otáčí kolem "pantu" vzadu (bod 56, 14) –
-    // otevreniCelisti 1 = otevřená asi o 35°.
-    ctx.save();
-    ctx.translate(56, 14);
-    ctx.rotate(this.otevreniCelisti * 0.6);
-    ctx.beginPath();
-    ctx.roundRect(0, 0, 48, 12, 5);
-    ctx.fill();
-    ctx.stroke();
+    ctx.rotate(pohyb.naklon * this.smer);
+    // Zvětšení + zrcadlení (smer = -1 → otočí se doleva). Převalení:
+    // svislé měřítko podle cos úhlu, letadlo se tak překlopí břichem nahoru.
+    const prevraceni = Math.cos(pohyb.prevalovani);
+    const sy = (prevraceni < 0 ? -1 : 1) * Math.max(Math.abs(prevraceni), 0.2);
+    ctx.scale(this.smer * meritko, meritko * sy);
+    vykresliBombardira(ctx, {
+      cas: this.cas,
+      linka: 3 / meritko, // obrys stejně silný jako u ostatních věcí
+      celist: pohyb.celist,
+      vrtule: pohyb.vrtule,
+      pohled: this.pohled,
+      vyraz: pohyb.vyraz,
+      zasazen: this.casZasahu > 0,
+      bomba: pohyb.bomba,
+    });
+    this.vykresliHlavne(ctx);
     ctx.restore();
 
-    // Zuby – bílé trojúhelníčky mezi čelistmi.
-    ctx.fillStyle = BARVY.zuby;
-    for (let zubX = 62; zubX <= 100; zubX += 8) {
-      ctx.beginPath();
-      ctx.moveTo(zubX, 12);
-      ctx.lineTo(zubX + 4, 18);
-      ctx.lineTo(zubX + 8, 12);
-      ctx.closePath();
-      ctx.fill();
-    }
+    pohyb.vykresliVpredu(ctx, this);
+  }
 
-    // Oko na hlavě.
-    ctx.beginPath();
-    ctx.arc(68, -16, 8, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.zuby;
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(71, -16, 3, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.hracObrys;
-    ctx.fill();
-
-    // Varování před dávkou: hlaveň, ze které se bude střílet, svítí
-    // a pulzuje (velikost se mění podle času).
-    // U stěny svítí OBĚ hlavně najednou – hráč pozná, že přijde kotoul.
+  /**
+   * Varování před dávkou: hlaveň, ze které se bude střílet, svítí
+   * a pulzuje. U stěny svítí OBĚ – hráč pozná, že přijde kotoul.
+   * Při výstřelu z ní šlehne plamen.
+   */
+  vykresliHlavne(ctx) {
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3 / this.meritko;
+    ctx.lineJoin = 'round';
+    const usti = (druh) => (druh === 'stena' ? [USTI_V_KRESBE.vysoko, USTI_V_KRESBE.nizko] : [USTI_V_KRESBE[druh]]);
     if (this.varovani !== null) {
-      const body = this.varovani === 'stena'
-        ? [USTI_V_KRESBE.vysoko, USTI_V_KRESBE.nizko]
-        : [USTI_V_KRESBE[this.varovani]];
-      for (const bod of body) {
-        ctx.beginPath();
-        ctx.arc(bod.x, bod.y, 9 + Math.abs(Math.sin(this.cas * 30)) * 5, 0, Math.PI * 2);
+      for (const bod of usti(this.varovani)) {
+        const r = 9 + Math.abs(Math.sin(this.cas * 30)) * 5;
         ctx.fillStyle = BARVY.zablesk;
-        ctx.fill();
-        ctx.stroke();
+        hvezda(ctx, bod.x, bod.y, r * 1.35, r * 0.8, this.cas * 4);
+      }
+    } else if (this.pohyb.zpetnyRaz > 0.35 && this.utok instanceof Kulomet) {
+      for (const bod of usti(this.utok.druhDavky)) {
+        ctx.fillStyle = BARVY.plamen;
+        hvezda(ctx, bod.x + 8, bod.y, 15 * this.pohyb.zpetnyRaz, 7 * this.pohyb.zpetnyRaz, this.cas * 50);
       }
     }
-
-    ctx.restore();
   }
+}
+
+/** Hvězda s osmi cípy (záblesk u hlavně). */
+function hvezda(ctx, x, y, vnejsi, vnitrni, uhel) {
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const r = i % 2 === 0 ? vnejsi : vnitrni;
+    const u = uhel + (i * Math.PI) / 8;
+    ctx.lineTo(x + Math.cos(u) * r, y + Math.sin(u) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }

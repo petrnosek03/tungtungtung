@@ -797,18 +797,20 @@ export const BARVY = {
   plosina: '#a8763e',
   mic: '#fbf6e9',
   svyMicku: '#a3261b',
-  bombardiro: '#6f7f4a',        // olivová – vojenské letadlo
-  bombardiroTmave: '#4a5732',
-  bombardiroZasah: '#e9edd9',   // krátké probliknutí při zásahu
+  mlade: '#8b8f83',             // mláďata Bombardira
+  mladeTmave: '#4b5046',
+  mladeBricho: '#d8d4be',
   zuby: '#fbf6e9',
-  bomba: '#2b2b2b',
   vybuch: '#e8892b',
   vybuchStred: '#f6d365',
   stin: 'rgba(43, 26, 14, 0.35)',
   zivotyBosse: '#a3261b',
   znacka: '#a3261b',
-  kulka: '#2b1a0e',
+  kulka: '#2b1a0e',              // obrys náboje
+  naboj: '#ffcf3a',
   zablesk: '#f6d365',            // svítící hlaveň před dávkou (varování)
+  kourMotoru: '#4a4742',         // kouř z motorů zuřivého Bombardira
+  prach: '#b5a68a',              // prach po dopadu letadla
   kour: '#8c8070',               // dohasínající výbuch (už neškodí)
   vlna: '#7a5a3a',               // rázová vlna po dopadu bosse
   rpg: '#556b2f',                // raketomet (olivový)
@@ -827,15 +829,24 @@ export const BARVY = {
   text: '#2b1a0e',
   palka: '#e8c795',              // pálka Sahura
   // Bombardiro a letiště
-  oblohaLetiste: '#d6e4e6',
-  mrak: '#f4f1e6',
-  kopce: '#c4cca4',
-  budova: '#b8ab8c',
-  okno: '#9fc3cf',
+  oblohaLetiste: '#a9cdd6',      // nahoře
+  oblohaObzor: '#f3e3c0',        // u obzoru
+  zareLetiste: '#e2703a',        // rudá záře, když boss zuří
+  mrak: '#f7f3e6',
+  mrakStin: '#dcdccf',
+  hory: '#b4c5b8',
+  kopce: '#c1c795',
+  kopceTmave: '#a5ae78',
+  budova: '#cfc09b',
+  budovaStin: '#ab9c79',
+  okno: '#8fbccb',
   vrata: '#9a8d70',
   rukav: '#e8892b',
   asfalt: '#5a554f',
+  asfaltTmavy: '#4c4843',
   caraRanveje: '#e8e0c8',
+  pytel: '#c9b48a',
+  sud: '#a8452f',
   // Patapim a les
   mech: '#7a9a3a',
   mechTmavy: '#4f6b25',

@@ -18,6 +18,7 @@
 // =============================================================
 
 import { BOMBA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { tvarBomby } from './kresba.js';
 
 /**
  * Najde nejvyšší povrch pod bodem (x, y): plošinu, nad kterou bod je,
@@ -143,12 +144,22 @@ export class Bomba {
     ctx.fillStyle = BARVY.stin;
     ctx.fill();
 
-    // Bomba: tmavý kruh se stabilizátorem nahoře.
-    ctx.fillStyle = BARVY.bomba;
-    ctx.fillRect(this.x - this.polomer * 0.6, this.y - this.polomer - 12, this.polomer * 1.2, 12);
+    // Svištící čáry nad bombou a bomba špičkou dolů.
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = BARVY.zuby;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.polomer, 0, Math.PI * 2);
-    ctx.fill();
+    for (const [dx, delka] of [[-24, 50], [0, 80], [24, 50]]) {
+      ctx.moveTo(this.x + dx, this.y - this.polomer * 2);
+      ctx.lineTo(this.x + dx, this.y - this.polomer * 2 - delka);
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    tvarBomby(ctx, this.polomer * 0.9, 3);
+    ctx.restore();
   }
 }
 
@@ -185,31 +196,45 @@ export class Vybuch {
   }
 
   vykresli(ctx) {
-    const stredY = this.povrch - BOMBA.vyskaVybuchu / 2;
+    const sirka = BOMBA.sirkaVybuchu / 2;
+    const vyska = BOMBA.vyskaVybuchu;
+    ctx.save();
+    ctx.lineJoin = 'round';
 
     if (!this.skodi) {
-      // Dohasínání: šedý kouř, který mizí. Jiná barva = "už neškodí".
-      const zbyva = 1 - (this.cas - BOMBA.trvaniVybuchu) / BOMBA.dohasinani; // 1 → 0
-      ctx.globalAlpha = Math.max(zbyva, 0) * 0.6;
-      ctx.beginPath();
-      ctx.ellipse(this.x, stredY - 15, BOMBA.sirkaVybuchu / 2 * 0.8, BOMBA.vyskaVybuchu / 2 * 0.7, 0, 0, Math.PI * 2);
+      // Dohasínání: šedé obláčky stoupají a mizí. Jiná barva = "už neškodí".
+      const zbyva = Math.max(1 - (this.cas - BOMBA.trvaniVybuchu) / BOMBA.dohasinani, 0); // 1 → 0
+      ctx.globalAlpha = zbyva * 0.65;
       ctx.fillStyle = BARVY.kour;
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      for (const [dx, dy, r] of [[-0.55, 0.3, 26], [0, 0.55, 34], [0.5, 0.35, 28], [-0.15, 0.85, 22], [0.3, 0.8, 18]]) {
+        ctx.beginPath();
+        ctx.arc(this.x + dx * sirka, this.povrch - dy * vyska - (1 - zbyva) * 25, r * (0.7 + zbyva * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
       return;
     }
 
-    // Výbuch se během svého trvání zvětšuje a bledne.
+    // Kreslený výbuch: tři cípaté vrstvy v sobě, rychle vyrostou.
     const postup = this.cas / BOMBA.trvaniVybuchu; // 0 → 1
-    ctx.globalAlpha = 1 - postup * 0.6;
-    ctx.beginPath();
-    ctx.ellipse(this.x, stredY, BOMBA.sirkaVybuchu / 2, BOMBA.vyskaVybuchu / 2 * (0.7 + postup * 0.3), 0, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.vybuch;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(this.x, stredY + 10, BOMBA.sirkaVybuchu / 4, BOMBA.vyskaVybuchu / 4, 0, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.vybuchStred;
-    ctx.fill();
-    ctx.globalAlpha = 1; // vrátit plnou neprůhlednost pro další kreslení
+    const rust = 0.75 + 0.25 * Math.min(postup * 3, 1);
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    for (const [podil, barva] of [[1, BARVY.vybuch], [0.68, BARVY.vybuchStred], [0.34, BARVY.zuby]]) {
+      ctx.beginPath();
+      ctx.moveTo(this.x - sirka * podil * rust, this.povrch);
+      // Střídá dlouhé a krátké cípy po půlkruhu zleva doprava.
+      for (let i = 1; i < 16; i++) {
+        const uhel = Math.PI * (1 - i / 16);
+        const r = (i % 2 === 0 ? 1 : 0.74) * podil * rust;
+        ctx.lineTo(this.x + Math.cos(uhel) * sirka * r, this.povrch - Math.sin(uhel) * vyska * r);
+      }
+      ctx.lineTo(this.x + sirka * podil * rust, this.povrch);
+      ctx.closePath();
+      ctx.fillStyle = barva;
+      ctx.fill();
+      if (podil === 1) ctx.stroke();
+    }
+    ctx.restore();
   }
 }

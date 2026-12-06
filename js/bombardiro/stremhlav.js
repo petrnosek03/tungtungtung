@@ -100,6 +100,7 @@ export class Stremhlav {
       if (boss.y >= naZemi) {
         boss.y = naZemi;
         boss.naklon = 0;
+        svet.otres = 0.25; // zem se zatřese
         this.znacka.zivy = false;
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
@@ -249,9 +250,18 @@ export class Vlna {
     ctx.fillStyle = BARVY.vlna;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
+    // Hřeben prachu: vpředu se láme, dozadu se táhne a nižší obláčky za ním.
+    const s = sirka / 2;
+    ctx.translate(this.x, UROVEN_PODLAHY);
+    ctx.scale(this.smer, 1);
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    // Půlelipsa "valu" prachu nad zemí.
-    ctx.ellipse(this.x, UROVEN_PODLAHY, sirka / 2, vyska, 0, Math.PI, Math.PI * 2);
+    ctx.moveTo(-s * 1.9, 0);
+    ctx.quadraticCurveTo(-s * 1.5, -vyska * 0.5, -s * 0.8, -vyska * 0.45);
+    ctx.quadraticCurveTo(-s * 0.5, -vyska, s * 0.3, -vyska);
+    ctx.quadraticCurveTo(s, -vyska * 0.95, s, -vyska * 0.55);
+    ctx.quadraticCurveTo(s * 0.4, -vyska * 0.7, s * 0.45, -vyska * 0.35);
+    ctx.quadraticCurveTo(s * 0.5, -vyska * 0.1, s, 0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

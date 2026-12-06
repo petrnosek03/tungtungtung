@@ -257,19 +257,39 @@ export class Kulka {
   }
 
   vykresli(ctx) {
-    // Krátká "stopa" za kulkou, ať je vidět, kam letí.
-    const delkaStopy = 24 * Math.sign(this.vx);
-    ctx.strokeStyle = BARVY.kulka;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = this.polomer;
-    ctx.beginPath();
-    ctx.moveTo(this.x - delkaStopy, this.y);
-    ctx.lineTo(this.x, this.y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = BARVY.kulka;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.polomer, 0, Math.PI * 2);
-    ctx.fill();
+    vykresliKulku(ctx, this.x, this.y, this.polomer, this.vx < 0 ? Math.PI : 0);
   }
+}
+
+/**
+ * Kulka: mosazný náboj s ohnivou stopou, natočený ve směru letu.
+ * Používá ji i rotace (rotace.js).
+ */
+export function vykresliKulku(ctx, x, y, r, uhel) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(uhel);
+  // Stopa se dozadu zužuje.
+  ctx.globalAlpha = 0.6;
+  ctx.fillStyle = BARVY.plamen;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.7);
+  ctx.lineTo(-r * 5, 0);
+  ctx.lineTo(0, r * 0.7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.moveTo(-r * 1.2, -r * 0.8);
+  ctx.lineTo(r * 0.2, -r * 0.8);
+  ctx.quadraticCurveTo(r * 1.5, -r * 0.6, r * 1.6, 0);
+  ctx.quadraticCurveTo(r * 1.5, r * 0.6, r * 0.2, r * 0.8);
+  ctx.lineTo(-r * 1.2, r * 0.8);
+  ctx.closePath();
+  ctx.fillStyle = BARVY.naboj;
+  ctx.strokeStyle = BARVY.kulka;
+  ctx.lineWidth = 3;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
