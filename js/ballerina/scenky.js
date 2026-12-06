@@ -19,7 +19,7 @@ const VLEZE = 1.4;   // rad – úklon, když leží (špička i šálek u země
 // Úvod
 // -------------------------------------------------------------
 // Celý úvod (poprvé):
-//   'prijezd'  – přitančí zprava v piruetách na své místo,
+//   'prijezd'  – otevře se opona a přitančí zprava v piruetách na své místo,
 //   'poklona'  – ukloní se publiku; z balkonu padají lístky růží,
 //   'jmenovka' – její jméno přes obrazovku; zůstane, dokud hráč
 //                nestiskne libovolnou klávesu.
@@ -39,6 +39,8 @@ export class UvodBalleriny {
       this.faze = 'jmenovka';
     } else {
       this.faze = 'prijezd';
+      boss.opona = 1;
+      boss.vyrazScenky = 'nadsena';
       boss.postavNa(SIRKA_PLATNA + 120);
       boss.ruce = 'nahoru';
       boss.noha = { typ: 'passe', mira: 1 };
@@ -56,9 +58,11 @@ export class UvodBalleriny {
       const hladce = 1 - (1 - t) * (1 - t);
       boss.postavNa(SIRKA_PLATNA + 120 + (BALLERINA.startX - SIRKA_PLATNA - 120) * hladce);
       boss.toceni = hladce * Math.PI * 6; // tři piruety
+      boss.opona = 1 - t * t * (3 - 2 * t);
       if (t === 1) {
         boss.postoj();
         boss.ruce = 'poklona';
+        boss.vyrazScenky = 'zasnena';
         this.faze = 'poklona';
         this.cas = 0;
         this.listky.push(...vytvorListky(16));
@@ -90,6 +94,7 @@ export class UvodBalleriny {
 
   /** Přeskočení: baletka rovnou na místě a hned jmenovka. */
   preskoc() {
+    this.boss.opona = 0;
     this.boss.postavNa(BALLERINA.startX);
     this.boss.postoj();
     this.faze = 'jmenovka';
@@ -116,7 +121,8 @@ export class UvodBalleriny {
 //   'celo'   – dramaticky si dá ruku na čelo a zakloní se,
 //   'kymaceni' – kymácí se ze strany na stranu, čím dál víc,
 //   'pad'    – skácí se na zem,
-//   'lezi'   – káva z šálku se rozlije kolem ní, lístky růží padají; Sahur třikrát ťukne pálkou.
+//   'lezi'   – káva z šálku se rozlije kolem ní, lístky růží padají; Sahur
+//              třikrát ťukne pálkou a za ním se zavře opona.
 // (Jméno 'lezi' kvůli main.js – stejné jako u ostatních bossů.)
 export class PorazkaBalleriny {
   /**
@@ -133,6 +139,7 @@ export class PorazkaBalleriny {
     this.startX = boss.stredX;
     this.startY = boss.y;
     boss.postoj();
+    boss.vyrazScenky = 'vydesena';
     // Lehne si na stranu, kde Sahur NENÍ – ať je na oba dobře vidět.
     const sahurVlevo = hrac.x + hrac.sirka / 2 < SIRKA_PLATNA / 2;
     boss.smer = sahurVlevo ? 1 : -1;
@@ -183,7 +190,7 @@ export class PorazkaBalleriny {
       const e = t * t * (3 - 2 * t);
       boss.naklon = -boss.smer * ZAKLON * e;
       boss.naklonHlavy = -boss.smer * 0.2 * e;
-      boss.zavreneOci = t > 0.5;
+      if (t > 0.5) boss.vyrazScenky = 'omdleva';
       if (t === 1) {
         this.faze = 'kymaceni';
         this.cas = 0;
@@ -218,6 +225,7 @@ export class PorazkaBalleriny {
       if (t === 1) {
         this.otres = S.porazka.otres;
         this.listky.push(...vytvorListky(24));
+        boss.vyrazScenky = 'lezi';
         this.faze = 'lezi';
         this.cas = 0;
       }
@@ -228,6 +236,9 @@ export class PorazkaBalleriny {
     const rozlito = Math.min(this.cas / S.porazka.rozliti, 1);
     boss.kaluz = 1 - (1 - rozlito) * (1 - rozlito);
     boss.kavaVSalku = 1 - boss.kaluz;
+    // Opona se zavře (rozjede se a dojede plynule).
+    const t = Math.min(Math.max((this.cas - S.porazka.oponaPo) / S.porazka.opona, 0), 1);
+    boss.opona = t * t * (3 - 2 * t);
     // faze === 'lezi'
     return this.cas >= S.porazka.konec + SCENKY.porazka.dobeh;
   }

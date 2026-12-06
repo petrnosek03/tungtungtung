@@ -86,6 +86,8 @@ js/patapim/     boss Brr Brr Patapim – lesní obr
   scenky.js       úvod (seskočí do arény, "!!!") a porážka (padne jako strom)
 js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   ballerina.js    boss: kresba z dílů (šálek místo hlavy), pózy, klouzání, finále (tma + reflektor)
+  oblicej.js      výrazy ve tváři (oči + pusa + obočí)
+  sal.js          bálový sál: okna s nocí, lustry, světla, odrazy a opona
   stuha.js        útok stuha – třpytivý pás, pak švih přes celý pás (jen kotoul)
   talirky.js      útok talířky – bumerang: tam nízko (skok), zpět vysoko (skrčení)
   noty.js         útok noty – melodie po osnově: nízká (skok), vysoká (skrčení), velká (kotoul)

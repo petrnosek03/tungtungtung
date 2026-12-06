@@ -259,6 +259,7 @@ function vykresli() {
 
   // 3) Aréna za hráčem (plošiny, boss), hráč, aréna před hráčem (míčky, bomby).
   vykresliPozadiSveta(ctx, svet);
+  svet.boss.vykresliZaHracem(ctx, hrac);
   hrac.vykresli(ctx);
   vykresliPoprediSveta(ctx, svet);
   if (scenka !== null) {

@@ -712,6 +712,16 @@ export const MLEKO = {
   omameni: 1.3,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
 };
 
+// Bálový sál: co se v něm hýbe (viz ballerina/sal.js).
+export const SAL = {
+  houpaniKlid: 0.03,        // rad – lustry se houpou pořád
+  houpaniRana: 0.13,        // rad – o kolik víc po dopadu nebo ráně
+  utlumeni: 0.5,            // za sekundu – jak rychle se zase uklidní
+  hvezdaPoprve: 5,          // s – první padající hvězda
+  hvezdaKazdych: 13,        // s
+  hvezdaLeti: 1.1,          // s
+};
+
 export const SCENKY_BALLERINA = {
   uvod: {
     priklouznuti: 0.9,      // s – přitančí zprava v piruetách
@@ -726,7 +736,9 @@ export const SCENKY_BALLERINA = {
     otres: 0.25,
     priblizeni: 1.12,
     oddaleni: 0.4,
-    konec: 1.9,
+    oponaPo: 1.5,           // s vleže, než se začne zavírat opona
+    opona: 1.2,             // s – zavírání
+    konec: 3,               // opona je zavřená
   },
 };
 

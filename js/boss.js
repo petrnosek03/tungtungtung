@@ -238,6 +238,13 @@ export class Boss {
     return Math.abs(sahur - blizsi) >= odstup ? blizsi : druha;
   }
 
+  /**
+   * Kresba mezi bossem a Sahurem, např. opona. Výchozí: nic.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {import('./hrac.js').Hrac} hrac
+   */
+  vykresliZaHracem(ctx, hrac) {}
+
   /** Otočí se čelem k Sahurovi. */
   otocSeK(hrac) {
     const stredBosse = this.x + this.sirka / 2;

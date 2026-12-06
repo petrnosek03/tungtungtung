@@ -38,7 +38,7 @@ export class Stuha {
   }
 
   aktualizuj(dt, boss, svet, hrac) {
-    if (this.faze === 'odstup' || this.faze === 'gesto') {
+    if (this.predstira) {
       this.predstirejNoty(dt, boss, svet, hrac);
       return false;
     }
@@ -76,6 +76,11 @@ export class Stuha {
     this.noty.cas = klouze ? STUHA.gestoFinty : STUHA.gestoFintyNaMiste;
     this.faze = this.noty.faze;
     return false;
+  }
+
+  /** Právě předstírá noty? (kvůli výrazu ve tváři) */
+  get predstira() {
+    return this.faze === 'odstup' || this.faze === 'gesto';
   }
 
   /** Finta: opravdový začátek not – ale než vyletí první, švihne stuha. */

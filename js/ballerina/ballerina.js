@@ -18,9 +18,10 @@
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
 // =============================================================
 
-import { BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { BALLERINA, KAVA, MLEKO, SAL, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { prekryvaji } from '../kolize.js';
+import { odectiCas } from '../casovac.js';
 import { MlekoPredmet } from './mleko.js';
 import { UvodBalleriny, PorazkaBalleriny } from './scenky.js';
 import { Stuha } from './stuha.js';
@@ -31,6 +32,8 @@ import { Valcik } from './valcik.js';
 import { Pena } from './pena.js';
 import { Kava } from './kava.js';
 import { vykresliTalirek } from './kresba.js';
+import { VYRAZY, vykresliOblicej } from './oblicej.js';
+import { vykresliOponu } from './sal.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 const TOVARNA_UTOKU = {
@@ -41,6 +44,17 @@ const TOVARNA_UTOKU = {
   valcik: () => new Valcik(),
   pena: () => new Pena(),
   kava: () => new Kava(),
+};
+
+// Jak se tváří při kterém útoku (výrazy viz oblicej.js).
+const VYRAZ_PRI_UTOKU = {
+  stuha: 'lstiva',
+  talirky: 'soustredena',
+  noty: 'zpiva',
+  jete: 'nadsena',
+  valcik: 'zasnena',
+  pena: 'fouka',
+  kava: 'lstiva',
 };
 
 export class Ballerina extends Boss {
@@ -58,6 +72,11 @@ export class Ballerina extends Boss {
     this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
     this.bylValcik = false;      // v zuřivosti přijde jako první (viz dostupneUtoky)
     this.stuhVZurivosti = 0;     // kolik stuh už v zuřivosti bylo (finta ob jednu)
+    this.houpani = 0;            // jak moc jsou rozhoupané lustry, 0–1
+    this.opona = 0;              // 0 = otevřená, 1 = zavřená
+    this.pohled = { x: -1, y: 0 }; // kam kouká (-1 až 1)
+    this.casGrimasy = 0;         // s – po zásahu zmáčkne oči
+    this.pohyb = null;           // plynulé ruce, noha a sukně (viz dotahni)
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
@@ -74,7 +93,7 @@ export class Ballerina extends Boss {
     this.toceni = 0;        // pirueta: úhel otočení (rad); 0 = čelem k nám
     this.naklon = 0;        // úklon kolem špičky (rad)
     this.naklonHlavy = 0;   // o kolik víc je nakloněný samotný šálek (lití kávy)
-    this.zavreneOci = false; // omdlévá (po porážce)
+    this.vyrazScenky = null; // výraz, který určila scénka (jinak podle útoku)
     this.kavaVSalku = 1;    // 1 = plný šálek, 0 = prázdný
     this.kaluz = 0;         // rozlitá káva kolem ležící baletky, 0–1
     this.bublina = null;    // znaky nad hlavou ("♪", "?!")
@@ -148,6 +167,22 @@ export class Ballerina extends Boss {
     return false;
   }
 
+  /** Jak se právě tváří (název z VYRAZY). */
+  get vyraz() {
+    if (this.vyrazScenky !== null) return this.vyrazScenky;
+    if (this.omamena) return 'omamena';
+    if (this.casGrimasy > 0) return 'bolest';
+    if (this.utok === null) return 'usmev';
+    // Stuha předstírá noty → tváří se, jako by chtěla zpívat.
+    if (this.nazevUtoku === 'stuha' && this.utok.predstira) return 'zpiva';
+    return VYRAZ_PRI_UTOKU[this.nazevUtoku];
+  }
+
+  zasah(poskozeni, nasobit) {
+    super.zasah(poskozeni, nasobit);
+    this.casGrimasy = 0.22;
+  }
+
   /** Čím jde baletku trefit míčkem: celý obdélník. */
   get hitboxMicku() {
     // Když ji nadnáší káva, netrefí ji nic (prázdný obdélník mimo sál).
@@ -214,6 +249,15 @@ export class Ballerina extends Boss {
    */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
+    this.casGrimasy = odectiCas(this.casGrimasy, dt);
+    // Otřes (dopad, roztříštěný talíř) rozhoupe lustry; pak se uklidní.
+    this.houpani = svet.otres > 0 ? 1 : Math.max(this.houpani - dt * SAL.utlumeni, 0);
+    // Oči plynule sledují Sahura.
+    const k = Math.min(dt * 8, 1);
+    const kX = (hrac.x + hrac.sirka / 2 - this.stredX) / 200;
+    const kY = (hrac.y - this.y) / 300;
+    this.pohled.x += (Math.min(Math.max(kX, -1), 1) - this.pohled.x) * k;
+    this.pohled.y += (Math.min(Math.max(kY, -1), 1) - this.pohled.y) * k;
     const odklouzava = this.utok !== null && this.utok.faze === 'odstup';
     if (odklouzava || this.utok instanceof Kava || this.utok instanceof Valcik) this.bezDoteku = true;
     else if (!prekryvaji(this.pruhDoteku, hrac)) this.bezDoteku = false;
@@ -234,6 +278,76 @@ export class Ballerina extends Boss {
    * @param {CanvasRenderingContext2D} ctx
    */
   vykresli(ctx) {
+    this.posunPohyb();
+    if (this.kaluz > 0) this.vykresliKaluz(ctx); // vyteče i pod oponou
+    ctx.save();
+    if (this.opona > 0) {
+      // Jen mezerou mezi půlkami opony – pod jejím lemem by čouhala ruka.
+      const zakryto = (SIRKA_PLATNA / 2) * this.opona;
+      ctx.beginPath();
+      ctx.rect(zakryto, 0, SIRKA_PLATNA - 2 * zakryto, UROVEN_PODLAHY + 100);
+      ctx.clip();
+    }
+    // Slabý odraz v naleštěném parketu: ta samá baletka vzhůru nohama.
+    if (this.kaluz === 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, UROVEN_PODLAHY + 4, SIRKA_PLATNA, 100);
+      ctx.clip();
+      ctx.globalAlpha = 0.16;
+      ctx.translate(0, 2 * UROVEN_PODLAHY + 4);
+      ctx.scale(1, -1);
+      this.vykresliPostavu(ctx);
+      ctx.restore();
+    }
+    this.vykresliPostavu(ctx);
+    ctx.restore();
+    this.vykresliBublinu(ctx);
+  }
+
+  /** Opona mezi baletkou a Sahurem (úvod a konec). */
+  vykresliZaHracem(ctx, hrac) {
+    vykresliOponu(ctx, this.opona, this.cas, hrac.x + hrac.sirka / 2);
+  }
+
+  /**
+   * Plynulé pohyby. Útoky jen řeknou "ruce nahoru"; kresba ruce, volnou
+   * nohu a sukni k nové poloze během chvilky dotáhne (dotahni). Je to
+   * jen pro oko – na hru to nemá vliv, proto se to počítá až při kreslení.
+   */
+  posunPohyb() {
+    if (this.pohyb === null) this.pohyb = { cas: this.cas, x: this.stredX, y: this.y, dt: 0, body: {}, sukne: 0, vlaje: 0 };
+    const p = this.pohyb;
+    p.dt = Math.min(Math.max(this.cas - p.cas, 0), 0.1);
+    if (p.dt > 0) {
+      // Sukně se opožďuje za pohybem: do strany se nakloní, při pádu vzlétne.
+      const naklon = Math.min(Math.max((p.x - this.stredX) / p.dt / 6000, -0.2), 0.2);
+      const vzlet = Math.min(Math.max((this.y - p.y) / p.dt / 60, -10), 14);
+      const k = 1 - Math.exp(-12 * p.dt);
+      p.sukne += (naklon - p.sukne) * k;
+      p.vlaje += (vzlet - p.vlaje) * k;
+    }
+    p.cas = this.cas;
+    p.x = this.stredX;
+    p.y = this.y;
+  }
+
+  /** Bod (loket, dlaň, koleno…) se plynule přiblíží k cíli; vrátí, kde je. */
+  dotahni(nazev, cil, rychlost) {
+    const { body, dt } = this.pohyb;
+    const bod = body[nazev];
+    if (bod === undefined) {
+      body[nazev] = { ...cil };
+      return body[nazev];
+    }
+    const k = 1 - Math.exp(-rychlost * dt);
+    bod.x += (cil.x - bod.x) * k;
+    bod.y += (cil.y - bod.y) * k;
+    return bod;
+  }
+
+  /** Samotná postava z dílů (kreslí se dvakrát: odraz a baletka). */
+  vykresliPostavu(ctx) {
     const zasazena = this.casZasahu > 0;
     const B = {
       kuze: zasazena ? BARVY.ballerinaZasah : BARVY.kuzeBaletky,
@@ -246,7 +360,6 @@ export class Ballerina extends Boss {
     // Zúžení při piruetě – ale nikdy úplně na nulu (byla by neviditelná).
     const sx = Math.sign(otoceni || 1) * Math.max(Math.abs(otoceni), 0.18);
 
-    if (this.kaluz > 0) this.vykresliKaluz(ctx);
     ctx.save();
     ctx.translate(this.stredX, this.spodek);
     ctx.rotate(this.naklon);
@@ -257,7 +370,8 @@ export class Ballerina extends Boss {
 
     ctx.save();
     ctx.scale(sx, 1);
-    const kycleY = -150 + this.drep * 34;
+    const dych = Math.sin(this.cas * 2.6) * 1.5; // lehce dýchá
+    const kycleY = -150 + this.drep * 34 + dych;
     const hrudY = kycleY - 52;
     // Volná noha je vzadu za tutu, stojná vpředu.
     this.vykresliVolnouNohu(ctx, B, kycleY);
@@ -274,11 +388,10 @@ export class Ballerina extends Boss {
     ctx.rotate(this.naklonHlavy); // šálek se naklání kolem krku
     this.vykresliSalek(ctx, B, 0, zepredu);
     // Ruka na čele patří před šálek (a naklání se s ním).
-    if (this.ruce === 'celo') vykresliRuku(ctx, B, { x: this.smer * 22, y: 18 }, { x: this.smer * 92, y: -22 }, { x: this.smer * 16, y: -76 });
+    if (this.ruce === 'celo') vykresliRuku(ctx, B, { x: this.smer * 22, y: 18 }, { x: this.smer * 70, y: -26 }, { x: this.smer * 16, y: -76 });
     ctx.restore();
 
     ctx.restore();
-    this.vykresliBublinu(ctx);
   }
 
   /** Stojná noha: od kyčle ke špičce; v plié se koleno pokrčí. */
@@ -307,6 +420,8 @@ export class Ballerina extends Boss {
       koleno = { x: koleno.x + (cilKoleno.x - koleno.x) * m, y: koleno.y + (cilKoleno.y - koleno.y) * m };
       spickaB = { x: spickaB.x + (cilSpicka.x - spickaB.x) * m, y: spickaB.y + (cilSpicka.y - spickaB.y) * m };
     }
+    koleno = this.dotahni('koleno', koleno, 22);
+    spickaB = this.dotahni('spicka', spickaB, 22);
     noha(ctx, B, [[-6, kycleY], [koleno.x, koleno.y], [spickaB.x, spickaB.y]]);
     const uhel = Math.atan2(spickaB.y - koleno.y, spickaB.x - koleno.x) - Math.PI / 2;
     spicka(ctx, B, spickaB.x, spickaB.y, uhel);
@@ -314,12 +429,19 @@ export class Ballerina extends Boss {
 
   /** Tutu (vrstvené, s volánky), živůtek s mašlí a krk. */
   vykresliTelo(ctx, B, kycleY, hrudY) {
+    // Při piruetě se sukně roztáhne, při pohybu se za tělem opožďuje.
+    const roztazeni = 1 + 0.12 * Math.abs(Math.sin(this.toceni));
+    ctx.save();
+    ctx.translate(0, kycleY);
+    ctx.rotate(this.pohyb.sukne);
+    ctx.scale(roztazeni, 1);
+    ctx.translate(0, -kycleY);
     // Spodní vrstva tutu – zubatý okraj (volánky).
     ctx.beginPath();
     for (let i = 0; i <= 16; i++) {
       const u = Math.PI + (i / 16) * Math.PI; // spodní půlka elipsy
       const r = i % 2 === 0 ? 1 : 0.86;
-      ctx.lineTo(Math.cos(u) * -82 * r, kycleY + 4 - Math.sin(u) * 26 * r);
+      ctx.lineTo(Math.cos(u) * -82 * r, kycleY + 4 - Math.sin(u) * (26 - this.pohyb.vlaje) * r);
     }
     ctx.lineTo(-66, kycleY - 8);
     ctx.quadraticCurveTo(0, kycleY - 22, 66, kycleY - 8);
@@ -333,6 +455,7 @@ export class Ballerina extends Boss {
     ctx.fillStyle = BARVY.stuhaSvetla;
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
     // Živůtek: zúžený do pasu, srdíčkový výstřih.
     ctx.beginPath();
     ctx.moveTo(-16, kycleY - 8);
@@ -408,6 +531,9 @@ export class Ballerina extends Boss {
         loket = { x: strana * 40, y: hrudY + 40 };
         dlan = { x: strana * 22, y: hrudY + 74 };
     }
+    const rychlost = this.ruce === 'stuha' ? 40 : 16; // švih stuhou je prudký
+    loket = this.dotahni(`loket${strana}`, loket, rychlost);
+    dlan = this.dotahni(`dlan${strana}`, dlan, rychlost);
     vykresliRuku(ctx, B, rameno, loket, dlan);
     // Talířek v ruce (útok talířky).
     if (this.drziTalirek && strana === 1) {
@@ -472,67 +598,20 @@ export class Ballerina extends Boss {
     if (this.naklonHlavy !== 0) this.vykresliHladinuVSalku(ctx, B, vrchY);
     else if (this.kavaVSalku < 1) this.vykresliNeplnySalek(ctx, vrchY);
 
+    if (this.kavaVSalku > 0.5 && this.naklonHlavy === 0) this.vykresliParu(ctx, vrchY);
+
     if (!zepredu) return;
-    // Obličej, mírně posunutý ke směru pohledu.
-    const ox = s * 6;
-    const ociY = vrchY + 44;
-    for (const posun of [-22, 22]) {
-      const x = ox + posun;
-      if (this.omamena) {
-        // Omámená: oči jako spirálky "@".
-        ctx.beginPath();
-        ctx.arc(x, ociY, 9, 0, Math.PI * 1.7);
-        ctx.stroke();
-        continue;
-      }
-      if (this.zavreneOci) {
-        // Zavřená víčka: oblouček dolů a vytažená linka.
-        const ven = posun > 0 ? 1 : -1;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(x - ven * 12, ociY);
-        ctx.quadraticCurveTo(x, ociY + 13, x + ven * 13, ociY);
-        ctx.lineTo(x + ven * 20, ociY - 5);
-        ctx.stroke();
-        ctx.lineWidth = 3;
-        continue;
-      }
-      // Jednoduché tmavé oko a z něj do strany vytažená linka ("zub").
-      // (ven = strana vnějšího koutku)
-      const ven = posun > 0 ? 1 : -1;
-      ctx.fillStyle = BARVY.hracObrys;
-      ctx.beginPath();
-      ctx.ellipse(x, ociY, 11, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x + ven * 5, ociY - 12);
-      ctx.quadraticCurveTo(x + ven * 15, ociY - 10, x + ven * 24, ociY - 14);
-      ctx.quadraticCurveTo(x + ven * 19, ociY - 4, x + ven * 9, ociY + 2);
-      ctx.closePath();
-      ctx.fill();
-      // Odlesk až nakonec, ať ho linka nepřekryje.
-      ctx.beginPath();
-      ctx.arc(x + s * 3 - 2, ociY - 5, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.zuby;
-      ctx.fill();
-    }
-    // Tvářičky.
-    ctx.fillStyle = 'rgba(242, 140, 160, 0.55)';
-    for (const posun of [-38, 38]) {
-      ctx.beginPath();
-      ctx.ellipse(ox + posun, ociY + 18, 9, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Pusa: úsměv; omámená nebo zasažená "ó".
-    ctx.beginPath();
-    if (this.omamena || this.zavreneOci || this.casZasahu > 0) {
-      ctx.ellipse(ox, ociY + 28, 6, 7, 0, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.hracObrys;
-      ctx.fill();
-    } else {
-      ctx.arc(ox, ociY + 18, 12, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
-    }
+    // Obličej, mírně posunutý ke směru pohledu (výrazy viz oblicej.js).
+    vykresliOblicej(ctx, VYRAZY[this.vyraz], {
+      x: s * 6,
+      y: vrchY + 44,
+      pohledX: this.pohled.x,
+      pohledY: this.pohled.y,
+      // Mrkne asi každé 3 sekundy, občas dvakrát za sebou.
+      mrk: this.cas % 3.1 < 0.11 || (this.cas + 0.25) % 9.3 < 0.11,
+      zuriva: this.zurivy && !this.porazen,
+      cas: this.cas,
+    });
     // Omámená: hvězdičky kolem šálku.
     if (this.omamena) {
       ctx.fillStyle = BARVY.zablesk;
@@ -541,6 +620,29 @@ export class Ballerina extends Boss {
         hvezda(ctx, Math.cos(uhel) * 80, vrchY - 20 + Math.sin(uhel) * 12, 10);
       }
     }
+  }
+
+  /** Pára nad kávou; v zuřivosti káva vře – páry je víc a je rychlejší. */
+  vykresliParu(ctx, vrchY) {
+    const vre = this.zurivy && !this.porazen;
+    const pramenu = vre ? 5 : 3;
+    const sila = ctx.globalAlpha; // v odrazu je všechno průhlednější
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#fff8ea';
+    for (let i = 0; i < pramenu; i++) {
+      const t = (this.cas * (vre ? 1.1 : 0.45) + i / pramenu) % 1; // 0 → 1: stoupá a mizí
+      const x = (i - (pramenu - 1) / 2) * (vre ? 20 : 24);
+      const y = vrchY - 8 - t * (vre ? 46 : 34);
+      ctx.globalAlpha = sila * 0.75 * Math.sin(Math.PI * t);
+      ctx.lineWidth = 5 - 2 * t;
+      ctx.beginPath();
+      for (let k = 0; k <= 6; k++) {
+        ctx.lineTo(x + Math.sin(k * 1.1 + this.cas * 3 + i) * 4 - this.pohyb.sukne * 60 * t, y - k * 4);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /**
@@ -649,12 +751,17 @@ export class Ballerina extends Boss {
 // Pomocné kreslicí funkce
 // ------------------------------------------------------------
 
-/** Ruka: rameno – loket – dlaň. */
+/** Ruka: baletně oblá křivka rameno – loket – dlaň. */
 function vykresliRuku(ctx, B, rameno, loket, dlan) {
   ctx.beginPath();
   ctx.moveTo(rameno.x, rameno.y);
-  ctx.lineTo(loket.x, loket.y);
-  ctx.lineTo(dlan.x, dlan.y);
+  // Oblá křivka, která prochází loktem (kontrolní bod je kus za ním).
+  ctx.quadraticCurveTo(
+    loket.x * 2 - (rameno.x + dlan.x) / 2,
+    loket.y * 2 - (rameno.y + dlan.y) / 2,
+    dlan.x,
+    dlan.y,
+  );
   ctx.lineWidth = 10;
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.stroke();
