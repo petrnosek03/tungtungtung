@@ -585,7 +585,7 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [1.05, 0.9, 0.75], // s – jak dlouho je čas zpomalený
+  zpomaleni: [0.84, 0.72, 0.6], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
   mezera: [100, 90, 80],    // px – jediné bezpečné místo (Sahur má 40)
   mezeraOdSahura: [130, 330], // px – jak daleko od něj je
@@ -620,7 +620,8 @@ export const NOTY = {
 };
 
 // Útok "grand jeté": velký skok obloukem na místo, kde Sahur stál.
-// Po dopadu se po parketu rozběhnou dvě vlny (přeskočit).
+// Po dopadu se po parketu na obě strany rozběhne vlna (přeskočit);
+// v zuřivosti hned za ní druhá (obě jedním dobře načasovaným skokem).
 export const JETE = {
   pocet: [1, 1, 2],         // kolik skoků za sebou (podle vzteku)
   plie: 0.28,               // s – podřep před skokem (varování)
@@ -630,6 +631,9 @@ export const JETE = {
   rychlostVlny: 1150,       // px/s
   vyskaVlny: 34,            // px
   dobaVlny: 1.6,            // s – jak dlouho vlna běží (pak dojede ke zdi)
+  druhaVlnaOdVzteku: 2,
+  druhaVlna: 0.25,          // s po první (Sahur je nad vlnou asi 0,5 s)
+  dopad: 0.3,               // s – narovnání po dopadu (déle než druhaVlna)
 };
 
 // Útok "valčík": parket se rozsvěcuje v rytmu raz-dva-tři.
@@ -639,7 +643,7 @@ export const VALCIK = {
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
   // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [0.95, 0.95, 0.875],
+  doba: [0.87, 0.87, 0.805],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit

@@ -7,8 +7,9 @@
 //             (je-li moc blízko, skočí aspoň kus za něj),
 //   'let'   – ladný skok obloukem v roznožce (arabeska),
 //   'dopad' – dopadne na špičku a po parketu se rozběhnou dvě
-//             vlny do obou stran (přeskočit). Pak se narovná.
-// Podle vzteku skočí 1–3× za sebou; každý další skok míří tam,
+//             vlny do obou stran (přeskočit); v zuřivosti hned za
+//             nimi druhé dvě. Pak se narovná.
+// V zuřivosti skočí 2× za sebou; každý další skok míří tam,
 // kde Sahur stojí teď (kam uhnul).
 // =============================================================
 
@@ -23,6 +24,7 @@ export class Jete {
     this.cilX = 0;
     this.znacka = null;
     this.zbyva = 0; // kolik skoků ještě po tomhle
+    this.druhaVlna = false; // má ještě vyslat druhou vlnu?
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
@@ -82,15 +84,20 @@ export class Jete {
         boss.ruce = 'roztazene';
         this.znacka.zivy = false;
         svet.otres = 0.15;
-        svet.strelyBosse.push(new VlnaParketu(this.cilX, -1), new VlnaParketu(this.cilX, 1));
+        this.vysliVlny(svet);
+        this.druhaVlna = boss.vztek >= JETE.druhaVlnaOdVzteku;
         this.faze = 'dopad';
-        this.cas = 0.3;
+        this.cas = JETE.dopad;
       }
       return false;
     }
 
     // faze === 'dopad': krátké plié po dopadu a narovnání.
-    boss.drep = this.cas / 0.3;
+    boss.drep = this.cas / JETE.dopad;
+    if (this.druhaVlna && this.cas <= JETE.dopad - JETE.druhaVlna) {
+      this.druhaVlna = false;
+      this.vysliVlny(svet);
+    }
     if (this.cas > 0) return false;
     if (this.zbyva > 0) {
       this.zbyva -= 1;
@@ -98,6 +105,11 @@ export class Jete {
       return false;
     }
     return true;
+  }
+
+  /** Jedna vlna doleva a jedna doprava z místa dopadu. */
+  vysliVlny(svet) {
+    svet.strelyBosse.push(new VlnaParketu(this.cilX, -1), new VlnaParketu(this.cilX, 1));
   }
 }
 
