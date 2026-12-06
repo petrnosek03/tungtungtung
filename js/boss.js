@@ -61,6 +61,8 @@ export class Boss {
     // Při jakých podílech životů spadne do arény zařízení (viz predmety.js).
     // Prázdný seznam = boss žádné zařízení nemá.
     this.prahyZarizeni = [];
+    // Dotek teď nezraňuje (potomci ho vrátí na false, až se se Sahurem rozejdou).
+    this.bezDoteku = false;
   }
 
   /** Je boss poražený? */
@@ -169,6 +171,8 @@ export class Boss {
       let hotovo = this.utok.aktualizuj(dt, this, svet, hrac);
       if (!hotovo && this.jeZaZady(hrac)) {
         this.utok.prerus(this);
+        // Sahur je ještě napůl v něm – dotek nezraní, dokud se nerozejdou.
+        this.bezDoteku = true;
         hotovo = true;
       }
       if (hotovo) {

@@ -22,6 +22,7 @@
 import { BOMBARDIRO, RPG, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { RpgPredmet } from '../rpg.js';
+import { prekryvaji } from '../kolize.js';
 import { UvodBosse, PorazkaBosse } from '../scenky.js';
 import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
@@ -81,9 +82,15 @@ export class Bombardiro extends Boss {
     return ['nalet', 'kulomet', 'stremhlav', 'mladata', 'rotace'];
   }
 
-  /** Sestřelený boss Sahura dotekem nezraní. */
+  /** Jeden krok: útoky (zděděné z Boss); dotek zase zraňuje, až se rozejdou. */
+  aktualizuj(dt, svet, hrac) {
+    super.aktualizuj(dt, svet, hrac);
+    if (!prekryvaji(this.hitboxMicku, hrac)) this.bezDoteku = false;
+  }
+
+  /** Sestřelený boss Sahura dotekem nezraní (ani když mu Sahur proklouzl za záda). */
   get hitboxyDotyku() {
-    return this.dotekZranuje ? [this.hitboxMicku] : [];
+    return this.dotekZranuje && !this.bezDoteku ? [this.hitboxMicku] : [];
   }
 
   /**

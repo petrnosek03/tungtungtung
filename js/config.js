@@ -84,6 +84,11 @@ export const MIC = {
   odTemene: 20,
 };
 
+// Když boss útočí jedním směrem (kulomet, mláďata, kameny, noty, talíř),
+// stojí aspoň desetinu obrazovky od kraje. Sahur se tak vejde za něj –
+// a tím mu útok přeruší (viz Boss.jeZaZady).
+export const OD_KRAJE = SIRKA_PLATNA * 0.1;
+
 // --- Boss: Bombardiro Crocodilo ---
 export const BOMBARDIRO = {
   // Velký boss proti malému Sahurovi. Kresba se podle těchto rozměrů
@@ -143,7 +148,7 @@ export const NALET = {
 // nízké na y ≈ 602 (trefí i skrčeného, ale přeskočit se dají).
 export const KULOMET = {
   yVysoka: 556,          // y vysoké dávky; podle ní se boss postaví do výšky
-  okraj: 20,             // px od kraje obrazovky, kde se boss vznáší
+  okraj: OD_KRAJE,       // px od kraje obrazovky, kde se boss vznáší
   rychlostPresunu: 2400, // px/s – přelet a sestup na místo
   varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
   // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
@@ -435,6 +440,7 @@ export const KORENY = {
 //   kutálí se po zemi → PŘESKOČIT,
 //   skáče ve velkých obloucích → zůstat mimo místa dopadu (ukáže se stín).
 export const KAMEN = {
+  rychlostPosunu: 700,      // px/s – stojí-li u zdi, nejdřív od ní odcupitá
   naprah: 0.3,              // s – zvedne nohu k nápřahu
   pocet: [3, 4, 5],
   rychlost: [1100, 1180, 1260], // px/s

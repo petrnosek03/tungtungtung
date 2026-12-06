@@ -151,10 +151,11 @@ export class Patapim extends Boss {
    * Zraňují jen chodidla – a jen když obr stojí rovně. Padá-li nebo
    * leží (naklon), jsou chodidla ve vzduchu a nezraňují.
    * Při povodni taky ne – Sahur musí doběhnout ke kmeni, i když
-   * obr stojí blízko (jinak by do něj cestou vběhl).
+   * obr stojí blízko (jinak by do něj cestou vběhl). Ani když před
+   * kameny odcupitává od zdi (bezDoteku) – dokud se se Sahurem nerozejdou.
    */
   get hitboxyDotyku() {
-    if (this.lezi || this.naklon !== 0 || this.nazevUtoku === 'povoden') return [];
+    if (this.lezi || this.naklon !== 0 || this.bezDoteku || this.nazevUtoku === 'povoden') return [];
     return this.chodidla;
   }
 
@@ -204,6 +205,8 @@ export class Patapim extends Boss {
     // mýdlo šlápnout jde (běh, dopad). Jinak je false.
     this.muzeUklouznout = false;
     super.aktualizuj(dt, svet, hrac);
+    if (this.nazevUtoku === 'kamen' && this.utok.faze === 'posun') this.bezDoteku = true;
+    else if (!this.chodidla.some((chodidlo) => prekryvaji(chodidlo, hrac))) this.bezDoteku = false;
 
     const mydlo = svet.mydlo;
     if (mydlo !== null && mydlo.naZemi && this.muzeUklouznout

@@ -18,7 +18,7 @@
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
 // =============================================================
 
-import { BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { OD_KRAJE, BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { prekryvaji } from '../kolize.js';
 import { MlekoPredmet } from './mleko.js';
@@ -55,7 +55,6 @@ export class Ballerina extends Boss {
     this.tovarna = TOVARNA_UTOKU;
     this.tma = BALLERINA.tma[0]; // jak moc je sál potemnělý, 0–1 (už v úvodu)
     this.kavaTon = 0;            // jak moc je sál zhnědlý od kávy, 0–1
-    this.bezDoteku = false;      // dotek teď nezraňuje (viz hitboxyDotyku)
     this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
     this.postavNa(BALLERINA.startX);
     this.postoj();
@@ -146,18 +145,20 @@ export class Ballerina extends Boss {
 
   /**
    * Kam odklouzat, aby byla od Sahura aspoň "odstup" px daleko
-   * (noty a talířky by jinak vylétly přímo na něj). Je-li dost
-   * daleko, zůstane, kde je. Nevejde-li se od něj (zeď), jde na
-   * druhou stranu za něj.
+   * (noty a talířky by jinak vylétly přímo na něj) a ne moc u kraje
+   * (OD_KRAJE – ať se Sahur vejde za ni). Je-li na dobrém místě,
+   * zůstane. Nevejde-li se od něj (zeď), jde na druhou stranu za něj.
    * @returns {number} cílová x (střed)
    */
   mistoOdstupu(hrac, odstup) {
+    const kraj = OD_KRAJE + this.sirka / 2;
     const sahur = hrac.x + hrac.sirka / 2;
-    if (Math.abs(sahur - this.stredX) >= odstup) return this.stredX;
+    const tady = this.omezStred(this.stredX, kraj);
+    if (Math.abs(sahur - tady) >= odstup) return tady;
     const pryc = Math.sign(this.stredX - sahur) || 1;
     const cil = sahur + pryc * odstup;
-    if (cil >= 90 && cil <= SIRKA_PLATNA - 90) return cil;
-    return this.omezStred(sahur - pryc * odstup);
+    if (cil === this.omezStred(cil, kraj)) return cil;
+    return this.omezStred(sahur - pryc * odstup, kraj);
   }
 
   /** Čím jde baletku trefit míčkem: celý obdélník. */

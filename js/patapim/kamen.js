@@ -1,7 +1,8 @@
 // =============================================================
 // kamen.js – útok "kámen": obr kopne do balvanu
 // =============================================================
-// Průběh: několikrát po sobě
+// Průběh: stojí-li moc u kraje, nejdřív od něj odcupitá ('posun' –
+// nezraňuje). Pak několikrát po sobě
 //   'naprah' – otočí se k Sahurovi a zvedne nohu dozadu,
 //   'kop'    – kopne; balvan se rozjede k Sahurovi,
 //   'cekani' – chvilka do dalšího kopu.
@@ -13,7 +14,7 @@
 // Proběhne-li Sahur obrovi za záda, obr přestane kopat.
 // =============================================================
 
-import { KAMEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { KAMEN, OD_KRAJE, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 export class Kamen {
@@ -22,6 +23,7 @@ export class Kamen {
     this.cas = 0;
     this.zbyva = 0;
     this.strana = 1;
+    this.cilX = 0; // kam od zdi odcupitá
   }
 
   /** @param {import('./patapim.js').Patapim} boss */
@@ -37,7 +39,11 @@ export class Kamen {
     const b = (a + 1 + Math.floor(boss.nahoda() * (this.zbyva - 1))) % this.zbyva;
     this.druhy[a] = 'kutali';
     this.druhy[b] = 'skace';
-    this.zacniNaprah(boss, hrac);
+    // Za zády musí mít místo pro Sahura (OD_KRAJE).
+    const kraj = OD_KRAJE + boss.sirka / 2;
+    this.cilX = Math.min(Math.max(boss.stredX, kraj), SIRKA_PLATNA - kraj);
+    if (this.cilX === boss.stredX) this.zacniNaprah(boss, hrac);
+    else this.faze = 'posun';
   }
 
   zacniNaprah(boss, hrac) {
@@ -48,6 +54,17 @@ export class Kamen {
   }
 
   aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'posun') {
+      const zbyva = this.cilX - boss.stredX;
+      const krok = Math.min(Math.abs(zbyva), KAMEN.rychlostPosunu * dt);
+      boss.postavNa(boss.stredX + Math.sign(zbyva) * krok);
+      boss.kolebani = Math.sin(boss.cas * 25);
+      if (krok === Math.abs(zbyva)) {
+        boss.kolebani = 0;
+        this.zacniNaprah(boss, hrac);
+      }
+      return false;
+    }
     this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'naprah') {
@@ -93,7 +110,7 @@ export class Kamen {
 
   /** Kterým směrem útočí (viz Boss.jeZaZady). */
   get smerUtoku() {
-    return this.strana;
+    return this.faze === 'posun' ? 0 : this.strana;
   }
 
   /** Sahur je za zády → útok končí. */
