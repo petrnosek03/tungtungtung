@@ -176,7 +176,9 @@ export class Ballerina extends Boss {
     if (this.sedi) return [];
     // Při kávě nezraňuje dotek: ke zdi klouže piruetou (i kolem
     // Sahura) a pak je pod hladinou – zraňuje jen káva. Ani při
-    // valčíku: bezpečné prkno může být zrovna pod ní. Stojí-li Sahur
+    // valčíku: bezpečné prkno může být zrovna pod ní. Ani když před
+    // notami a talířky odklouzává – od zdi musí projet skrz Sahura,
+    // a to bez varování. Stojí-li Sahur
     // na konci útoku pořád v ní, nezraní ho, dokud se nerozejdou.
     if (this.bezDoteku) return [];
     return [this.pruhDoteku];
@@ -225,7 +227,8 @@ export class Ballerina extends Boss {
    */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
-    if (this.utok instanceof Kava || this.utok instanceof Valcik) this.bezDoteku = true;
+    const odklouzava = this.utok !== null && this.utok.faze === 'odstup';
+    if (odklouzava || this.utok instanceof Kava || this.utok instanceof Valcik) this.bezDoteku = true;
     else if (!prekryvaji(this.pruhDoteku, hrac)) this.bezDoteku = false;
     const cil = this.omamena ? 0 : BALLERINA.tma[this.vztek];
     const krok = dt * BALLERINA.rychlostTmy;

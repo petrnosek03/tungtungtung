@@ -569,15 +569,16 @@ export const STUHA = {
 };
 
 // Útok "talířky": nejdřív všechny letí NÍZKO ke zdi (každý přeskočit),
-// u zdi na sebe počkají, zvednou se a vrátí se VYSOKO těsně za sebou
-// (jednou se skrčit). Nízké a vysoké se nikdy nemíchají.
+// u zdi na sebe počkají a vrátí se za sebou – VYSOKO (skrčit se),
+// jen POSLEDNÍ zůstane u země (vstát a přeskočit).
 export const TALIRKY = {
   pocet: [2, 3, 3],
   napriah: 0.35,            // s – talířek se zaleskne v ruce (varování)
-  mezi: [0.85, 0.85, 0.75], // s mezi hody (skok trvá 0,6 s)
-  let: 0.95,                // s – let přes sál (jedním směrem)
-  zvednuti: 0.5,            // s – u zdi se zvednou (varování: teď se vrátí)
+  mezi: [0.78, 0.74, 0.7],  // s mezi hody (skok trvá 0,6 s)
+  let: 0.8,                 // s – let přes sál (jedním směrem)
+  zvednuti: 0.38,           // s – u zdi se zvednou (varování: teď se vrátí)
   meziZpet: 0.22,           // s mezi vracejícími se talířky
+  predPoslednim: 0.36,      // s – mezera před posledním (nízkým)
   vyskaTam: 20,             // px nad zemí (střed) – letí tam (skok)
   vyskaZpet: 62,            // px nad zemí (střed) – letí zpátky (skrčení)
   polomer: 18,

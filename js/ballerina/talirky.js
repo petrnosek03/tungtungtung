@@ -7,8 +7,9 @@
 //   'hazeni'  – točí se v piruetě a jeden po druhém hází talířky
 //               ke vzdálenější zdi. Letí NÍZKO u země – každý přeskočit.
 //               U zdi se naskládají na sebe a počkají na poslední.
-//               Pak se společně zvednou (varování) a vrátí se těsně za
-//               sebou VE VÝŠCE HLAVY – stačí se jednou skrčit.
+//               Pak se zvednou (varování) a vrátí se těsně za sebou
+//               VE VÝŠCE HLAVY (skrčit se). Jen POSLEDNÍ zůstane u země
+//               a letí nízko – vstát a přeskočit ho.
 // Kdo se schovává u zdi, toho zasáhnou čekající talířky.
 // =============================================================
 
@@ -105,7 +106,12 @@ export class Talirek {
     this.vzdalenost = Math.abs(zed - x0);
     // Kdy se začne zvedat: až ke zdi doletí i poslední talířek.
     this.casZvednuti = (pocet - 1 - poradi) * mezi + TALIRKY.let;
-    this.casNavratu = this.casZvednuti + TALIRKY.zvednuti + poradi * TALIRKY.meziZpet;
+    // Poslední se nezvedá – vrátí se nízko, s větší mezerou.
+    this.posledni = poradi === pocet - 1;
+    const zaPrvnim = this.posledni
+      ? (poradi - 1) * TALIRKY.meziZpet + TALIRKY.predPoslednim
+      : poradi * TALIRKY.meziZpet;
+    this.casNavratu = this.casZvednuti + TALIRKY.zvednuti + zaPrvnim;
     this.t = 0;
     this.x = x0;
     this.y = UROVEN_PODLAHY - TALIRKY.vyskaTam;
@@ -129,11 +135,13 @@ export class Talirek {
     const tam = Math.min(this.t / TALIRKY.let, 1);
     const zpet = Math.min(Math.max((this.t - this.casNavratu) / TALIRKY.let, 0), 1);
     this.x = this.x0 + this.smer * this.vzdalenost * (tam - zpet);
-    // U zdi leží na sobě (každý o kus výš), pak se zvednou do výšky hlavy.
+    // U zdi leží na sobě (každý o kus výš, poslední dole), pak se
+    // všechny kromě posledního zvednou do výšky hlavy.
     const nahore = Math.min(Math.max((this.t - this.casZvednuti) / TALIRKY.zvednuti, 0), 1);
     const hladce = nahore * nahore * (3 - 2 * nahore);
-    const nizko = TALIRKY.vyskaTam + (tam === 1 ? this.poradi * 10 : 0);
-    this.y = UROVEN_PODLAHY - (nizko + (TALIRKY.vyskaZpet - nizko) * hladce);
+    const nizko = TALIRKY.vyskaTam + (tam === 1 && !this.posledni ? (this.poradi + 1) * 10 : 0);
+    const cilovaVyska = this.posledni ? TALIRKY.vyskaTam : TALIRKY.vyskaZpet;
+    this.y = UROVEN_PODLAHY - (nizko + (cilovaVyska - nizko) * hladce);
     if (zpet === 1) this.zivy = false; // chytila ho
   }
 
