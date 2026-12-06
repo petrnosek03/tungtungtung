@@ -2,7 +2,10 @@
 // prostredi.js – pozadí a podlaha arény podle bosse
 // =============================================================
 //   'letiste' – Bombardiro: obloha, věž, hangár, ranvej,
-//   'les'     – Patapim: stromy, koruny nahoře, potok vpravo.
+//   'les'     – Patapim: stromy, koruny nahoře, potok vpravo,
+//   'sal'     – Ballerina: bálový sál – okna s nocí, sloupy, závěsy,
+//               lustry se svíčkami a parket. Ve finále potemní
+//               a na baletku svítí reflektor.
 // Zatím jednoduché tvary – skutečná grafika přijde ve fázi 3.
 // Všechna čísla jsou pevná (žádná náhoda), aby se les při každém
 // snímku nekreslil jinak.
@@ -18,6 +21,8 @@ import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
 export function vykresliProstredi(ctx, svet) {
   if (svet.boss.prostredi === 'les') {
     vykresliLes(ctx);
+  } else if (svet.boss.prostredi === 'sal') {
+    vykresliSal(ctx, svet.boss);
   } else {
     vykresliLetiste(ctx);
   }
@@ -171,4 +176,235 @@ function vykresliLes(ctx) {
     ctx.lineTo(x + 12, UROVEN_PODLAHY + 2);
   }
   ctx.fill();
+}
+
+// -------------------------------------------------------------
+// Bálový sál (Ballerina Cappuccina)
+// -------------------------------------------------------------
+const OKNA = [260, 640, 1020];   // středy vysokých oken
+const SLOUPY = [450, 830];       // pilastry mezi okny
+const LUSTRY = [450, 830];       // lustry visí nad sloupy
+
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import('./ballerina/ballerina.js').Ballerina} boss – kvůli
+ *   času (houpání lustrů) a finále (tma, reflektor)
+ */
+function vykresliSal(ctx, boss) {
+  const cas = boss.cas;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.lineWidth = 3;
+
+  // Stěna a tmavší obložení dole.
+  ctx.fillStyle = BARVY.salStena;
+  ctx.fillRect(0, 0, SIRKA_PLATNA, UROVEN_PODLAHY);
+  ctx.fillStyle = BARVY.salStenaTmava;
+  ctx.fillRect(0, UROVEN_PODLAHY - 130, SIRKA_PLATNA, 130);
+  ctx.beginPath();
+  ctx.moveTo(0, UROVEN_PODLAHY - 130);
+  ctx.lineTo(SIRKA_PLATNA, UROVEN_PODLAHY - 130);
+  ctx.stroke();
+  // Kazetové obložení (obdélníčky).
+  ctx.lineWidth = 2;
+  for (let x = 20; x < SIRKA_PLATNA; x += 110) {
+    ctx.strokeRect(x, UROVEN_PODLAHY - 112, 86, 92);
+  }
+  ctx.lineWidth = 3;
+
+  // Vysoká okna s obloukem: noc, hvězdy, v prostředním měsíc.
+  for (const stred of OKNA) {
+    const levy = stred - 75;
+    ctx.beginPath();
+    ctx.moveTo(levy, UROVEN_PODLAHY - 150);
+    ctx.lineTo(levy, 190);
+    ctx.arc(stred, 190, 75, Math.PI, 0);
+    ctx.lineTo(levy + 150, UROVEN_PODLAHY - 150);
+    ctx.closePath();
+    ctx.fillStyle = BARVY.salOkno;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = BARVY.salMesic;
+    for (let i = 0; i < 7; i++) {
+      // Hvězdy: pevné "náhodné" pozice z jednoduchého vzorce.
+      const hx = levy + ((i * 53 + stred) % 140) + 5;
+      const hy = 140 + ((i * 97 + stred * 3) % 260);
+      ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(cas * 1.5 + i));
+      ctx.fillRect(hx, hy, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+    if (stred === 640) {
+      ctx.beginPath();
+      ctx.arc(stred + 25, 190, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    // Rám a příčky.
+    ctx.strokeStyle = BARVY.zlato;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(stred, 115);
+    ctx.lineTo(stred, UROVEN_PODLAHY - 150);
+    ctx.moveTo(levy, 300);
+    ctx.lineTo(levy + 150, 300);
+    ctx.stroke();
+    ctx.strokeStyle = BARVY.hracObrys;
+  }
+
+  // Pilastry (ploché sloupy) s hlavicí.
+  for (const x of SLOUPY) {
+    ctx.fillStyle = BARVY.salSloup;
+    ctx.fillRect(x - 26, 90, 52, UROVEN_PODLAHY - 220);
+    ctx.strokeRect(x - 26, 90, 52, UROVEN_PODLAHY - 220);
+    ctx.fillRect(x - 38, 76, 76, 18);
+    ctx.strokeRect(x - 38, 76, 76, 18);
+    ctx.beginPath();
+    ctx.moveTo(x - 10, 100);
+    ctx.lineTo(x - 10, UROVEN_PODLAHY - 140);
+    ctx.moveTo(x + 10, 100);
+    ctx.lineTo(x + 10, UROVEN_PODLAHY - 140);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+  }
+
+  // Římsa nahoře se zlatým proužkem.
+  ctx.fillStyle = BARVY.salSloup;
+  ctx.fillRect(0, 50, SIRKA_PLATNA, 26);
+  ctx.strokeRect(-5, 50, SIRKA_PLATNA + 10, 26);
+  ctx.fillStyle = BARVY.zlato;
+  ctx.fillRect(0, 70, SIRKA_PLATNA, 4);
+
+  // Závěsy po stranách a draperie nahoře.
+  for (const strana of [-1, 1]) {
+    const okraj = strana === -1 ? 0 : SIRKA_PLATNA;
+    ctx.beginPath();
+    ctx.moveTo(okraj, 0);
+    ctx.lineTo(okraj - strana * 110, 0);
+    ctx.quadraticCurveTo(okraj - strana * 60, 260, okraj - strana * 95, UROVEN_PODLAHY);
+    ctx.lineTo(okraj, UROVEN_PODLAHY);
+    ctx.closePath();
+    ctx.fillStyle = BARVY.zaves;
+    ctx.fill();
+    ctx.stroke();
+    // Záhyby.
+    ctx.strokeStyle = BARVY.zavesTmavy;
+    for (const k of [0.3, 0.6]) {
+      ctx.beginPath();
+      ctx.moveTo(okraj - strana * 110 * k, 0);
+      ctx.quadraticCurveTo(okraj - strana * 70 * k, 300, okraj - strana * 90 * k, UROVEN_PODLAHY);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = BARVY.hracObrys;
+    // Zlatá šňůra, která závěs stahuje.
+    ctx.fillStyle = BARVY.zlato;
+    ctx.beginPath();
+    ctx.arc(okraj - strana * 72, 330, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = BARVY.zaves;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let x = 0; x <= SIRKA_PLATNA; x += 160) {
+    ctx.quadraticCurveTo(x + 80, 70, x + 160, 0);
+  }
+  ctx.lineTo(SIRKA_PLATNA, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Lustry: řetěz, tělo, ramena se svíčkami; jemně se houpou.
+  for (const x of LUSTRY) {
+    const vychyl = Math.sin(cas * 1.2 + x) * 0.04;
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.rotate(vychyl);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 120);
+    ctx.stroke();
+    // Záře svíček (průhledné kruhy).
+    for (const [sx, sy] of [[-64, 150], [-32, 160], [0, 164], [32, 160], [64, 150]]) {
+      const zar = ctx.createRadialGradient(sx, sy - 14, 2, sx, sy - 14, 34);
+      zar.addColorStop(0, 'rgba(255, 233, 168, 0.8)');
+      zar.addColorStop(1, 'rgba(255, 233, 168, 0)');
+      ctx.fillStyle = zar;
+      ctx.fillRect(sx - 34, sy - 48, 68, 68);
+    }
+    ctx.strokeStyle = BARVY.zlato;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-64, 150);
+    ctx.quadraticCurveTo(0, 200, 64, 150);
+    ctx.stroke();
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    ctx.fillStyle = BARVY.zlato;
+    ctx.beginPath();
+    ctx.ellipse(0, 150, 20, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (const [sx, sy] of [[-64, 150], [-32, 160], [0, 164], [32, 160], [64, 150]]) {
+      ctx.fillStyle = BARVY.salco;
+      ctx.fillRect(sx - 4, sy - 16, 8, 16);
+      ctx.strokeRect(sx - 4, sy - 16, 8, 16);
+      ctx.fillStyle = BARVY.valcikPlamen;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - 22, 3.5, 6 + Math.sin(cas * 12 + sx) * 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Parket: řady prken s posunutými spárami a lesklá hrana.
+  ctx.fillStyle = BARVY.parket;
+  ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, VYSKA_PLATNA - UROVEN_PODLAHY);
+  ctx.strokeStyle = 'rgba(43, 26, 14, 0.45)';
+  ctx.lineWidth = 2;
+  for (let rada = 0; rada < 5; rada++) {
+    const y = UROVEN_PODLAHY + rada * 22;
+    ctx.fillStyle = rada % 2 === 0 ? BARVY.parketSvetly : BARVY.parket;
+    ctx.fillRect(0, y, SIRKA_PLATNA, 22);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(SIRKA_PLATNA, y);
+    for (let x = (rada % 2) * 60; x < SIRKA_PLATNA; x += 120) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 22);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = BARVY.zlato;
+  ctx.fillRect(0, UROVEN_PODLAHY, SIRKA_PLATNA, 4);
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.lineWidth = 3;
+
+  // Finále: sál potemní, na baletku svítí kužel reflektoru.
+  if (boss.tma > 0) {
+    const x = boss.x + boss.sirka / 2;
+    ctx.save();
+    ctx.fillStyle = `rgba(14, 8, 24, ${boss.tma})`;
+    ctx.beginPath();
+    ctx.rect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+    // Díra ve tmě = kužel světla (evenodd: rect minus kužel).
+    ctx.moveTo(x - 50, 0);
+    ctx.lineTo(x + 50, 0);
+    ctx.lineTo(x + 170, UROVEN_PODLAHY + 30);
+    ctx.lineTo(x - 170, UROVEN_PODLAHY + 30);
+    ctx.closePath();
+    ctx.fill('evenodd');
+    // Teplé světlo v kuželu.
+    ctx.fillStyle = `rgba(255, 233, 168, ${boss.tma * 0.25})`;
+    ctx.beginPath();
+    ctx.moveTo(x - 50, 0);
+    ctx.lineTo(x + 50, 0);
+    ctx.lineTo(x + 170, UROVEN_PODLAHY + 30);
+    ctx.lineTo(x - 170, UROVEN_PODLAHY + 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 }

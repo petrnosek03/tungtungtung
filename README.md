@@ -5,8 +5,9 @@ bojuje baseballovou pálkou proti brainrot bossům. Každý boss má sadu
 útoků s pevnými vzorci, které se hráč postupně učí; pořadí útoků se losuje.
 
 Hra je „boss rush“: bossové jdou za sebou (Bombardiro Crocodilo →
-Brr Brr Patapim), čas běží přes celý běh. Před každým bossem se doplní
-životy; po prohře jde W zkusit znovu toho samého bosse (čas běží dál).
+Brr Brr Patapim → Ballerina Cappuccina), čas běží přes celý běh. Životy
+se mezi bossy nedoplňují – po poraženém bossovi +1; po prohře jde W
+zkusit znovu toho samého bosse (čas běží dál).
 
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
@@ -83,6 +84,18 @@ js/patapim/     boss Brr Brr Patapim – lesní obr
   mydlo.js        mýdlo: předmět, položené mýdlo a jeho kreslení
   uklouznuti.js   uklouzne na mýdle – pád na záda, leží (1,5× poškození)
   scenky.js       úvod (seskočí do arény, "!!!") a porážka (padne jako strom)
+js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
+  ballerina.js    boss: kresba z dílů (šálek místo hlavy), pózy, klouzání, finále (tma + reflektor)
+  stuha.js        útok stuha – třpytivý pás, pak švih přes celý pás (jen kotoul)
+  talirky.js      útok talířky – bumerang: tam nízko (skok), zpět vysoko (skrčení)
+  noty.js         útok noty – melodie po osnově: nízká (skok), vysoká (skrčení), akord (kotoul)
+  jete.js         útok grand jeté – skok obloukem na Sahura, vlny po parketu (skok)
+  valcik.js       útok valčík – prkna se rozsvěcují v rytmu, tmavé prkno se posouvá
+  pena.js         útok pěna – bubliny ze šálku plují za Sahurem, míček je rozprskne
+  deska.js        gramofonová deska: předmět, hozená deska a její kreslení
+  zakopnuti.js    trefená deskou – zakolísá, sedí na zemi (1,5× poškození)
+  kresba.js       sdílené drobné kresby (talířek)
+  scenky.js       úvod (přitančí, poklona, lístky růží) a porážka (dotočí se a usedne)
 favicon.svg     ikona webu
 ```
 
@@ -98,12 +111,16 @@ Bossové nejdou trefit kdykoli – každý má „okna“:
 - **Patapim** je na zemi a trefit jde skoro pořád (kromě seskoku – to je mimo
   obrazovku), má proto víc životů. Větší poškození bere, když trčí zaseknutý
   po seskoku, je omámený po nárazu do zdi nebo leží.
+- **Ballerina** tančí na zemi, ale často klouže a skáče. Ve finále (pod
+  třetinou životů) sál potemní a svítí na ni reflektor.
 
 Každý boss má své zařízení, které padá do arény při ztrátě životů:
 - **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro
   častěji náletem.
 - **Mýdlo** (Patapim) – Sahur ho položí na zem; když na něj Patapim šlápne
   (přeběh, dopad seskoku), uklouzne, spadne na záda a chvíli leží.
+- **Gramofonová deska** (Ballerina) – Sahur ji hodí rovně dopředu; trefená
+  baletka zakopne a chvíli sedí na zemi. Když mine, deska se vrátí.
 
 ## Ladění
 
@@ -114,7 +131,7 @@ Hru jde i ručně krokovat: `ladeni.aktualizuj(1/60)` posune hru o jeden krok.
 
 Pro testování jdou do adresy přidat parametry (takový běh se nezapíše
 do žebříčku):
-- `?boss=2` – začne rovnou druhým bossem,
+- `?boss=2` – začne rovnou druhým bossem (`?boss=3` třetím),
 - `?zivoty=30` – boss začne s 30 % životů.
 
 ## Roadmapa

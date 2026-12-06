@@ -72,7 +72,8 @@ const PAUZA_PO_KONCI = 0.8;
 // --- Testovací parametry v adrese ---
 // URLSearchParams přečte část adresy za "?", např. "?zivoty=55&boss=2".
 //   zivoty – bossové začnou na tolika procentech životů (1 až 100),
-//   boss   – začít rovnou u N-tého bosse (1 = Bombardiro, 2 = Patapim).
+//   boss   – začít rovnou u N-tého bosse (1 = Bombardiro, 2 = Patapim,
+//            3 = Ballerina).
 // Testovací běhy se nezapisují do žebříčku.
 const parametry = new URLSearchParams(window.location.search);
 const parametrZivoty = Number(parametry.get('zivoty'));
@@ -314,7 +315,9 @@ function vykresli() {
     } else if (vysledek !== null && vysledek.poradi > 0) {
       text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
     }
-    vykresliKonec(ctx, `${svet.boss.plneJmeno} poražen!`, text, 'W = hrát znovu   ·   Esc = menu');
+    // Ballerina je žena → "poražena".
+    const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
+    vykresliKonec(ctx, `${svet.boss.plneJmeno} ${porazen}!`, text, 'W = hrát znovu   ·   Esc = menu');
   }
 }
 

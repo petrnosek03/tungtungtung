@@ -33,6 +33,7 @@ import {
 import { Mic } from './mic.js';
 import { Raketa } from './rpg.js';
 import { PolozeneMydlo, vykresliMydlo } from './patapim/mydlo.js';
+import { LeticiDeska, vykresliDesku } from './ballerina/deska.js';
 import { odectiCas } from './casovac.js';
 
 export class Hrac {
@@ -74,7 +75,8 @@ export class Hrac {
     this.casNezranitelnosti = 0; // ochranná doba po zásahu (Sahur bliká)
 
     // Zařízení, které Sahur drží (pravé tlačítko ho použije):
-    //   null – nic, 'raketa' – raketa z RPG, 'mydlo' – mýdlo (viz predmety.js).
+    //   null – nic, 'raketa' – raketa z RPG, 'mydlo' – mýdlo,
+    //   'deska' – gramofonová deska (viz predmety.js).
     this.zarizeni = null;
   }
 
@@ -418,6 +420,9 @@ export class Hrac {
     } else if (this.zarizeni === 'mydlo') {
       // Mýdlo spadne z ruky na zem přímo pod Sahura.
       svet.mydlo = new PolozeneMydlo(stredX, this.y + this.vyska);
+    } else if (this.zarizeni === 'deska') {
+      // Deska letí rovně dopředu ve výšce hlavy (jako míček).
+      svet.micky.push(new LeticiDeska(stredX, this.y + MIC.odTemene, this.smer));
     }
     this.zarizeni = null;
     this.casDoZarizeni = RAKETA.prodleva;
@@ -497,6 +502,11 @@ export class Hrac {
     // Pálka (během kotoulu ne – Sahur je schoulený do klubíčka).
     if (this.casKotoulu === 0) {
       this.vykresliPalku(ctx);
+    }
+
+    // Má desku? Nad hlavou malá deska jako připomínka.
+    if (this.zarizeni === 'deska') {
+      vykresliDesku(ctx, this.x + this.sirka / 2, this.y - 14, 0.6, 0.5);
     }
 
     // Má mýdlo? Nad hlavou malé mýdlo jako připomínka.

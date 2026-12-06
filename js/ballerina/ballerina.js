@@ -1,0 +1,611 @@
+// =============================================================
+// ballerina.js – finální boss Ballerina Cappuccina (bálový sál)
+// =============================================================
+// Elegantní tanečnice se šálkem cappuccina místo hlavy. Společné
+// věci (výběr útoků, vztek, zásahy) dědí ze třídy Boss. Tady je jen
+// to, čím je jiná:
+//   - kreslí se ZEPŘEDU (jako na obrázku), z dílů: noha na špičce,
+//     volná noha, tutu, živůtek, ruce a šálek s obličejem. Útoky ji
+//     "rozpohybují" přes animační vlastnosti (pozice nohou a rukou,
+//     pirueta, podřep, úklona…),
+//   - mezi útoky ladně klouže po špičkách (klouzej),
+//   - dotek zraňuje jen užší pruh těla (ne široké tutu),
+//   - zařízení je gramofonová deska: trefí-li ji Sahur, baletka
+//     zakopne a usedne na zem (zakopnuti.js),
+//   - finále (vztek 2): sál potemní, svítí na ni reflektor.
+//
+// Souřadnice: x, y je levý horní roh obdélníku sirka × vyska, jako
+// u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
+// =============================================================
+
+import { BALLERINA, DESKA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { Boss } from '../boss.js';
+import { DeskaPredmet } from './deska.js';
+import { UvodBalleriny, PorazkaBalleriny } from './scenky.js';
+import { Stuha } from './stuha.js';
+import { Talirky } from './talirky.js';
+import { Noty } from './noty.js';
+import { Jete } from './jete.js';
+import { Valcik } from './valcik.js';
+import { Pena } from './pena.js';
+import { Zakopnuti } from './zakopnuti.js';
+import { vykresliTalirek } from './kresba.js';
+
+// "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
+const TOVARNA_UTOKU = {
+  stuha: () => new Stuha(),
+  talirky: () => new Talirky(),
+  noty: () => new Noty(),
+  jete: () => new Jete(),
+  valcik: () => new Valcik(),
+  pena: () => new Pena(),
+};
+
+export class Ballerina extends Boss {
+  /** @param {function():number} nahoda – zdroj náhody (viz Boss) */
+  constructor(nahoda = Math.random) {
+    super(BALLERINA, nahoda);
+    this.jmeno = 'BALLERINA CAPPUCCINA';
+    this.plneJmeno = 'Ballerina Cappuccina'; // na konečné obrazovce
+    this.zenskyRod = true; // "Ballerina Cappuccina poražena!" (viz main.js)
+    this.prostredi = 'sal';
+    this.prahyZarizeni = DESKA.prahy;
+    this.tovarna = TOVARNA_UTOKU;
+    this.tma = 0; // jak moc je sál potemnělý (finále), 0–1
+    this.postavNa(BALLERINA.startX);
+    this.postoj();
+  }
+
+  /**
+   * Vrátí všechny "animační" vlastnosti do klidového postoje.
+   * Útoky je během svého průběhu mění; kresba podle nich baletku kreslí.
+   */
+  postoj() {
+    this.drep = 0;          // 0 = stojí na špičce, 1 = hluboké plié
+    this.noha = null;       // volná noha: {typ: 'passe'|'arabeska', mira: 0–1}
+    this.ruce = 'klid';     // 'klid', 'nahoru', 'roztazene', 'stuha', 'poklona'
+    this.uhelRuky = 0;      // ruka se stuhou: úhel (rad), kam míří
+    this.toceni = 0;        // pirueta: úhel otočení (rad); 0 = čelem k nám
+    this.naklon = 0;        // úklon kolem špičky (rad)
+    this.sedi = false;      // sedí na zemi (po zakopnutí, po porážce)
+    this.bublina = null;    // znaky nad hlavou ("♪", "?!")
+    this.omamena = false;   // hvězdičky kolem šálku
+    this.drziTalirek = false;
+  }
+
+  /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
+  zacniUtok(nazev, svet, hrac) {
+    this.postoj();
+    super.zacniUtok(nazev, svet, hrac);
+  }
+
+  /** Které útoky umí – s rostoucím vztekem přibývají. */
+  dostupneUtoky() {
+    return BALLERINA.utoky[this.vztek];
+  }
+
+  /** Střed (vodorovně) – pod ním je špička stojné nohy. */
+  get stredX() {
+    return this.x + this.sirka / 2;
+  }
+
+  /** Spodní hrana (špička). */
+  get spodek() {
+    return this.y + this.vyska;
+  }
+
+  /** Postaví baletku špičkou na danou x (a na zem). */
+  postavNa(stredX) {
+    this.x = stredX - this.sirka / 2;
+    this.y = UROVEN_PODLAHY - this.vyska;
+  }
+
+  /** Nedovolí, aby vyjela z arény (střed aspoň "odZdi" od zdi). */
+  omezStred(stredX, odZdi = 90) {
+    return Math.min(Math.max(stredX, odZdi), SIRKA_PLATNA - odZdi);
+  }
+
+  /**
+   * Ladně klouže po špičkách k cílové x (zpomalí před cílem).
+   * @returns {boolean} true = je na místě
+   */
+  klouzej(cilX, dt) {
+    const rozdil = cilX - this.stredX;
+    if (Math.abs(rozdil) < 2) {
+      this.postavNa(cilX);
+      return true;
+    }
+    // Rychlost klesá s blížícím se cílem (min. 25 %) – "doklouže".
+    const rychlost = BALLERINA.rychlostKlouzani * Math.max(0.25, Math.min(1, Math.abs(rozdil) / 200));
+    const krok = Math.sign(rozdil) * Math.min(Math.abs(rozdil), rychlost * dt);
+    this.postavNa(this.stredX + krok);
+    this.smer = Math.sign(rozdil);
+    this.toceni += krok * 0.02; // při klouzání se lehce otáčí
+    return false;
+  }
+
+  /**
+   * Kam odklouzat, aby byla od Sahura aspoň "odstup" px daleko
+   * (noty a talířky by jinak vylétly přímo na něj). Je-li dost
+   * daleko, zůstane, kde je. Nevejde-li se od něj (zeď), jde na
+   * druhou stranu za něj.
+   * @returns {number} cílová x (střed)
+   */
+  mistoOdstupu(hrac, odstup) {
+    const sahur = hrac.x + hrac.sirka / 2;
+    if (Math.abs(sahur - this.stredX) >= odstup) return this.stredX;
+    const pryc = Math.sign(this.stredX - sahur) || 1;
+    const cil = sahur + pryc * odstup;
+    if (cil >= 90 && cil <= SIRKA_PLATNA - 90) return cil;
+    return this.omezStred(sahur - pryc * odstup);
+  }
+
+  /** Čím jde baletku trefit míčkem: celý obdélník; vsedě nižší. */
+  get hitboxMicku() {
+    if (this.sedi) {
+      return { x: this.stredX - 80, y: this.spodek - 200, sirka: 160, vyska: 200 };
+    }
+    return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
+  }
+
+  /** Deska se počítá se stejným obdélníkem jako míček. */
+  get hitboxTela() {
+    return this.hitboxMicku;
+  }
+
+  /** Dotek zraňuje jen užší pruh (tělo a šálek, ne tutu). Vsedě ne. */
+  get hitboxyDotyku() {
+    if (this.sedi) return [];
+    const sirka = BALLERINA.sirkaDotyku;
+    return [{ x: this.stredX - sirka / 2, y: this.y + 10, sirka, vyska: this.vyska - 10 }];
+  }
+
+  /** Vytvoří gramofonovou desku, která spadne do arény (volá predmety.js). */
+  vytvorPredmet(x) {
+    return new DeskaPredmet(x);
+  }
+
+  /**
+   * Trefila ji deska: hudba skřípne, zakopne a usedne na zem.
+   * Rozehraný útok se přeruší; jeho varování (pásy, prkna) zmizí,
+   * už vypuštěné noty a talířky letí dál.
+   */
+  sestrel(svet) {
+    svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
+    this.postoj();
+    this.nasobicPoskozeni = 1;
+    this.nazevUtoku = 'zakopnuti';
+    this.utok = new Zakopnuti();
+    this.utok.zacni(this, svet);
+  }
+
+  vytvorUvod(kratky) {
+    return new UvodBalleriny(this, kratky);
+  }
+
+  vytvorPorazku(hrac) {
+    return new PorazkaBalleriny(this, hrac);
+  }
+
+  /** Jeden krok: útoky (zděděné z Boss) + plynulé potemnění ve finále. */
+  aktualizuj(dt, svet, hrac) {
+    super.aktualizuj(dt, svet, hrac);
+    const cil = this.vztek === 2 ? BALLERINA.tmaFinale : 0;
+    this.tma += Math.sign(cil - this.tma) * Math.min(Math.abs(cil - this.tma), dt * 0.5);
+  }
+
+  // ------------------------------------------------------------
+  // Kresba
+  // ------------------------------------------------------------
+
+  /**
+   * Nakreslí baletku z dílů. Počátek souřadnic je špička stojné nohy
+   * u země, osa y jde nahoru do záporných čísel (pěna je asi na -320).
+   * Pirueta = kresba se zúží (scale x podle cos úhlu); když je k nám
+   * zády, obličej se nekreslí.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  vykresli(ctx) {
+    const zasazena = this.casZasahu > 0;
+    const B = {
+      kuze: zasazena ? BARVY.ballerinaZasah : BARVY.kuzeBaletky,
+      ruzova: zasazena ? BARVY.ballerinaZasah : BARVY.ruzova,
+      ruzovaTmava: zasazena ? BARVY.ballerinaZasah : BARVY.ruzovaTmava,
+      salek: zasazena ? BARVY.ballerinaZasah : BARVY.salco,
+    };
+    const otoceni = Math.cos(this.toceni);
+    const zepredu = otoceni >= 0;
+    // Zúžení při piruetě – ale nikdy úplně na nulu (byla by neviditelná).
+    const sx = Math.sign(otoceni || 1) * Math.max(Math.abs(otoceni), 0.18);
+
+    ctx.save();
+    ctx.translate(this.stredX, this.spodek);
+    ctx.rotate(this.naklon);
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (this.sedi) {
+      this.vykresliSedici(ctx, B);
+      ctx.restore();
+      this.vykresliBublinu(ctx);
+      return;
+    }
+
+    ctx.save();
+    ctx.scale(sx, 1);
+    const kycleY = -150 + this.drep * 34;
+    const hrudY = kycleY - 52;
+    // Volná noha je vzadu za tutu, stojná vpředu.
+    this.vykresliVolnouNohu(ctx, B, kycleY);
+    this.vykresliStojnouNohu(ctx, B, kycleY);
+    this.vykresliRuce(ctx, B, hrudY, -1);
+    this.vykresliTelo(ctx, B, kycleY, hrudY);
+    this.vykresliRuce(ctx, B, hrudY, 1);
+    ctx.restore();
+
+    // Šálek se při piruetě neztenčuje tolik (je kulatý) – jen trochu.
+    ctx.save();
+    ctx.scale(0.75 + 0.25 * Math.abs(sx), 1);
+    this.vykresliSalek(ctx, B, hrudY - 12, zepredu);
+    ctx.restore();
+
+    ctx.restore();
+    this.vykresliBublinu(ctx);
+  }
+
+  /** Stojná noha: od kyčle ke špičce; v plié se koleno pokrčí. */
+  vykresliStojnouNohu(ctx, B, kycleY) {
+    const koleno = { x: this.drep * 16, y: kycleY / 2 };
+    noha(ctx, B, [[4, kycleY], [koleno.x + 4, koleno.y], [2, -16]]);
+    spicka(ctx, B, 2, -16, 0);
+  }
+
+  /** Volná noha: dole vedle stojné, passé (koleno do strany) nebo arabeska (dozadu). */
+  vykresliVolnouNohu(ctx, B, kycleY) {
+    let koleno = { x: -14, y: kycleY / 2 + 4 };
+    let spickaB = { x: -14, y: -12 };
+    if (this.noha !== null) {
+      const m = this.noha.mira;
+      let cilKoleno;
+      let cilSpicka;
+      if (this.noha.typ === 'passe') {
+        cilKoleno = { x: -52, y: kycleY + 44 };
+        cilSpicka = { x: -2, y: kycleY + 78 };
+      } else {
+        // Arabeska: noha natažená dozadu (proti směru pohledu).
+        cilKoleno = { x: -this.smer * 70, y: kycleY + 8 };
+        cilSpicka = { x: -this.smer * 146, y: kycleY - 6 };
+      }
+      koleno = { x: koleno.x + (cilKoleno.x - koleno.x) * m, y: koleno.y + (cilKoleno.y - koleno.y) * m };
+      spickaB = { x: spickaB.x + (cilSpicka.x - spickaB.x) * m, y: spickaB.y + (cilSpicka.y - spickaB.y) * m };
+    }
+    noha(ctx, B, [[-6, kycleY], [koleno.x, koleno.y], [spickaB.x, spickaB.y]]);
+    const uhel = Math.atan2(spickaB.y - koleno.y, spickaB.x - koleno.x) - Math.PI / 2;
+    spicka(ctx, B, spickaB.x, spickaB.y, uhel);
+  }
+
+  /** Tutu (vrstvené, s volánky), živůtek s mašlí a krk. */
+  vykresliTelo(ctx, B, kycleY, hrudY) {
+    // Spodní vrstva tutu – zubatý okraj (volánky).
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) {
+      const u = Math.PI + (i / 16) * Math.PI; // spodní půlka elipsy
+      const r = i % 2 === 0 ? 1 : 0.86;
+      ctx.lineTo(Math.cos(u) * -82 * r, kycleY + 4 - Math.sin(u) * 26 * r);
+    }
+    ctx.lineTo(-66, kycleY - 8);
+    ctx.quadraticCurveTo(0, kycleY - 22, 66, kycleY - 8);
+    ctx.closePath();
+    ctx.fillStyle = B.ruzova;
+    ctx.fill();
+    ctx.stroke();
+    // Horní vrstva (světlejší).
+    ctx.beginPath();
+    ctx.ellipse(0, kycleY - 4, 64, 15, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.stuhaSvetla;
+    ctx.fill();
+    ctx.stroke();
+    // Živůtek: zúžený do pasu, srdíčkový výstřih.
+    ctx.beginPath();
+    ctx.moveTo(-16, kycleY - 8);
+    ctx.quadraticCurveTo(-24, kycleY - 34, -22, hrudY + 6);
+    ctx.quadraticCurveTo(-10, hrudY - 2, 0, hrudY + 6);
+    ctx.quadraticCurveTo(10, hrudY - 2, 22, hrudY + 6);
+    ctx.quadraticCurveTo(24, kycleY - 34, 16, kycleY - 8);
+    ctx.closePath();
+    ctx.fillStyle = B.ruzova;
+    ctx.fill();
+    ctx.stroke();
+    // Mašle v pase.
+    ctx.fillStyle = B.ruzovaTmava;
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, kycleY - 12);
+      ctx.lineTo(s * 13, kycleY - 19);
+      ctx.lineTo(s * 13, kycleY - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Krk.
+    ctx.fillStyle = B.kuze;
+    ctx.fillRect(-6, hrudY - 14, 12, 14);
+    ctx.strokeRect(-6, hrudY - 14, 12, 14);
+  }
+
+  /**
+   * Jedna ruka (strana -1 = levá, 1 = pravá) – dvě rovné části s loktem.
+   * Polohu ruky určuje this.ruce (a pro stuhu this.uhelRuky).
+   */
+  vykresliRuce(ctx, B, hrudY, strana) {
+    const rameno = { x: strana * 22, y: hrudY + 6 };
+    let loket;
+    let dlan;
+    switch (this.ruce) {
+      case 'nahoru': // obě ruce obloukem nad hlavou (5. pozice)
+        loket = { x: strana * 52, y: hrudY - 70 };
+        dlan = { x: strana * 16, y: hrudY - 150 };
+        break;
+      case 'roztazene': // do stran, lehce dolů (2. pozice)
+        loket = { x: strana * 66, y: hrudY + 4 };
+        dlan = { x: strana * 112, y: hrudY + 14 };
+        break;
+      case 'poklona': // jedna ruka k srdci, druhá do strany dolů
+        if (strana === this.smer) {
+          loket = { x: strana * 60, y: hrudY + 30 };
+          dlan = { x: strana * 100, y: hrudY + 66 };
+        } else {
+          loket = { x: strana * 40, y: hrudY + 40 };
+          dlan = { x: strana * 4, y: hrudY + 22 };
+        }
+        break;
+      case 'stuha':
+        if (strana === 1) {
+          // Ruka se stuhou míří úhlem uhelRuky (0 = doprava, -π/2 = nahoru).
+          // Kresba je zrcadlená podle smeru – úhel přepočteme.
+          const u = this.uhelRuky;
+          loket = { x: rameno.x + Math.cos(u) * 46, y: rameno.y + Math.sin(u) * 46 };
+          dlan = { x: rameno.x + Math.cos(u) * 92, y: rameno.y + Math.sin(u) * 92 };
+        } else {
+          loket = { x: strana * 60, y: hrudY - 20 };
+          dlan = { x: strana * 84, y: hrudY - 64 };
+        }
+        break;
+      default: // klid: ruce dole do oválu (přípravná pozice)
+        loket = { x: strana * 40, y: hrudY + 40 };
+        dlan = { x: strana * 22, y: hrudY + 74 };
+    }
+    ctx.beginPath();
+    ctx.moveTo(rameno.x, rameno.y);
+    ctx.lineTo(loket.x, loket.y);
+    ctx.lineTo(dlan.x, dlan.y);
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = B.kuze;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.beginPath();
+    ctx.arc(dlan.x, dlan.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = B.kuze;
+    ctx.fill();
+    ctx.stroke();
+    // Talířek v ruce (útok talířky).
+    if (this.drziTalirek && strana === 1) {
+      vykresliTalirek(ctx, dlan.x, dlan.y - 8, 0);
+    }
+    // Pozici dlaně si pamatujeme (stuha z ní vychází) – v souřadnicích světa.
+    if (strana === 1) {
+      this.dlanMistni = dlan;
+    }
+  }
+
+  /**
+   * Šálek cappuccina místo hlavy: šálek s uchem, káva s latte art
+   * srdíčkem a obličej (oči s řasami, tvářičky, úsměv).
+   * @param {number} spodekY – kde šálek sedí na krku
+   * @param {boolean} zepredu – je k nám čelem? (jinak bez obličeje)
+   */
+  vykresliSalek(ctx, B, spodekY, zepredu) {
+    const vrchY = spodekY - 96;
+    const s = this.smer;
+    // Ucho (na straně, kam se kouká).
+    ctx.beginPath();
+    ctx.ellipse(s * 62, vrchY + 40, 22, 26, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = B.salek;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = BARVY.hracObrys;
+    // Tělo šálku: nahoře široké, dole zakulacené.
+    ctx.beginPath();
+    ctx.moveTo(-62, vrchY);
+    ctx.bezierCurveTo(-62, spodekY - 20, -40, spodekY, 0, spodekY);
+    ctx.bezierCurveTo(40, spodekY, 62, spodekY - 20, 62, vrchY);
+    ctx.closePath();
+    ctx.fillStyle = B.salek;
+    ctx.fill();
+    ctx.stroke();
+    // Káva navrchu a pěna s latte art srdíčkem.
+    ctx.beginPath();
+    ctx.ellipse(0, vrchY, 62, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = B.salek;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, vrchY + 1, 54, 10, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.kava;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, vrchY + 1, 40, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.kavaSvetla;
+    ctx.fill();
+    ctx.fillStyle = BARVY.pena;
+    ctx.beginPath();
+    ctx.moveTo(0, vrchY + 6);
+    ctx.bezierCurveTo(-16, vrchY - 2, -8, vrchY - 8, 0, vrchY - 3);
+    ctx.bezierCurveTo(8, vrchY - 8, 16, vrchY - 2, 0, vrchY + 6);
+    ctx.fill();
+
+    if (!zepredu) return;
+    // Obličej, mírně posunutý ke směru pohledu.
+    const ox = s * 6;
+    const ociY = vrchY + 44;
+    for (const posun of [-22, 22]) {
+      const x = ox + posun;
+      if (this.omamena) {
+        // Omámená: oči jako spirálky "@".
+        ctx.beginPath();
+        ctx.arc(x, ociY, 9, 0, Math.PI * 1.7);
+        ctx.stroke();
+        continue;
+      }
+      ctx.beginPath();
+      ctx.ellipse(x, ociY, 10, 13, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.hracObrys;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + s * 3 - 2, ociY - 5, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.zuby;
+      ctx.fill();
+      // Řasy: tři čárky ven.
+      const ven = posun > 0 ? 1 : -1;
+      for (let i = 0; i < 3; i++) {
+        const u = -Math.PI / 2 + ven * (0.5 + i * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(u) * 11, ociY + Math.sin(u) * 13);
+        ctx.lineTo(x + Math.cos(u) * 17, ociY + Math.sin(u) * 19);
+        ctx.stroke();
+      }
+    }
+    // Tvářičky.
+    ctx.fillStyle = 'rgba(242, 140, 160, 0.55)';
+    for (const posun of [-38, 38]) {
+      ctx.beginPath();
+      ctx.ellipse(ox + posun, ociY + 18, 9, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Pusa: úsměv; omámená nebo zasažená "ó".
+    ctx.beginPath();
+    if (this.omamena || this.casZasahu > 0) {
+      ctx.ellipse(ox, ociY + 28, 6, 7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.hracObrys;
+      ctx.fill();
+    } else {
+      ctx.arc(ox, ociY + 18, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+    // Omámená: hvězdičky kolem šálku.
+    if (this.omamena) {
+      ctx.fillStyle = BARVY.zablesk;
+      for (let i = 0; i < 3; i++) {
+        const uhel = this.cas * 6 + (i * Math.PI * 2) / 3;
+        hvezda(ctx, Math.cos(uhel) * 80, vrchY - 20 + Math.sin(uhel) * 12, 10);
+      }
+    }
+  }
+
+  /** Vsedě na zemi (po zakopnutí a porážce): tutu na zemi, nohy před sebou. */
+  vykresliSedici(ctx, B) {
+    const s = this.smer;
+    // Nohy natažené před sebe.
+    for (const posun of [0, 14]) {
+      noha(ctx, B, [[-s * 10, -40], [s * 40, -18 - posun / 2], [s * 96, -12 - posun]]);
+      spicka(ctx, B, s * 96, -12 - posun, s * Math.PI / 2);
+    }
+    // Tutu rozprostřené na zemi.
+    ctx.beginPath();
+    ctx.ellipse(0, -34, 86, 24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = B.ruzova;
+    ctx.fill();
+    ctx.stroke();
+    const hrudY = -96;
+    this.ruce = 'klid';
+    this.vykresliRuce(ctx, B, hrudY, -1);
+    this.vykresliTelo(ctx, B, -38, hrudY);
+    this.vykresliRuce(ctx, B, hrudY, 1);
+    this.vykresliSalek(ctx, B, hrudY - 12, true);
+  }
+
+  /** Bublina s textem nad šálkem (♪, ?!). */
+  vykresliBublinu(ctx) {
+    if (this.bublina === null) return;
+    ctx.save();
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = BARVY.text;
+    const telo = this.hitboxMicku;
+    ctx.fillText(this.bublina, telo.x + telo.sirka / 2 + Math.sin(this.cas * 8) * 4, telo.y - 16);
+    ctx.restore();
+  }
+
+  /**
+   * Kde je ruka se stuhou (v souřadnicích světa) – odtud vychází stuha.
+   * Počítá se z poslední kresby; před první kresbou vrátí rameno.
+   */
+  get dlanSeStuhou() {
+    const d = this.dlanMistni || { x: 60, y: -200 };
+    const sx = Math.sign(Math.cos(this.toceni) || 1) * Math.max(Math.abs(Math.cos(this.toceni)), 0.18);
+    return { x: this.stredX + d.x * sx, y: this.spodek + d.y };
+  }
+}
+
+// ------------------------------------------------------------
+// Pomocné kreslicí funkce
+// ------------------------------------------------------------
+
+/** Noha: lomená čára přes body (kyčel, koleno, kotník) – obrys a kůže. */
+function noha(ctx, B, body) {
+  ctx.beginPath();
+  ctx.moveTo(body[0][0], body[0][1]);
+  for (const [x, y] of body.slice(1)) ctx.lineTo(x, y);
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.stroke();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = B.kuze;
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = BARVY.hracObrys;
+}
+
+/** Baletní špička (růžová) s mašličkou; uhel = natočení (0 = dolů). */
+function spicka(ctx, B, x, y, uhel) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(uhel);
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 7, 12, 0, 0, Math.PI * 2);
+  ctx.fillStyle = B.ruzova;
+  ctx.fill();
+  ctx.stroke();
+  // Stužky překřížené přes kotník.
+  ctx.strokeStyle = B.ruzovaTmava;
+  ctx.beginPath();
+  ctx.moveTo(-7, -10);
+  ctx.lineTo(7, -2);
+  ctx.moveTo(7, -10);
+  ctx.lineTo(-7, -2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Malá pěticípá hvězda. */
+function hvezda(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const uhel = -Math.PI / 2 + (i * Math.PI) / 5;
+    const polomer = i % 2 === 0 ? r : r * 0.45;
+    ctx.lineTo(x + Math.cos(uhel) * polomer, y + Math.sin(uhel) * polomer);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}

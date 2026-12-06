@@ -3,7 +3,8 @@
 // =============================================================
 // Každý boss má svoje zařízení (boss.zarizeni):
 //   Bombardiro → RPG (raketa, viz rpg.js),
-//   Patapim    → mýdlo (viz patapim/mydlo.js).
+//   Patapim    → mýdlo (viz patapim/mydlo.js),
+//   Ballerina  → gramofonová deska (viz ballerina/deska.js).
 // Jak to funguje (pro všechny bosse stejně):
 //   1) Když boss klesne pod určitý podíl životů (boss.prahyZarizeni),
 //      spadne z nebe předmět – na tu polovinu arény, kde boss NENÍ.

@@ -1,0 +1,170 @@
+// =============================================================
+// noty.js – útok "noty": melodie letí sálem
+// =============================================================
+// Průběh:
+//   'odstup' – je-li Sahur blízko, odklouže od něj (noty by vylétly
+//              přímo na něj),
+//   'gesto'  – zvedne ruce nad hlavu (varování); přes sál se objeví
+//              notová osnova (pět tenkých čar),
+//   'melodie'– z jejích rukou vylétají noty a letí po osnově přes
+//              celý sál. Rytmus se střídá (kratší a delší mezery).
+//              NÍZKÁ nota (dole u země) → přeskočit,
+//              VYSOKÁ nota (ve výšce hlavy) → skrčit se,
+//              AKORD (obě naráz, od vzteku 2) → kotoul.
+//   V každé melodii je vždy aspoň jedna nízká i jedna vysoká nota.
+// =============================================================
+
+import { NOTY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { odectiCas } from '../casovac.js';
+
+export class Noty {
+  constructor() {
+    this.faze = 'odstup';
+    this.cas = 0;
+    this.cilX = 0;
+    this.druhy = [];   // předem vybrané druhy not ('nizka'/'vysoka'/'akord')
+    this.vypusteno = 0;
+    this.smer = 1;
+    this.osnova = null;
+  }
+
+  /** @param {import('./ballerina.js').Ballerina} boss */
+  zacni(boss, svet, hrac) {
+    this.cas = NOTY.gesto;
+    this.cilX = boss.mistoOdstupu(hrac, 420);
+    boss.ruce = 'nahoru';
+    // Druhy not předem: náhodně, ale aspoň jedna nízká a jedna vysoká.
+    const pocet = NOTY.pocet[boss.vztek];
+    for (let i = 0; i < pocet; i++) {
+      if (boss.vztek >= NOTY.akordOdVzteku && i > 0 && boss.nahoda() < NOTY.sanceAkordu) {
+        this.druhy.push('akord');
+      } else {
+        this.druhy.push(boss.nahoda() < 0.5 ? 'nizka' : 'vysoka');
+      }
+    }
+    const a = Math.floor(boss.nahoda() * pocet);
+    const b = (a + 1 + Math.floor(boss.nahoda() * (pocet - 1))) % pocet;
+    this.druhy[a] = 'nizka';
+    this.druhy[b] = 'vysoka';
+    this.osnova = new Osnova();
+    svet.strelyBosse.push(this.osnova);
+  }
+
+  aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'odstup') {
+      if (boss.klouzej(this.cilX, dt)) {
+        boss.toceni = 0;
+        boss.otocSeK(hrac);
+        this.smer = boss.smer;
+        this.faze = 'gesto';
+      }
+      return false;
+    }
+    this.cas = odectiCas(this.cas, dt);
+    // Dirigující ruce: lehce se pohupuje (podřep do rytmu).
+    boss.drep = 0.15 + Math.sin(boss.cas * 9) * 0.15;
+
+    if (this.faze === 'gesto') {
+      if (this.cas === 0) this.faze = 'melodie';
+      return false;
+    }
+
+    if (this.cas === 0 && this.vypusteno < this.druhy.length) {
+      const druh = this.druhy[this.vypusteno];
+      const x = boss.stredX + this.smer * 70;
+      if (druh !== 'vysoka') svet.strelyBosse.push(new Nota(x, NOTY.vyskaNizke, this.smer));
+      if (druh !== 'nizka') svet.strelyBosse.push(new Nota(x, NOTY.vyskaVysoke, this.smer));
+      this.cas = druh === 'vysoka' ? NOTY.rytmus[this.vypusteno % 2] : NOTY.poSkoku;
+      this.vypusteno += 1;
+    }
+    // Hotovo, až dolétne poslední nota; pak zmizí i osnova.
+    const hotovo = this.vypusteno === this.druhy.length
+      && !svet.strelyBosse.some((strela) => strela instanceof Nota);
+    if (hotovo) this.osnova.zivy = false;
+    return hotovo;
+  }
+}
+
+/** Notová osnova přes sál – jen ozdoba (neškodí), drží ji útok. */
+class Osnova {
+  constructor() {
+    this.zivy = true;
+    this.skodi = false;
+    this.jeZnacka = true; // při zakopnutí baletky zmizí
+    this.pruhlednost = 0;
+  }
+
+  get hitbox() {
+    return { x: 0, y: 0, sirka: 0, vyska: 0 };
+  }
+
+  aktualizuj(dt) {
+    this.pruhlednost = Math.min(this.pruhlednost + dt * 3, 1);
+  }
+
+  vykresli(ctx) {
+    ctx.save();
+    ctx.globalAlpha = 0.5 * this.pruhlednost;
+    ctx.strokeStyle = BARVY.nota;
+    ctx.lineWidth = 1.5;
+    // Pět čar rovnoměrně mezi nízkou a vysokou notou.
+    for (let i = 0; i < 5; i++) {
+      const vyska = NOTY.vyskaNizke + (NOTY.vyskaVysoke - NOTY.vyskaNizke) * (i / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, UROVEN_PODLAHY - vyska);
+      ctx.lineTo(SIRKA_PLATNA, UROVEN_PODLAHY - vyska);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+/** Jedna nota: letí vodorovně v dané výšce nad zemí. */
+export class Nota {
+  /**
+   * @param {number} x – odkud letí
+   * @param {number} vyska – px nad zemí (střed hlavičky)
+   * @param {number} smer – 1 doprava, -1 doleva
+   */
+  constructor(x, vyska, smer) {
+    this.x = x;
+    this.y = UROVEN_PODLAHY - vyska;
+    this.vx = smer * NOTY.rychlost;
+    this.vysoka = vyska === NOTY.vyskaVysoke;
+    this.zivy = true;
+    this.skodi = true;
+    this.t = 0;
+  }
+
+  get hitbox() {
+    const r = NOTY.polomer;
+    return { x: this.x - r, y: this.y - r, sirka: 2 * r, vyska: 2 * r };
+  }
+
+  aktualizuj(dt) {
+    this.t += dt;
+    this.x += this.vx * dt;
+    if (this.x < -40 || this.x > SIRKA_PLATNA + 40) this.zivy = false;
+  }
+
+  vykresli(ctx) {
+    const r = NOTY.polomer;
+    ctx.save();
+    ctx.translate(this.x, this.y + Math.sin(this.t * 10) * 1.5);
+    ctx.fillStyle = BARVY.nota;
+    ctx.strokeStyle = BARVY.nota;
+    ctx.lineWidth = 3;
+    // Hlavička – šikmá elipsa.
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.15, r * 0.8, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // Nožička s praporkem vždy nahoru – dolů by u vysoké noty
+    // sahala do výšky skrčeného Sahura a mátla by (nezraňuje).
+    ctx.beginPath();
+    ctx.moveTo(r - 1, 0);
+    ctx.lineTo(r - 1, -30);
+    ctx.quadraticCurveTo(r + 11, -20, r + 7, -8);
+    ctx.stroke();
+    ctx.restore();
+  }
+}

@@ -1,0 +1,163 @@
+// =============================================================
+// jete.js – útok "grand jeté": velký skok obloukem přes sál
+// =============================================================
+// Průběh:
+//   'plie'  – podřep a roztažené ruce (varování); na podlaze se
+//             ukáže stín, kam dopadne – tam, kde právě stojí Sahur
+//             (je-li moc blízko, skočí aspoň kus za něj),
+//   'let'   – ladný skok obloukem v roznožce (arabeska),
+//   'dopad' – dopadne na špičku a po parketu se rozběhnou dvě
+//             vlny do obou stran (přeskočit). Pak se narovná.
+// =============================================================
+
+import { JETE, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { odectiCas } from '../casovac.js';
+
+export class Jete {
+  constructor() {
+    this.faze = 'plie';
+    this.cas = 0;
+    this.startX = 0;
+    this.cilX = 0;
+    this.znacka = null;
+  }
+
+  /** @param {import('./ballerina.js').Ballerina} boss */
+  zacni(boss, svet, hrac) {
+    this.cas = JETE.plie;
+    this.startX = boss.stredX;
+    const sahur = hrac.x + hrac.sirka / 2;
+    // Skočí na Sahura – ale aspoň 260 px daleko (jinak by jen poskočila).
+    let smer = Math.sign(sahur - boss.stredX) || boss.smer;
+    let cil = Math.abs(sahur - boss.stredX) < 260 ? boss.stredX + smer * 260 : sahur;
+    if (cil < JETE.odZdi || cil > SIRKA_PLATNA - JETE.odZdi) {
+      // Za Sahurem je zeď – skočí na druhou stranu.
+      smer = -smer;
+      cil = boss.stredX + smer * 260;
+    }
+    this.cilX = Math.min(Math.max(cil, JETE.odZdi), SIRKA_PLATNA - JETE.odZdi);
+    boss.smer = Math.sign(this.cilX - boss.stredX) || boss.smer;
+    boss.ruce = 'roztazene';
+    this.znacka = new StinDopadu(this.cilX);
+    svet.strelyBosse.push(this.znacka);
+  }
+
+  aktualizuj(dt, boss, svet) {
+    this.cas = odectiCas(this.cas, dt);
+
+    if (this.faze === 'plie') {
+      boss.drep = 1 - this.cas / JETE.plie;
+      if (this.cas === 0) {
+        this.faze = 'let';
+        this.cas = JETE.doba;
+        boss.drep = 0;
+        boss.ruce = 'nahoru';
+        boss.noha = { typ: 'arabeska', mira: 1 };
+      }
+      return false;
+    }
+
+    if (this.faze === 'let') {
+      const t = 1 - this.cas / JETE.doba; // 0 → 1
+      // Vodorovně plynule (zrychlí a zpomalí), svisle parabola 4·t·(1−t).
+      const hladce = t * t * (3 - 2 * t);
+      boss.postavNa(this.startX + (this.cilX - this.startX) * hladce);
+      boss.y -= 4 * JETE.vyska * t * (1 - t);
+      boss.naklon = boss.smer * 0.25 * Math.sin(Math.PI * t);
+      this.znacka.postup = t;
+      if (this.cas === 0) {
+        boss.postavNa(this.cilX);
+        boss.naklon = 0;
+        boss.noha = null;
+        boss.ruce = 'roztazene';
+        this.znacka.zivy = false;
+        svet.otres = 0.15;
+        svet.strelyBosse.push(new VlnaParketu(this.cilX, -1), new VlnaParketu(this.cilX, 1));
+        this.faze = 'dopad';
+        this.cas = 0.3;
+      }
+      return false;
+    }
+
+    // faze === 'dopad': krátké plié po dopadu a narovnání.
+    boss.drep = this.cas / 0.3;
+    return this.cas === 0;
+  }
+}
+
+/** Stín na parketu, kam baletka dopadne – roste, jak se blíží. */
+class StinDopadu {
+  constructor(x) {
+    this.x = x;
+    this.postup = 0;
+    this.zivy = true;
+    this.skodi = false;
+    this.jeZnacka = true;
+  }
+
+  get hitbox() {
+    return { x: this.x, y: UROVEN_PODLAHY, sirka: 0, vyska: 0 };
+  }
+
+  aktualizuj() {}
+
+  vykresli(ctx) {
+    ctx.save();
+    ctx.fillStyle = BARVY.stin;
+    ctx.beginPath();
+    ctx.ellipse(this.x, UROVEN_PODLAHY, 30 + 40 * this.postup, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Vlna, která po dopadu běží po parketu ke zdi (přeskočit). */
+export class VlnaParketu {
+  /**
+   * @param {number} x – odkud vyráží
+   * @param {number} smer – -1 doleva, 1 doprava
+   */
+  constructor(x, smer) {
+    // Začne kousek od špičky, ať netrefí Sahura "pod baletkou".
+    this.x = x + smer * 30;
+    this.smer = smer;
+    this.zbyva = JETE.dobaVlny;
+    this.zivy = true;
+    this.skodi = true;
+    this.t = 0;
+  }
+
+  get hitbox() {
+    return { x: this.x - 14, y: UROVEN_PODLAHY - JETE.vyskaVlny, sirka: 28, vyska: JETE.vyskaVlny };
+  }
+
+  /** Vlna, která už je za Sahurem (běží od něj), nebrání pauze bosse. */
+  ohrozuje(hrac) {
+    const sahur = hrac.x + hrac.sirka / 2;
+    return Math.sign(sahur - this.x) === this.smer || Math.abs(sahur - this.x) < HRAC.sirka;
+  }
+
+  aktualizuj(dt) {
+    this.t += dt;
+    this.x += this.smer * JETE.rychlostVlny * dt;
+    this.zbyva = odectiCas(this.zbyva, dt);
+    if (this.zbyva === 0 || this.x < -30 || this.x > SIRKA_PLATNA + 30) this.zivy = false;
+  }
+
+  vykresli(ctx) {
+    // Zlatá vlnka – oblouk, za ním dvě slábnoucí kopie.
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = 1 - i * 0.35;
+      ctx.strokeStyle = i === 0 ? BARVY.zlato : BARVY.stuhaSvetla;
+      ctx.lineWidth = 5 - i;
+      const x = this.x - this.smer * i * 16;
+      ctx.beginPath();
+      ctx.moveTo(x - this.smer * 18, UROVEN_PODLAHY);
+      ctx.quadraticCurveTo(x - this.smer * 6, UROVEN_PODLAHY - JETE.vyskaVlny * 1.6, x + this.smer * 14, UROVEN_PODLAHY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
