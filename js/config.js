@@ -194,7 +194,9 @@ export const MLADATA = {
   rychlostPlazeni: 280,     // px/s
   dosahSkoku: 320,          // px – blíž k Sahurovi už se neplazí a skočí
   priprava: 0.25,           // s – přikrčení před skokem (varování)
-  dobaOblouku: 0.42,        // s – skok obloukem (výška ≈ g·T²/8 ≈ 120 px)
+  dobaOblouku: 0.5,         // s – jak dlouho trvá skok obloukem
+  vyskaOblouku: 260,        // px – vrchol oblouku; výš než Sahurův skok,
+                            // takže přes něj nejde přeskočit – je potřeba uhnout
   predstih: 0.2,            // s – oblouk míří tam, kde Sahur bude
   rychlostVypadu: 1100,     // px/s – rovný výpad po zemi (přeskočit)
 };

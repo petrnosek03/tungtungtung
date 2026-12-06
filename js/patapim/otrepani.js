@@ -22,6 +22,7 @@ export class Otrepani {
     this.cas = 0;
     this.vypustenoVln = 0;
     this.posun = 0; // posun řady dopadů minulé vlny (viz mistaDopadu)
+    this.kapkyVlny = []; // kapky poslední vlny (jen ty mají značky)
   }
 
   /** @param {import('./patapim.js').Patapim} boss */
@@ -64,6 +65,11 @@ export class Otrepani {
     this.posun = vlna.posun;
     // Odkud kapky letí: z boku těla (z ramene na té straně, kam letí).
     const odY = boss.y + OTREPANI.vyskaVystriku;
+    // Na zemi jsou vždy jen značky NEJNOVĚJŠÍ vlny: kapkám minulé vlny,
+    // které ještě letí, značky schováme (aby nikdy nebyly dva stíny
+    // vedle sebe a nebylo jasné, který platí).
+    for (const kapka of this.kapkyVlny) kapka.znacka = false;
+    this.kapkyVlny = [];
     // Kolem obra nic nepadá (tam stejně kvůli chodidlům nikdo nestojí).
     const [leve, prave] = boss.chodidla;
     for (const x of vlna.mista) {
@@ -76,7 +82,9 @@ export class Otrepani {
       // vedle, a místo dopadu o tolik posuneme.
       const zkouska = new Kapka(odX, odY, x);
       const posun = x - (zkouska.znackaOd + zkouska.znackaDo) / 2;
-      svet.strelyBosse.push(new Kapka(odX, odY, x + posun));
+      const kapka = new Kapka(odX, odY, x + posun);
+      this.kapkyVlny.push(kapka);
+      svet.strelyBosse.push(kapka);
     }
   }
 }
@@ -122,6 +130,7 @@ export class Kapka {
     this.zivy = true;
     this.skodi = true;
     this.splouchnuti = 0; // > 0 = už dopadla, chvíli je vidět cáknutí
+    this.znacka = true;   // kreslí se značka na zemi? (jen nejnovější vlna)
   }
 
   get hitbox() {
@@ -168,18 +177,19 @@ export class Kapka {
       ctx.restore();
       return;
     }
-    // Značka na zemi (vidět po celý let): pokrývá celý pás, kudy
-    // kapka u země proletí – protáhlá směrem, odkud kapka přilétá.
-    // Čím blíž dopad, tím je značka sytější a má ostřejší obrys.
-    const blizko = Math.min(this.cas / this.dobaLetu, 1); // 0 → 1
-    ctx.beginPath();
-    ctx.ellipse((this.znackaOd + this.znackaDo) / 2, UROVEN_PODLAHY,
-      (this.znackaDo - this.znackaOd) / 2, 6, 0, 0, Math.PI * 2);
-    ctx.globalAlpha = 0.3 + 0.45 * blizko;
-    ctx.fill();
-    ctx.globalAlpha = 0.25 + 0.5 * blizko;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    // Značka na zemi: pokrývá celý pás, kudy kapka u země proletí –
+    // protáhlá směrem, odkud kapka přilétá. Vždy stejně výrazná
+    // (žádné blednutí), a jen dokud je kapka z nejnovější vlny.
+    if (this.znacka) {
+      ctx.beginPath();
+      ctx.ellipse((this.znackaOd + this.znackaDo) / 2, UROVEN_PODLAHY,
+        (this.znackaDo - this.znackaOd) / 2, 6, 0, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.65;
+      ctx.fill();
+      ctx.globalAlpha = 0.8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     // Kapka – kruh se špičkou dozadu, natočená po směru letu.
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.atan2(this.vy, this.vx));

@@ -158,8 +158,8 @@ export class Mlade {
   }
 
   /** Padá (vy, gravitace); vrátí true, když dopadlo na zem. */
-  padej(dt) {
-    this.vy += MLADATA.gravitace * dt;
+  padej(dt, gravitace = MLADATA.gravitace) {
+    this.vy += gravitace * dt;
     this.y += this.vy * dt;
     if (this.y + this.vyska >= UROVEN_PODLAHY) {
       this.y = UROVEN_PODLAHY - this.vyska;
@@ -194,7 +194,7 @@ export class Mlade {
       if (this.cas === 0) this.skoc();
     } else if (this.faze === 'oblouk') {
       this.x += this.vx * dt;
-      if (this.padej(dt)) {
+      if (this.padej(dt, this.gravitaceOblouku)) {
         // Po dopadu vyrazí rovně dál stejným směrem.
         this.faze = 'vypad';
       }
@@ -222,8 +222,10 @@ export class Mlade {
     const T = MLADATA.dobaOblouku;
     this.vx = dx / T;
     this.smer = dx >= 0 ? 1 : -1;
-    // Vyskočí tak, aby za dobu T dopadlo zpátky na zem.
-    this.vy = -MLADATA.gravitace * T / 2;
+    // Vyskočí do výšky H a za dobu T dopadne zpátky na zem.
+    // Z vrhu svisle vzhůru: H = g·T²/8 → g = 8H/T², rychlost v = g·T/2.
+    this.gravitaceOblouku = 8 * MLADATA.vyskaOblouku / (T * T);
+    this.vy = -this.gravitaceOblouku * T / 2;
   }
 
   /** Malý krokodýl: tělo, ocásek, hlava s tlamičkou, nožky. */
