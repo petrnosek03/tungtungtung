@@ -2,8 +2,8 @@
 // noty.js – útok "noty": melodie letí sálem
 // =============================================================
 // Průběh:
-//   'odstup' – je-li Sahur blízko, odklouže od něj (noty by vylétly
-//              přímo na něj),
+//   'odstup' – odklouže ke zdi, dál od Sahura (noty by jinak vylétly
+//              přímo na něj); stojí-li tam už, zůstane,
 //   'gesto'  – zvedne ruce nad hlavu (varování); přes sál se objeví
 //              notová osnova (pět tenkých čar),
 //   'melodie'– z jejích rukou vylétají noty a letí po osnově přes
@@ -33,7 +33,7 @@ export class Noty {
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = NOTY.gesto;
-    this.cilX = boss.mistoOdstupu(hrac, 420);
+    this.cilX = boss.mistoUKraje(hrac, 420);
     boss.ruce = 'nahoru';
     // Druhy not předem: náhodně, ale aspoň jedna nízká a jedna vysoká.
     const pocet = NOTY.pocet[boss.vztek];

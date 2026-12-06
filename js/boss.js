@@ -25,6 +25,7 @@
 // Potomek musí mít "tovarnu": název útoku → funkce, která ho vytvoří.
 // =============================================================
 
+import { OD_KRAJE, SIRKA_PLATNA } from './config.js';
 import { odectiCas } from './casovac.js';
 
 /** O kolik px za středem bosse musí Sahur být, aby byl "za zády". */
@@ -221,6 +222,21 @@ export class Boss {
     if (!this.utok.smerUtoku) return false;
     const odBosse = hrac.x + hrac.sirka / 2 - (this.x + this.sirka / 2);
     return odBosse * this.utok.smerUtoku < -ZA_ZADY;
+  }
+
+  /**
+   * Odkud útočit jedním směrem: u zdi, nejdál OD_KRAJE od ní. Stojí-li
+   * tam boss už teď, zůstane; jinak jde k bližší zdi. Musí být ale aspoň
+   * "odstup" px od Sahura – když není, jde k té druhé.
+   * @returns {number} x středu bosse
+   */
+  mistoUKraje(hrac, odstup) {
+    const stred = this.x + this.sirka / 2;
+    const sahur = hrac.x + hrac.sirka / 2;
+    const vlevo = Math.min(stred, OD_KRAJE + this.sirka / 2);
+    const vpravo = Math.max(stred, SIRKA_PLATNA - OD_KRAJE - this.sirka / 2);
+    const [blizsi, druha] = stred < SIRKA_PLATNA / 2 ? [vlevo, vpravo] : [vpravo, vlevo];
+    return Math.abs(sahur - blizsi) >= odstup ? blizsi : druha;
   }
 
   /** Otočí se čelem k Sahurovi. */

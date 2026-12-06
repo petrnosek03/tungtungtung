@@ -2,7 +2,7 @@
 // talirky.js – útok "talířky": talíř se roztříští a zpomalí se čas
 // =============================================================
 // Průběh jednoho hodu (podle vzteku jeden nebo dva):
-//   'odstup'  – je-li Sahur blízko, odklouže od něj,
+//   'odstup'  – odklouže ke zdi, dál od Sahura (stojí-li tam už, zůstane),
 //   'napriah' – drží talířek; přes sál se zaleskne čára, kudy poletí,
 //   'strepy'  – talíř proletí bleskově ve výšce hlavy až ke zdi
 //               (skrčit se nebo přeskočit) a roztříští se. Střepy
@@ -35,7 +35,7 @@ export class Talirky {
 
   pripravHod(boss, hrac) {
     this.faze = 'odstup';
-    this.cilX = boss.mistoOdstupu(hrac, TALIRKY.odstup);
+    this.cilX = boss.mistoUKraje(hrac, TALIRKY.odstup);
     this.zbyva -= 1;
     this.strepy = null;
     boss.ruce = 'roztazene';

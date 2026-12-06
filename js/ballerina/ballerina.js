@@ -18,7 +18,7 @@
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
 // =============================================================
 
-import { OD_KRAJE, BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { prekryvaji } from '../kolize.js';
 import { MlekoPredmet } from './mleko.js';
@@ -143,24 +143,6 @@ export class Ballerina extends Boss {
     return false;
   }
 
-  /**
-   * Kam odklouzat, aby byla od Sahura aspoň "odstup" px daleko
-   * (noty a talířky by jinak vylétly přímo na něj) a ne moc u kraje
-   * (OD_KRAJE – ať se Sahur vejde za ni). Je-li na dobrém místě,
-   * zůstane. Nevejde-li se od něj (zeď), jde na druhou stranu za něj.
-   * @returns {number} cílová x (střed)
-   */
-  mistoOdstupu(hrac, odstup) {
-    const kraj = OD_KRAJE + this.sirka / 2;
-    const sahur = hrac.x + hrac.sirka / 2;
-    const tady = this.omezStred(this.stredX, kraj);
-    if (Math.abs(sahur - tady) >= odstup) return tady;
-    const pryc = Math.sign(this.stredX - sahur) || 1;
-    const cil = sahur + pryc * odstup;
-    if (cil === this.omezStred(cil, kraj)) return cil;
-    return this.omezStred(sahur - pryc * odstup, kraj);
-  }
-
   /** Čím jde baletku trefit míčkem: celý obdélník. */
   get hitboxMicku() {
     // Když ji nadnáší káva, netrefí ji nic (prázdný obdélník mimo sál).
@@ -178,9 +160,8 @@ export class Ballerina extends Boss {
     // Při kávě nezraňuje dotek: ke zdi klouže piruetou (i kolem
     // Sahura) a pak je pod hladinou – zraňuje jen káva. Ani při
     // valčíku: bezpečné prkno může být zrovna pod ní. Ani když před
-    // notami a talířky odklouzává – od zdi musí projet skrz Sahura,
-    // a to bez varování. Stojí-li Sahur
-    // na konci útoku pořád v ní, nezraní ho, dokud se nerozejdou.
+    // notami a talířky klouže ke zdi – může jet skrz Sahura, a to
+    // bez varování. Stojí-li Sahur na konci útoku pořád v ní, nezraní ho, dokud se nerozejdou.
     if (this.bezDoteku) return [];
     return [this.pruhDoteku];
   }

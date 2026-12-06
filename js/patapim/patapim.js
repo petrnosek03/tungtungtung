@@ -152,7 +152,7 @@ export class Patapim extends Boss {
    * leží (naklon), jsou chodidla ve vzduchu a nezraňují.
    * Při povodni taky ne – Sahur musí doběhnout ke kmeni, i když
    * obr stojí blízko (jinak by do něj cestou vběhl). Ani když před
-   * kameny odcupitává od zdi (bezDoteku) – dokud se se Sahurem nerozejdou.
+   * kameny běží ke zdi (bezDoteku) – dokud se se Sahurem nerozejdou.
    */
   get hitboxyDotyku() {
     if (this.lezi || this.naklon !== 0 || this.bezDoteku || this.nazevUtoku === 'povoden') return [];

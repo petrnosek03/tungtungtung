@@ -85,8 +85,8 @@ export const MIC = {
 };
 
 // Když boss útočí jedním směrem (kulomet, mláďata, kameny, noty, talíř),
-// stojí aspoň desetinu obrazovky od kraje. Sahur se tak vejde za něj –
-// a tím mu útok přeruší (viz Boss.jeZaZady).
+// stojí u zdi – nejdál desetinu obrazovky od ní, nikdy uprostřed.
+// Je-li dál, nejdřív se tam přesune (viz Boss.mistoUKraje).
 export const OD_KRAJE = SIRKA_PLATNA * 0.1;
 
 // --- Boss: Bombardiro Crocodilo ---
@@ -148,7 +148,7 @@ export const NALET = {
 // nízké na y ≈ 602 (trefí i skrčeného, ale přeskočit se dají).
 export const KULOMET = {
   yVysoka: 556,          // y vysoké dávky; podle ní se boss postaví do výšky
-  okraj: OD_KRAJE,       // px od kraje obrazovky, kde se boss vznáší
+  okraj: 20,             // px od kraje obrazovky, kde se boss vznáší
   rychlostPresunu: 2400, // px/s – přelet a sestup na místo
   varovani: 0.3,         // s – jak dlouho svítí hlaveň před dávkou
   // Vysoká dávka musí trvat déle, než Sahur vydrží ve vzduchu
@@ -440,7 +440,8 @@ export const KORENY = {
 //   kutálí se po zemi → PŘESKOČIT,
 //   skáče ve velkých obloucích → zůstat mimo místa dopadu (ukáže se stín).
 export const KAMEN = {
-  rychlostPosunu: 700,      // px/s – stojí-li u zdi, nejdřív od ní odcupitá
+  odstup: 300,              // px – nejmíň tak daleko od Sahura (středy)
+  rychlostPosunu: 1500,     // px/s – není-li u zdi, nejdřív k ní doběhne
   naprah: 0.3,              // s – zvedne nohu k nápřahu
   pocet: [3, 4, 5],
   rychlost: [1100, 1180, 1260], // px/s
@@ -518,7 +519,7 @@ export const BALLERINA = {
   pauzaNaZacatku: 0.6,
   pauzaMeziUtoky: [0.2, 0.12, 0.06],
   sirkaDotyku: 90,      // px – dotek zraňuje jen užší pruh (tělo, ne tutu)
-  rychlostKlouzani: 900, // px/s – přesun na špičkách mezi čísly
+  rychlostKlouzani: 1400, // px/s – přesun na špičkách mezi čísly
   // Které útoky umí podle vzteku (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
   utoky: [
     ['stuha', 'talirky', 'noty', 'jete', 'kava'],
