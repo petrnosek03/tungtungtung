@@ -280,9 +280,6 @@ export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
   zivoty: 220,          // víc než Bombardiro: je to obr a trefit jde skoro pořád
-  // DOČASNĚ pro testování: Patapim začíná s polovinou životů, ať jde
-  // rovnou vidět jeho silnější útoky. Pro finální hru vrátit na 1.
-  zacatecniPodil: 0.5,
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.

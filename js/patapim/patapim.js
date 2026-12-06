@@ -51,8 +51,6 @@ export class Patapim extends Boss {
     this.kratkeJmeno = 'Patapim';
     this.prostredi = 'les';
     this.prahyZarizeni = MYDLO.prahy;
-    // Dočasně: start s částí životů (viz PATAPIM.zacatecniPodil).
-    this.zivoty = this.maxZivoty * PATAPIM.zacatecniPodil;
     this.tovarna = TOVARNA_UTOKU;
     this.x = PATAPIM.startX;
     this.y = UROVEN_PODLAHY - PATAPIM.vyska;
