@@ -11,8 +11,6 @@ import { SCENKY, SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } 
 import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
 
 const S = SCENKY_PATAPIM;
-const JMENOVKA = SCENKY.uvod.jmenovka; // s – celý úvod (stejně jako Bombardiro)
-const JMENOVKA_KRATKA = 0.6; // s – při dalším pokusu
 
 // -------------------------------------------------------------
 // Úvod
@@ -20,7 +18,8 @@ const JMENOVKA_KRATKA = 0.6; // s – při dalším pokusu
 // Celý úvod (poprvé):
 //   'pad'      – seskočí shora na své místo (otřes, padá listí),
 //   'brrr'     – otřese se (nad hlavou "!!!"),
-//   'jmenovka' – jeho jméno přes obrazovku.
+//   'jmenovka' – jeho jméno přes obrazovku; zůstane, dokud hráč
+//                nestiskne libovolnou klávesu (jako u Bombardira).
 // Krátký úvod (další pokus): jen 'jmenovka'.
 export class UvodPatapima {
   /**
@@ -32,20 +31,14 @@ export class UvodPatapima {
     this.listi = [];
     this.otres = 0;
     boss.smer = -1;
+    this.naJmenovce = 0; // s – jak dlouho už svítí jméno
     if (kratky) {
-      this.zacniJmenovku(JMENOVKA_KRATKA);
+      this.faze = 'jmenovka';
     } else {
       this.faze = 'pad';
       boss.x = PATAPIM.startX;
       boss.y = -boss.vyska - 60;
-      this.delkaJmenovky = JMENOVKA;
     }
-  }
-
-  zacniJmenovku(delka) {
-    this.faze = 'jmenovka';
-    this.delkaJmenovky = delka;
-    this.cas = delka;
   }
 
   aktualizuj(dt) {
@@ -73,20 +66,28 @@ export class UvodPatapima {
       if (this.cas === 0) {
         boss.chveni = 0;
         boss.bublina = null;
-        this.zacniJmenovku(this.delkaJmenovky);
+        this.faze = 'jmenovka';
       }
       return false;
     }
 
-    // faze === 'jmenovka'
-    this.cas = Math.max(this.cas - dt, 0);
-    return this.cas === 0;
+    // faze === 'jmenovka': čeká na klávesu (konec úvodu určí main.js).
+    this.naJmenovce += dt;
+    return false;
   }
 
-  /** Přeskočení: obr rovnou na místě. */
+  /** Už je vidět výzva "stiskni klávesu"? */
+  get cekaNaKlavesu() {
+    return this.faze === 'jmenovka' && this.naJmenovce >= SCENKY.uvod.vyzvaPo;
+  }
+
+  /** Přeskočení: obr rovnou na místě a hned jmenovka. */
   preskoc() {
     this.boss.postavNa(PATAPIM.startX + PATAPIM.sirka / 2);
     this.boss.postoj();
+    this.boss.chveni = 0;
+    this.boss.bublina = null;
+    this.faze = 'jmenovka';
   }
 
   /** Bez přiblížení, jen otřes po dopadu (main.js s ním zatřese obrazem). */
@@ -97,8 +98,8 @@ export class UvodPatapima {
   vykresli(ctx) {
     vykresliListi(ctx, this.listi);
     if (this.faze === 'jmenovka') {
-      const uplynulo = this.delkaJmenovky - this.cas;
-      vykresliJmenovku(ctx, Math.min(uplynulo / 0.15, 1), this.boss.jmeno);
+      vykresliJmenovku(ctx, Math.min(this.naJmenovce / 0.15, 1), this.boss.jmeno,
+        this.cekaNaKlavesu ? this.naJmenovce : null);
     }
   }
 }

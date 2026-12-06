@@ -4,7 +4,7 @@
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
 //   'menu'    – úvodní menu (HTML přes plátno); za ním se vznáší boss,
-//   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
+//   'uvod'    – úvodní scénka bosse (svět stojí); souboj začne klávesou,
 //   'hra'     – normálně se hraje,
 //   'porazka' – scénka porážky bosse (čas už neběží; přeskočit jde až doběh),
 //   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
@@ -123,12 +123,17 @@ function aktualizuj(dt) {
     // V menu se jen houpe boss v pozadí (ovládá se myší v HTML menu).
     svet.boss.cas += dt;
   } else if (stav === 'uvod') {
-    // Úvod: hraje scénka; libovolná klávesa/kliknutí ji přeskočí.
+    // Úvod: hraje scénka a nakonec ukáže jméno bosse s výzvou.
+    // Klávesa/kliknutí při výzvě začne souboj; dřív jen přeskočí
+    // scénku rovnou na jmenovku.
     if (vstup.stisklCokoli()) {
-      scenka.preskoc();
-      zacniSouboj();
-    } else if (scenka.aktualizuj(dt)) {
-      zacniSouboj();
+      if (scenka.cekaNaKlavesu) {
+        zacniSouboj();
+      } else if (scenka.faze !== 'jmenovka') {
+        scenka.preskoc();
+      }
+    } else {
+      scenka.aktualizuj(dt);
     }
   } else if (stav === 'hra') {
     hrac.aktualizuj(dt, vstup, svet);

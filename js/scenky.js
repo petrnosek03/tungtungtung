@@ -23,8 +23,10 @@ import { Bomba, Vybuch } from './bombardiro/bomba.js';
 // Celý úvod (první hra):
 //   'prelet'    – boss proletí nízko zprava doleva a pustí bombu,
 //   'prisedani' – shora sletí na své výchozí místo,
-//   'jmenovka'  – cvakne čelistmi a ukáže se jeho jméno.
+//   'jmenovka'  – cvakne čelistmi a ukáže se jeho jméno. Jméno zůstane,
+//                 dokud hráč nestiskne libovolnou klávesu (výzva pod ním).
 // Krátký úvod (další pokus): jen 'jmenovka' – boss už je na místě.
+// Klávesa dřív, než se ukáže jméno, přeskočí rovnou na jmenovku.
 export class UvodBosse {
   /**
    * @param {import('./bombardiro/bombardiro.js').Bombardiro} boss
@@ -36,15 +38,13 @@ export class UvodBosse {
     this.bombaPustena = false;
     boss.smer = -1;    // kouká doleva, na Sahura
 
+    this.naJmenovce = 0; // s – jak dlouho už svítí jméno
     if (kratky) {
       this.faze = 'jmenovka';
-      this.cas = SCENKY.uvod.jmenovkaKratka;
-      this.delkaJmenovky = SCENKY.uvod.jmenovkaKratka;
     } else {
       this.faze = 'prelet';
       boss.x = SIRKA_PLATNA + 40; // začne za pravým okrajem
       boss.y = SCENKY.uvod.vyskaPreletu;
-      this.delkaJmenovky = SCENKY.uvod.jmenovka;
     }
   }
 
@@ -80,28 +80,31 @@ export class UvodBosse {
     if (this.faze === 'prisedani') {
       if (boss.letNa(BOMBARDIRO.klidX, BOMBARDIRO.klidY, SCENKY.uvod.rychlostPrisedani, dt)) {
         this.faze = 'jmenovka';
-        this.cas = this.delkaJmenovky;
       }
       return false;
     }
 
-    // faze === 'jmenovka': dvakrát cvakne čelistmi.
+    // faze === 'jmenovka': chvíli cvaká čelistmi, pak čeká na klávesu.
     // Sinus dává hodnoty -1 až 1; záporné ořízneme na 0 (zavřeno).
-    this.cas = Math.max(this.cas - dt, 0);
-    const uplynulo = this.delkaJmenovky - this.cas;
-    boss.otevreniCelisti = Math.max(0, Math.sin(uplynulo * 14));
-    if (this.cas === 0) {
-      boss.otevreniCelisti = 0;
-      return true;
-    }
-    return false;
+    this.naJmenovce += dt;
+    boss.otevreniCelisti = this.naJmenovce < SCENKY.uvod.jmenovka
+      ? Math.max(0, Math.sin(this.naJmenovce * 14))
+      : 0;
+    return false; // konec úvodu určí hráč klávesou (main.js)
   }
 
-  /** Přeskočení: boss rovnou na výchozí místo. */
+  /** Už je vidět výzva "stiskni klávesu"? (main.js pak začne souboj) */
+  get cekaNaKlavesu() {
+    return this.faze === 'jmenovka' && this.naJmenovce >= SCENKY.uvod.vyzvaPo;
+  }
+
+  /** Přeskočení: boss rovnou na výchozí místo a hned jmenovka. */
   preskoc() {
     this.boss.x = BOMBARDIRO.klidX;
     this.boss.y = BOMBARDIRO.klidY;
     this.boss.otevreniCelisti = 0;
+    this.efekty = [];
+    this.faze = 'jmenovka';
   }
 
   vykresli(ctx) {
@@ -110,8 +113,8 @@ export class UvodBosse {
     }
     if (this.faze === 'jmenovka') {
       // Jmenovka zajede zleva: postup 0 → 1 během prvních 0,15 s.
-      const uplynulo = this.delkaJmenovky - this.cas;
-      vykresliJmenovku(ctx, Math.min(uplynulo / 0.15, 1), this.boss.jmeno);
+      vykresliJmenovku(ctx, Math.min(this.naJmenovce / 0.15, 1), this.boss.jmeno,
+        this.cekaNaKlavesu ? this.naJmenovce : null);
     }
   }
 }
@@ -121,8 +124,10 @@ export class UvodBosse {
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} postup – 0 = ještě mimo obrazovku, 1 = na místě
  * @param {string} jmeno – jméno bosse (velkými písmeny)
+ * @param {number|null} [vyzva] – čas pro blikání výzvy "stiskni klávesu";
+ *   null = výzvu nekreslit
  */
-export function vykresliJmenovku(ctx, postup, jmeno) {
+export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
   const posun = (1 - postup) * -SIRKA_PLATNA; // zajíždí zleva
   const stredY = VYSKA_PLATNA / 2 - 40;
   ctx.save();
@@ -133,7 +138,16 @@ export function vykresliJmenovku(ctx, postup, jmeno) {
   ctx.fillStyle = BARVY.pozadi;
   ctx.font = 'bold 56px Georgia, serif';
   ctx.fillText(jmeno, SIRKA_PLATNA / 2, stredY + 15);
-  ctx.restore(); // vrátí posun i zarovnání textu
+  if (vyzva !== null) {
+    // Výzva pod jménem: tmavý pruh a pomalu pulzující text.
+    ctx.fillStyle = 'rgba(29, 20, 12, 0.75)';
+    ctx.fillRect(SIRKA_PLATNA / 2 - 300, stredY + 66, 600, 46);
+    ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(vyzva * 3));
+    ctx.fillStyle = BARVY.pozadi;
+    ctx.font = '26px Georgia, serif';
+    ctx.fillText('Stiskni libovolnou klávesu pro začátek souboje', SIRKA_PLATNA / 2, stredY + 98);
+  }
+  ctx.restore(); // vrátí posun, zarovnání textu i průhlednost
 }
 
 // -------------------------------------------------------------

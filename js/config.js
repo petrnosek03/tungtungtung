@@ -508,8 +508,10 @@ export const SCENKY = {
     rychlostPreletu: 2000,  // px/s
     bombaNadX: 700,         // nad jakým x pustí bombu
     rychlostPrisedani: 1500, // px/s – slétnutí shora na výchozí místo
-    jmenovka: 2.1,          // s – jak dlouho svítí jméno (celý úvod)
-    jmenovkaKratka: 0.6,    // s – při dalším pokusu
+    jmenovka: 2.1,          // s – jak dlouho boss při jmenovce cvaká čelistmi
+    // Jméno pak zůstane, dokud hráč nestiskne klávesu. Výzva se ukáže
+    // až po chvilce – kdo zrovna mačkal klávesy, neodklikne ji omylem.
+    vyzvaPo: 0.5,           // s od zobrazení jména
   },
   porazka: {
     vzlet: 0.35,            // s – rychlý vzlet doprostřed nahoru

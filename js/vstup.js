@@ -40,7 +40,17 @@ export class Vstup {
     // Posloucháme na celém okně, aby hra reagovala, i když kurzor
     // není přímo nad plátnem.
     window.addEventListener('keydown', (udalost) => {
-      if (!POUZIVANE_KODY.has(udalost.code)) return;
+      if (!POUZIVANE_KODY.has(udalost.code)) {
+        // Ostatní klávesy hra nepoužívá, ale "stiskni libovolnou
+        // klávesu" (úvod bosse) je má brát taky. Kromě pomocných
+        // kláves (Shift, Ctrl…) a F1–F12 (F5, F12 mají jít normálně).
+        const pomocna = /^(Shift|Control|Alt|Meta|Tab|CapsLock|F\d+)/.test(udalost.code);
+        const vPolicku = udalost.target instanceof Element && udalost.target.closest('input, dialog');
+        if (!pomocna && !vPolicku && !udalost.repeat) {
+          this.nove.add('JinaKlavesa');
+        }
+        return;
+      }
       // Psaní do políčka (jméno) a ovládání vyskakovacích oken hra
       // nechá být – jinak by třeba "w" nešlo napsat a Esc by okno nezavřel.
       // closest() hledá zadaný prvek od cíle události směrem nahoru.
