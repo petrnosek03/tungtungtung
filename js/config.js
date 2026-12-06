@@ -283,7 +283,7 @@ export const RAKETA = {
 // pak vzlétne a pokračuje v útocích.
 export const SESTRELENI = {
   rychlostPadu: 2400,    // px/s
-  casNaZemi: 1.8,        // s – jak dlouho leží (odměna za trefu raketou)
+  casNaZemi: 2.3,        // s – jak dlouho leží (odměna za trefu raketou; stihne se i druhá raketa)
   poskozeniNaZemi: 2,    // násobek poškození, když leží
   rychlostVzletu: 1800,  // px/s
   vyskaPoVzletu: 40,     // y, kam vzlétne
@@ -373,9 +373,15 @@ export const OTREPANI = {
   // ± px – každá kapka se náhodně hne. Nejužší mezera je pak
   // 160 − 2·25 − 2·11 = 88 px; Sahur (40 px) se do ní vejde.
   rozptyl: 25,
-  vzlet: 0.35,                // s – kapky vystříknou nahoru nad místo dopadu
-  vyskaVrcholu: 40,           // y, odkud pak padají rovně dolů
-  gravitace: 3400,            // pád z výšky trvá asi 0,56 s
+  vyskaVystriku: 150,         // px od temene – odkud (z ramen) kapky vystříknou
+  // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
+  // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
+  // vlny se nepřekrývají a dá se mezi nimi přejít.
+  letZaklad: 0.8,
+  letNaPx: 0,
+  // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
+  // je pak jen trochu protáhlá směrem k obrovi).
+  gravitace: 5000,
   mezivlna: 0.38,             // s mezi vlnami
   polomer: 11,
 };

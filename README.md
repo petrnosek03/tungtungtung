@@ -75,7 +75,7 @@ js/patapim/     boss Brr Brr Patapim – lesní obr
   patapim.js      boss: tělo z dílů, chodidla jako hitboxy, uklouznutí na mýdle
   seskok.js       útok seskok – výskok, stín nad Sahurem, dopad (od půlky životů vlny)
   prebeh.js       útok přeběh – rozběh přes arénu, náraz do zdi (omámení)
-  otrepani.js     útok otřepání – kapky padají na označená místa, každá vlna jinam
+  otrepani.js     útok otřepání – obr se otřepe jako pes, kapky letí z těla obloukem do stran
   sisky.js        útok šišky – padají z korun se stínem, každá vlna jinam
   koreny.js       útok kořeny – prasklina pod Sahurem, pak vyrazí kořen
   kamen.js        útok kámen – rychlé kutálející a skákající balvany

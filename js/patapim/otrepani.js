@@ -4,13 +4,15 @@
 // =============================================================
 // Průběh:
 //   'chveni' – třese se a nad hlavou má "!!" (varování),
-//   'sprej'  – vystříkne několik vln kapek. Kapky jedné vlny dopadnou
-//              naráz; každá vlna padá jinam (náhodně, stejně jako
-//              šišky) → mezi vlnami je potřeba číst značky a posunout se.
-//              Místo dopadu každé kapky je na zemi vidět předem.
+//   'sprej'  – vystříkne několik vln kapek Z TĚLA do stran, šikmými
+//              oblouky (jako pes, který se otřepe – ne jako šišky, které
+//              padají z nebe). Kapky jedné vlny dopadnou naráz; blízké
+//              letí strmě, vzdálené daleko do strany. Každá vlna míří jinam →
+//              mezi vlnami je potřeba číst značky a posunout se.
+//              Místo dopadu každé kapky je na zemi vidět po celý let.
 // =============================================================
 
-import { OTREPANI, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { OTREPANI, HRAC, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { mistaDopadu } from './sisky.js';
 
@@ -60,34 +62,48 @@ export class Otrepani {
   vypustVlnu(boss, svet) {
     const vlna = mistaDopadu(boss.nahoda, OTREPANI.rozestup[boss.vztek], this.posun, OTREPANI.rozptyl, 10);
     this.posun = vlna.posun;
-    // Odkud kapky letí: z hlavy obra.
-    const odX = boss.stredX;
-    const odY = boss.y + 90;
+    // Odkud kapky letí: z boku těla (z ramene na té straně, kam letí).
+    const odY = boss.y + OTREPANI.vyskaVystriku;
     // Kolem obra nic nepadá (tam stejně kvůli chodidlům nikdo nestojí).
     const [leve, prave] = boss.chodidla;
     for (const x of vlna.mista) {
       if (x > leve.x - 20 && x < prave.x + prave.sirka + 20) continue;
+      const odX = x < boss.stredX ? boss.x + 40 : boss.x + boss.sirka - 40;
       svet.strelyBosse.push(new Kapka(odX, odY, x));
     }
   }
 }
 
 /**
- * Kapka vody: nejdřív vystříkne z obra nahoru do vějíře ('vzlet'),
- * pak z výšky padá ROVNĚ dolů ('pad') na místo cilX. Díky svislému
- * pádu ohrožuje jen úzký sloupec nad svým místem dopadu, které je
- * na zemi vidět předem – hráč přesně ví, kam se postavit.
+ * Kapka vody: letí z těla obra ŠIKMÝM OBLOUKEM přímo na místo cilX
+ * (šikmý vrh s gravitací). Doba letu je dána v configu (teď pro
+ * všechny kapky stejná – dopadnou naráz). Sahura ohrožuje až
+ * na konci letu, u místa dopadu – nahoře přelétá nad ním.
  */
 export class Kapka {
   constructor(x, y, cilX) {
     this.x = x;
     this.y = y;
-    this.odX = x;
-    this.odY = y;
     this.cilX = cilX;
-    this.faze = 'vzlet';
-    this.cas = 0;
-    this.vy = 0;
+    const g = OTREPANI.gravitace;
+    const vzdalenost = Math.abs(cilX - x);
+    // Doba letu T: základ + kousek za každý px vzdálenosti.
+    const T = OTREPANI.letZaklad + vzdalenost * OTREPANI.letNaPx;
+    // Šikmý vrh: za čas T urazí vodorovně (cilX − x) a svisle dopadne
+    // na zem:  dy = vy·T + g·T²/2   →   vy = (dy − g·T²/2) / T
+    const dy = UROVEN_PODLAHY - OTREPANI.polomer - y;
+    this.vx = (cilX - x) / T;
+    this.vy = (dy - (g * T * T) / 2) / T;
+    // Kapka letí šikmo, takže ve výšce Sahura je ještě kousek PŘED
+    // místem dopadu. Spočítáme, kde klesne do výšky jeho hlavy
+    // (z rovnice y(t) = vyskaHlavy) – značka na zemi pak pokryje celý
+    // pás od tohoto místa až po dopad. Co je mimo značku, je bezpečné.
+    const vyskaHlavy = UROVEN_PODLAHY - HRAC.vyska - OTREPANI.polomer;
+    const tHlavy = (-this.vy + Math.sqrt(this.vy * this.vy + 2 * g * (vyskaHlavy - y))) / g;
+    const xHlavy = x + this.vx * tHlavy;
+    const r = OTREPANI.polomer;
+    this.znackaOd = Math.min(xHlavy, cilX) - r;
+    this.znackaDo = Math.max(xHlavy, cilX) + r;
     this.zivy = true;
     this.skodi = true;
     this.splouchnuti = 0; // > 0 = už dopadla, chvíli je vidět louže
@@ -104,22 +120,11 @@ export class Kapka {
       this.zivy = this.splouchnuti > 0;
       return;
     }
-    this.cas += dt;
-    if (this.faze === 'vzlet') {
-      // Vodorovně rovnoměrně k cílovému x, svisle nahoru se zpomalením
-      // ("ease-out": 1 - (1-t)²) – vypadá to jako oblouk.
-      const t = Math.min(this.cas / OTREPANI.vzlet, 1);
-      this.x = this.odX + (this.cilX - this.odX) * t;
-      this.y = this.odY + (OTREPANI.vyskaVrcholu - this.odY) * (1 - (1 - t) * (1 - t));
-      if (t === 1) {
-        this.faze = 'pad';
-      }
-      return;
-    }
-    // Pád rovně dolů (gravitace).
+    this.x += this.vx * dt;
     this.vy += OTREPANI.gravitace * dt;
     this.y += this.vy * dt;
     if (this.y + OTREPANI.polomer >= UROVEN_PODLAHY) {
+      this.x = this.cilX;
       this.y = UROVEN_PODLAHY - OTREPANI.polomer;
       this.skodi = false;
       this.splouchnuti = 0.2;
@@ -140,15 +145,17 @@ export class Kapka {
       ctx.restore();
       return;
     }
-    // Místo dopadu na zemi (předem vidět, kam kapka spadne).
+    // Značka na zemi (vidět po celý let): pokrývá celý pás, kudy
+    // kapka u země proletí – protáhlá směrem, odkud kapka přilétá.
     ctx.globalAlpha = 0.35;
     ctx.beginPath();
-    ctx.ellipse(this.cilX, UROVEN_PODLAHY, 18, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse((this.znackaOd + this.znackaDo) / 2, UROVEN_PODLAHY,
+      (this.znackaDo - this.znackaOd) / 2, 6, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    // Kapka – kruh se špičkou proti směru letu (při pádu nahoru).
+    // Kapka – kruh se špičkou dozadu, natočená po směru letu.
     ctx.translate(this.x, this.y);
-    ctx.rotate(this.faze === 'vzlet' ? -Math.PI / 2 : Math.PI / 2);
+    ctx.rotate(Math.atan2(this.vy, this.vx));
     const r = OTREPANI.polomer;
     ctx.beginPath();
     ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
