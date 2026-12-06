@@ -94,6 +94,13 @@ export class Kapka {
     const dy = UROVEN_PODLAHY - OTREPANI.polomer - y;
     this.vx = (cilX - x) / T;
     this.vy = (dy - (g * T * T) / 2) / T;
+    // Polohu počítáme přímo ze vzorce podle času letu (ne po krocích
+    // "rychlost += gravitace") – jen tak kapka dopadne PŘESNĚ tam,
+    // kam ukazuje značka, a v čase T.
+    this.odX = x;
+    this.odY = y;
+    this.vy0 = this.vy;
+    this.cas = 0;
     // Kapka letí šikmo, takže ve výšce Sahura je ještě kousek PŘED
     // místem dopadu. Spočítáme, kde klesne do výšky jeho hlavy
     // (z rovnice y(t) = vyskaHlavy) – značka na zemi pak pokryje celý
@@ -120,9 +127,12 @@ export class Kapka {
       this.zivy = this.splouchnuti > 0;
       return;
     }
-    this.x += this.vx * dt;
-    this.vy += OTREPANI.gravitace * dt;
-    this.y += this.vy * dt;
+    // Šikmý vrh: x = x0 + vx·t,  y = y0 + vy0·t + g·t²/2
+    this.cas += dt;
+    const g = OTREPANI.gravitace;
+    this.x = this.odX + this.vx * this.cas;
+    this.y = this.odY + this.vy0 * this.cas + (g * this.cas * this.cas) / 2;
+    this.vy = this.vy0 + g * this.cas; // jen pro natočení kresby
     if (this.y + OTREPANI.polomer >= UROVEN_PODLAHY) {
       this.x = this.cilX;
       this.y = UROVEN_PODLAHY - OTREPANI.polomer;

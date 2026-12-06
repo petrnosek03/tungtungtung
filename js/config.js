@@ -208,7 +208,7 @@ export const ROTACE = {
   otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
   pocetVencu: [3, 4, 4],
   pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
-  kulekVeVenci: 18,         // na zemi jsou mezi kulkami mezery 150+ px
+  kulekVeVenci: 20,         // mezery mezi kulkami o 10 % menší než při 18
   rychlostKulky: 670,       // px/s – k zemi letí asi 0,65 s, dá se reagovat
   polomerKulky: 8,
 };
@@ -369,7 +369,7 @@ export const PREBEH = {
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
-  rozestup: [190, 175, 160],  // px mezi místy dopadu kapek (zhruba)
+  rozestup: [205, 190, 173],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Nejužší mezera je pak
   // 160 − 2·25 − 2·11 = 88 px; Sahur (40 px) se do ní vejde.
   rozptyl: 25,
@@ -377,7 +377,7 @@ export const OTREPANI = {
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.
-  letZaklad: 0.8,
+  letZaklad: 0.84,
   letNaPx: 0,
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
