@@ -566,10 +566,9 @@ export const STUHA = {
   napriah: 0.3,             // s – zvedne ruku se stuhou (varování)
   pocet: 2,                 // kolik švihů za útok
   // Od vzteku 1 někdy přijde třetí švih mimo rytmus: baletka začne
-  // jako na noty, ale místo not rychle švihne.
+  // jako na noty, ale místo not švihne.
   fintaOdVzteku: 1,
   sanceFinty: 0.5,
-  varovaniFinty: 0.32,      // s – kotoul hned, jak se pás ukáže
   varovani: 0.42,           // s – jak dlouho je pás vidět, než švihne
   // Švih zraňuje jen chvilku: kotoul (nezranitelnost 0,2 s) se pak dá
   // zmáčknout v okně ~0,1 s před švihem. Delší švih okno zužuje.
@@ -640,6 +639,10 @@ export const JETE = {
   doba: 0.65,               // s – let
   vyska: 250,               // px – vrchol oblouku (šálek zůstane na obrazovce)
   odZdi: 120,               // px – nedopadne až ke zdi
+  minSkok: 260,             // px – kratší skok nedělá
+  // Stojí-li Sahur takhle blízko zdi, nemá kam uhnout – dopadne před něj.
+  okraj: 250,               // px
+  predSahura: 170,          // px
   rychlostVlny: 1150,       // px/s
   vyskaVlny: 34,            // px
   dobaVlny: 1.6,            // s – jak dlouho vlna běží (pak dojede ke zdi)

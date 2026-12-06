@@ -4,7 +4,8 @@
 // Průběh:
 //   'plie'  – podřep a roztažené ruce (varování); na podlaze se
 //             ukáže stín, kam dopadne – tam, kde právě stojí Sahur
-//             (je-li moc blízko, skočí aspoň kus za něj),
+//             (je-li moc blízko, skočí aspoň kus za něj; stojí-li
+//             u zdi, dopadne těsně před něj – jinak nemá kam uhnout),
 //   'let'   – ladný skok obloukem v roznožce (arabeska),
 //   'dopad' – dopadne na špičku a po parketu se rozběhnou dvě
 //             vlny do obou stran (přeskočit); pod 2/3 životů hned za
@@ -39,13 +40,15 @@ export class Jete {
     this.cas = JETE.plie;
     this.startX = boss.stredX;
     const sahur = hrac.x + hrac.sirka / 2;
-    // Skočí na Sahura – ale aspoň 260 px daleko (jinak by jen poskočila).
-    let smer = Math.sign(sahur - boss.stredX) || boss.smer;
-    let cil = Math.abs(sahur - boss.stredX) < 260 ? boss.stredX + smer * 260 : sahur;
-    if (cil < JETE.odZdi || cil > SIRKA_PLATNA - JETE.odZdi) {
-      // Za Sahurem je zeď – skočí na druhou stranu.
-      smer = -smer;
-      cil = boss.stredX + smer * 260;
+    const smer = Math.sign(sahur - boss.stredX) || boss.smer;
+    const zaSahurem = smer === 1 ? SIRKA_PLATNA - sahur : sahur; // px ke zdi
+    const uKraje = zaSahurem < JETE.okraj;
+    // Skočí na Sahura (u kraje těsně před něj) – ale aspoň minSkok daleko.
+    let cil = uKraje ? sahur - smer * JETE.predSahura : sahur;
+    if ((cil - boss.stredX) * smer < JETE.minSkok) {
+      // Moc blízko: přeskočí ho; je-li za ním zeď, skočí na druhou stranu.
+      const preskoci = !uKraje && zaSahurem + Math.abs(sahur - boss.stredX) - JETE.minSkok >= JETE.odZdi;
+      cil = boss.stredX + (preskoci ? smer : -smer) * JETE.minSkok;
     }
     this.cilX = Math.min(Math.max(cil, JETE.odZdi), SIRKA_PLATNA - JETE.odZdi);
     boss.smer = Math.sign(this.cilX - boss.stredX) || boss.smer;
