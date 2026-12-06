@@ -1,7 +1,7 @@
 // =============================================================
 // talirky.js – útok "talířky": talíř se roztříští a zpomalí se čas
 // =============================================================
-// Průběh jednoho hodu (podle vzteku jeden nebo dva):
+// Průběh:
 //   'odstup'  – odklouže ke zdi, dál od Sahura (stojí-li tam už, zůstane),
 //   'napriah' – drží talířek; přes sál se zaleskne čára, kudy poletí,
 //   'strepy'  – talíř proletí bleskově ve výšce hlavy až ke zdi
@@ -22,22 +22,13 @@ export class Talirky {
     this.faze = 'odstup';
     this.cas = 0;
     this.cilX = 0;
-    this.zbyva = 0;
     this.talir = null;
     this.strepy = null;
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
-    this.zbyva = TALIRKY.pocet[boss.vztek];
-    this.pripravHod(boss, hrac);
-  }
-
-  pripravHod(boss, hrac) {
-    this.faze = 'odstup';
     this.cilX = boss.mistoUKraje(hrac, TALIRKY.odstup);
-    this.zbyva -= 1;
-    this.strepy = null;
     boss.ruce = 'roztazene';
     boss.drziTalirek = true;
   }
@@ -81,9 +72,7 @@ export class Talirky {
     if (this.strepy.skodi || !this.strepy.vybuchlo) return false;
     boss.toceni = 0;
     boss.noha = null;
-    if (this.zbyva === 0) return true;
-    this.pripravHod(boss, hrac);
-    return false;
+    return true;
   }
 
   /** Kterým směrem útočí (viz Boss.jeZaZady). Střepy už
