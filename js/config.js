@@ -593,8 +593,9 @@ export const TALIRKY = {
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
   zpomaleni: [0.32, 0.28, 0.22], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
-  mezera: [88, 80, 72],     // px – jediné bezpečné místo (Sahur má 40)
-  mezeraOdSahura: [130, 330], // px – jak daleko od něj je
+  mezera: [82, 75, 68],     // px – jediné bezpečné místo (Sahur má 40)
+  // px – jak daleko od něj je (od, do). Pěšky se tam většinou nestihne, s kotoulem ano.
+  mezeraOdSahura: [[370, 410], [350, 390], [320, 360]],
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí
 };

@@ -153,8 +153,8 @@ export class Talir {
  * Všechny střepy jednoho talíře (jeden objekt). Mají vlastní čas
  * (this.t), který běží různě rychle (tempo):
  *   normálně nahoru → skoro se zastaví → normálně dolů na podlahu.
- * Dopadnou po celém sále hustě vedle sebe, jen v jednom místě poblíž
- * Sahura zůstane mezera.
+ * Dopadnou po celém sále hustě vedle sebe, jen v jednom místě
+ * zůstane mezera.
  */
 export class Strepy {
   /**
@@ -308,10 +308,10 @@ class Strep {
   }
 }
 
-/** Střed mezery: kus od Sahura (musí se pohnout), ale ne u baletky. */
+/** Střed mezery: daleko od Sahura (musí použít kotoul), ale ne u baletky. */
 function vyberMezeru(boss, hrac) {
   const sahur = hrac.x + hrac.sirka / 2;
-  const [od, do_] = TALIRKY.mezeraOdSahura;
+  const [od, do_] = TALIRKY.mezeraOdSahura[boss.vztek];
   const vzdalenost = od + boss.nahoda() * (do_ - od);
   const smer = boss.nahoda() < 0.5 ? 1 : -1;
   const jde = (x) => x > 70 && x < SIRKA_PLATNA - 70
