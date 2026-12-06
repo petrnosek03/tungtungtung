@@ -398,16 +398,16 @@ export const POVODEN = {
   dupnuti: 0.45,            // s – dvě dupnutí, kmeny padají
   predVodou: 0.8,           // s – potok se vzdouvá (varování), pak voda vyrazí;
                             //     kmeny už leží – je čas na ně doskočit
-  pocetKmenu: [3, 3, 2],
+  pocetKmenu: [2, 2, 2],
   sirkaKmene: 100,
   tloustkaKmene: 24,
   odPotoka: 300,         // px od pravé zdi (potok), kam kmeny nepadají
   rychlostCela: 700,        // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne
-  trvani: [2.6, 2.7, 2.8],  // s – jak dlouho je zaplaveno (od vyražení vody z potoka)
+  trvani: [1.9, 1.9, 1.9],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za ~1,8 s
   proud: [110, 130, 150],   // px/s – kmeny plavou doleva
-  odtok: 0.4,               // s – voda opadne
+  odtok: 0.2,               // s – voda rychle opadne (ať není dlouho střelba zdarma)
 };
 
 // Mýdlo – zařízení proti Patapimovi (pravé tlačítko ho položí na zem).
