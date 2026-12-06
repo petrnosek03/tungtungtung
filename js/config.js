@@ -690,7 +690,6 @@ export const PENA = {
   odZdi: SIRKA_PLATNA * 0.25, // px – kde stojí (vždy na opačné půlce než Sahur)
   poklona: 0.265,           // s
   pocet: [3, 4],
-  naraz: 3,                 // tolik jich vyletí hned po sobě; čtvrtá až po nich
   mezi: 0.1,                // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
   prvniVypad: 0.45,         // s – kdy vyrazí první bublina
