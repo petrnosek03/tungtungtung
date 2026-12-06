@@ -7,7 +7,7 @@
 //   Ballerina  → konvička mléka (viz ballerina/mleko.js).
 // Jak to funguje (pro všechny bosse stejně):
 //   1) Když boss klesne pod určitý podíl životů (boss.prahyZarizeni),
-//      spadne z nebe předmět – na tu polovinu arény, kde boss NENÍ.
+//      spadne z nebe předmět – kolem středu arény (RPG.odStredu).
 //   2) Leží na zemi RPG.vydrz sekund; ke konci bliká a pak zmizí.
 //   3) Kdo do něj vejde, sebere ho: hrac.zarizeni = 'raketa' / 'mydlo'
 //      a boss na to zareaguje (boss.sebranoZarizeni).
@@ -100,12 +100,10 @@ export function aktualizujPredmet(dt, svet, hrac) {
   const volno = svet.predmet === null && hrac.zarizeni === null && svet.mydlo === null;
   if (prah !== undefined && boss.podilZivotu <= prah && volno && !boss.porazen && !boss.odlozPredmet) {
     svet.dalsiPrah += 1;
-    // Na polovinu arény, kde boss NENÍ (náhodně v rámci ní).
-    const sirka = 64;
-    const bossVlevo = boss.x + boss.sirka / 2 < SIRKA_PLATNA / 2;
-    const od = bossVlevo ? SIRKA_PLATNA / 2 : 20;
-    const do_ = bossVlevo ? SIRKA_PLATNA - sirka - 20 : SIRKA_PLATNA / 2 - sirka;
-    svet.predmet = boss.vytvorPredmet(od + Math.random() * (do_ - od));
+    // Kolem středu arény: náhodně až o RPG.odStredu vlevo nebo vpravo.
+    // (Math.random() * 2 - 1 dává číslo od -1 do 1.)
+    const stredX = SIRKA_PLATNA / 2 + (Math.random() * 2 - 1) * RPG.odStredu;
+    svet.predmet = boss.vytvorPredmet(stredX - RPG.sirka / 2);
   }
 
   if (svet.predmet === null) return;

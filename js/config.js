@@ -257,7 +257,7 @@ export const STREMHLAV = {
 
 // --- RPG (raketomet) ---
 // Když boss klesne na 55 % životů, spadne do arény RPG (jen jednou)
-// (na stranu dál od bosse). Kdo ho sebere, má jednu raketu: pravé tlačítko
+// (kolem středu arény). Kdo ho sebere, má jednu raketu: pravé tlačítko
 // ji odpálí šikmo nahoru a boss hned po současném útoku letí nálet.
 // Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
 // Mine-li raketa, vrátí se Sahurovi – spotřebuje se jen zásahem.
@@ -268,6 +268,7 @@ export const RPG = {
   sirka: 64,
   vyska: 22,
   rychlostPadu: 900,     // px/s – padá z nebe
+  odStredu: SIRKA_PLATNA * 0.2, // px – spadne nejvýš 20 % arény od středu (všechna zařízení)
   vydrz: 6,              // s – jak dlouho leží na zemi, než zmizí
   blikaniOd: 2,          // s před zmizením začne blikat
 };
@@ -821,11 +822,17 @@ export const BARVY = {
   rpg: '#556b2f',                // raketomet (olivový)
   raketa: '#3b3b3b',
   plamen: '#e8892b',            // varování, kam dopadne bomba
-  hrac: '#8a5a2e',
+  hrac: '#cf8a45',               // dřevo Sahura
+  hracStin: '#9c5f2a',           // léta a stín na dřevě
+  hracRez: '#f0c88f',            // světlý řez nahoře
+  hracNos: '#dd9c58',
+  hracOboci: '#5a3216',
+  hracPusa: '#5c1a17',
+  hracJazyk: '#d9534a',
   hracObrys: '#2b1a0e',
-  hracKotoul: '#d9a066',
+  hracKotoul: '#ffe2ad',         // při kotoulu je světlý = nezranitelný
   text: '#2b1a0e',
-  palka: '#c9a06a',              // pálka Sahura (ve scénce po porážce)
+  palka: '#e8c795',              // pálka Sahura
   // Bombardiro a letiště
   oblohaLetiste: '#d6e4e6',
   mrak: '#f4f1e6',

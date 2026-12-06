@@ -34,6 +34,7 @@ import { Mic } from './mic.js';
 import { Raketa } from './rpg.js';
 import { PolozeneMydlo, vykresliMydlo } from './patapim/mydlo.js';
 import { vykresliKonvicku } from './ballerina/mleko.js';
+import { vykresliSahura } from './sahur.js';
 import { odectiCas } from './casovac.js';
 
 export class Hrac {
@@ -51,6 +52,9 @@ export class Hrac {
     this.naZemi = false;  // stojí právě na pevné zemi? (smí skočit)
     this.smer = 1;        // kam se kouká: 1 = doprava, -1 = doleva
     this.skrceny = false; // je právě skrčený (drží S na zemi)?
+
+    // Hodiny pro animace (dýchání, mrkání) – běží i ve scénkách, viz main.js.
+    this.cas = 0;
 
     // Na čem právě stojí: 'podlaha', konkrétní objekt Plosina, nebo null (je ve vzduchu).
     this.podlozka = null;
@@ -380,28 +384,6 @@ export class Hrac {
     return klid + this.tuknuti * 2.5;
   }
 
-  /** Nakreslí pálku v ruce Sahura (otočenou podle uhelPalky). */
-  vykresliPalku(ctx) {
-    const rukaX = this.x + this.sirka / 2 + this.smer * 14;
-    const rukaY = this.y + this.vyska * 0.57;
-    ctx.save();
-    ctx.translate(rukaX, rukaY);
-    ctx.rotate(this.uhelPalky * this.smer); // zrcadlení podle směru pohledu
-    ctx.fillStyle = BARVY.palka;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    // Pálka míří "nahoru" (záporné y): dole tenká rukojeť, nahoře širší.
-    ctx.moveTo(-3, 0);
-    ctx.lineTo(-7, -48);
-    ctx.lineTo(7, -48);
-    ctx.lineTo(3, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
   /**
    * Pravé tlačítko: použije zařízení, které Sahur drží.
    *   raketa – vystřelí ji šikmo nahoru (když mine, vrátí se, viz svet.js),
@@ -482,43 +464,25 @@ export class Hrac {
       return;
     }
 
-    // Během kotoulu je Sahur zakulacený a světlý – hráč tak vidí,
-    // že je právě nezranitelný.
-    ctx.fillStyle = this.casKotoulu > 0 ? BARVY.hracKotoul : BARVY.hrac;
+    vykresliSahura(ctx, this); // samotná postava – viz sahur.js
+
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
 
-    ctx.beginPath();
-    const zaobleni = this.casKotoulu > 0 ? this.vyska / 2 : 0;
-    ctx.roundRect(this.x, this.y, this.sirka, this.vyska, zaobleni);
-    ctx.fill();
-    ctx.stroke();
-
-    // "Oko" – malý čtvereček na straně, kam se Sahur kouká.
-    // Díky němu hned vidíme, že se směr pohledu mění správně.
-    const okoX = this.smer === 1 ? this.x + this.sirka - 14 : this.x + 6;
-    ctx.fillStyle = BARVY.hracObrys;
-    ctx.fillRect(okoX, this.y + 12, 8, 8);
-
-    // Pálka (během kotoulu ne – Sahur je schoulený do klubíčka).
-    if (this.casKotoulu === 0) {
-      this.vykresliPalku(ctx);
-    }
-
     // Má mléko? Nad hlavou malá konvička jako připomínka.
     if (this.zarizeni === 'mleko') {
-      vykresliKonvicku(ctx, this.x + this.sirka / 2, this.y - 18, 0.6);
+      vykresliKonvicku(ctx, this.x + this.sirka / 2, this.y - 30, 0.6);
     }
 
     // Má mýdlo? Nad hlavou malé mýdlo jako připomínka.
     if (this.zarizeni === 'mydlo') {
-      vykresliMydlo(ctx, this.x + this.sirka / 2, this.y - 14, 0.6);
+      vykresliMydlo(ctx, this.x + this.sirka / 2, this.y - 26, 0.6);
     }
 
     // Má raketu? Nad hlavou malá raketka jako připomínka.
     if (this.zarizeni === 'raketa') {
       const stredX = this.x + this.sirka / 2;
-      const y = this.y - 18;
+      const y = this.y - 34;
       ctx.fillStyle = BARVY.plamen;
       ctx.beginPath();
       ctx.moveTo(stredX - 6, y + 10);

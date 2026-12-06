@@ -130,6 +130,7 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
+  hrac.cas += dt; // hodiny pro animace Sahura (dýchá a mrká i ve scénkách)
   if (stav === 'menu') {
     // V menu se jen houpe boss v pozadí (ovládá se myší v HTML menu).
     svet.boss.cas += dt;

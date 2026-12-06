@@ -51,10 +51,11 @@ js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
 js/hrac.js      postava hráče (chůze, skok, skrčení, kotoul, střelba, životy)
+js/sahur.js     kresba Sahura (špalek, obličej, nohy, pálka)
 js/svet.js      aréna: seznam bossů, plošiny, míčky, boss, střely bosse a jejich srážky
 js/boss.js      společný základ bossů (výběr útoků, vztek, zásahy, zařízení)
 js/plosina.js   plošina (i pohyblivá – nese hráče, který na ní stojí)
-js/predmety.js  padající předmět se zařízením (společné pro RPG i mýdlo)
+js/predmety.js  padající předmět se zařízením (společné pro RPG, mýdlo i mléko)
 js/prostredi.js pozadí arén: letiště a les
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
