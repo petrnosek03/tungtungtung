@@ -378,7 +378,7 @@ export const OTREPANI = {
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.
-  letZaklad: 0.685,
+  letZaklad: 0.62,
   letNaPx: 0,
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
@@ -387,7 +387,7 @@ export const OTREPANI = {
   // pauza) – ve vzduchu je vždy jen jedna vlna a značky na zemi
   // patří přesně k ní.
   mezivlna: 0.12,             // s po dopadu vlny, než vystříkne další
-  polomer: 11.5,
+  polomer: 14,
 };
 
 // Útok "šišky": praští do stromu a z korun padají šišky. Na zemi
