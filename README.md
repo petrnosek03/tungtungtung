@@ -93,8 +93,7 @@ js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   valcik.js       útok valčík – prkna v rytmu vzplanou (i přes skok), tmavé prkno se posouvá
   kava.js         útok káva – sál se zaplní kávou skoro ke stropu, nahoru po kostkách cukru
   pena.js         útok pěna – bubliny ze šálku plují za Sahurem a vyrážejí na něj, míček je rozprskne
-  deska.js        gramofonová deska: předmět, hozená deska a její kreslení
-  zakopnuti.js    trefená deskou – zakolísá, sedí na zemi (1,5× poškození)
+  mleko.js        konvička mléka: předmět a její kreslení
   kresba.js       sdílené drobné kresby (talířek)
   scenky.js       úvod (přitančí, poklona, lístky růží) a porážka (dotočí se a usedne)
 favicon.svg     ikona webu
@@ -113,15 +112,16 @@ Bossové nejdou trefit kdykoli – každý má „okna“:
   obrazovku), má proto víc životů. Větší poškození bere, když trčí zaseknutý
   po seskoku, je omámený po nárazu do zdi nebo leží.
 - **Ballerina** tančí na zemi, ale často klouže a skáče. Sál je potemnělý
-  a svítí na ni reflektor; rozsvítí se, jen když sedí po zásahu deskou.
+  a svítí na ni reflektor; rozsvítí se, jen když se jí po mléku motá hlava.
 
 Každý boss má své zařízení, které padá do arény při ztrátě životů:
 - **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro
   častěji náletem.
 - **Mýdlo** (Patapim) – Sahur ho položí na zem; když na něj Patapim šlápne
   (přeběh, dopad seskoku), uklouzne, spadne na záda a chvíli leží.
-- **Gramofonová deska** (Ballerina) – Sahur ji hodí rovně dopředu; trefená
-  baletka zakopne a chvíli sedí na zemi. Když mine, deska se vrátí.
+- **Mléko** (Ballerina) – kdo ho sebere, vyvolá druhou kávu; na nejvyšší
+  kostce cukru ho Sahur sám vylije, káva zbělá a baletce se zamotá hlava.
+  Zasáhne-li ho káva, o mléko přijde.
 
 ## Ladění
 

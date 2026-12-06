@@ -80,7 +80,6 @@ export class PasStuhy {
     this.cas = STUHA.varovani;
     this.zivy = true;
     this.skodi = false;
-    this.jeZnacka = true; // při zakopnutí baletky zmizí (viz ballerina.js)
     this.t = 0;           // čas od vzniku – pro animaci
   }
 

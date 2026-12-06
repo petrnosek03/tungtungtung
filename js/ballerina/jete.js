@@ -108,7 +108,6 @@ class StinDopadu {
     this.postup = 0;
     this.zivy = true;
     this.skodi = false;
-    this.jeZnacka = true;
   }
 
   get hitbox() {

@@ -33,7 +33,7 @@ import {
 import { Mic } from './mic.js';
 import { Raketa } from './rpg.js';
 import { PolozeneMydlo, vykresliMydlo } from './patapim/mydlo.js';
-import { LeticiDeska, vykresliDesku } from './ballerina/deska.js';
+import { vykresliKonvicku } from './ballerina/mleko.js';
 import { odectiCas } from './casovac.js';
 
 export class Hrac {
@@ -76,7 +76,7 @@ export class Hrac {
 
     // Zařízení, které Sahur drží (pravé tlačítko ho použije):
     //   null – nic, 'raketa' – raketa z RPG, 'mydlo' – mýdlo,
-    //   'deska' – gramofonová deska (viz predmety.js).
+    //   'mleko' – konvička mléka (viz ballerina/mleko.js).
     this.zarizeni = null;
   }
 
@@ -413,6 +413,8 @@ export class Hrac {
     // Stačí "stiskl": ten si stisk pamatuje až do dalšího herního
     // kroku, takže se neztratí ani hodně rychlé kliknutí.
     if (this.zarizeni === null || this.casDoZarizeni > 0 || !vstup.stiskl(OVLADANI.zarizeni)) return;
+    // Mléko se vylije samo na nejvyšší kostce cukru (ballerina/kava.js).
+    if (this.zarizeni === 'mleko') return;
     const stredX = this.x + this.sirka / 2;
     if (this.zarizeni === 'raketa') {
       // Raketa vyletí od hlavy šikmo nahoru.
@@ -420,9 +422,6 @@ export class Hrac {
     } else if (this.zarizeni === 'mydlo') {
       // Mýdlo spadne z ruky na zem přímo pod Sahura.
       svet.mydlo = new PolozeneMydlo(stredX, this.y + this.vyska);
-    } else if (this.zarizeni === 'deska') {
-      // Deska letí rovně dopředu ve výšce hlavy (jako míček).
-      svet.micky.push(new LeticiDeska(stredX, this.y + MIC.odTemene, this.smer));
     }
     this.zarizeni = null;
     this.casDoZarizeni = RAKETA.prodleva;
@@ -504,9 +503,9 @@ export class Hrac {
       this.vykresliPalku(ctx);
     }
 
-    // Má desku? Nad hlavou malá deska jako připomínka.
-    if (this.zarizeni === 'deska') {
-      vykresliDesku(ctx, this.x + this.sirka / 2, this.y - 14, 0.6, 0.5);
+    // Má mléko? Nad hlavou malá konvička jako připomínka.
+    if (this.zarizeni === 'mleko') {
+      vykresliKonvicku(ctx, this.x + this.sirka / 2, this.y - 18, 0.6);
     }
 
     // Má mýdlo? Nad hlavou malé mýdlo jako připomínka.

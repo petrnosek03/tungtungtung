@@ -5,9 +5,9 @@
 //   'uvod'  – ukloní se (varování),
 //   'tanec' – parket je rozdělený na prkna (8 přes sál). V každé
 //             "době" se rozsvítí dvě ze tří prken; na konci doby
-//             rozsvícená prkna vzplanou. Tmavé (bezpečné) prkno se
-//             s každou dobou posune o jedno – tam, tam, zpět, zpět
-//             (jako taneční krok). Kdo s ním "tančí", projde.
+//             rozsvícená prkna vzplanou. Tmavé (bezpečné) prkno je
+//             každou dobu hned VEDLE toho, na kterém Sahur stojí –
+//             střídavě tam, tam, zpět, zpět (jako taneční krok).
 //   Baletka mezitím tančí piruety vzadu – dotek s ní nezraňuje.
 // =============================================================
 
@@ -27,11 +27,10 @@ export class Valcik {
     this.cas = VALCIK.uvod;
     boss.otocSeK(hrac);
     boss.ruce = 'poklona';
-    // Bezpečné prkno na začátku: to, na kterém Sahur stojí – a posouvá
-    // se směrem od bližší zdi (ať má kam jít).
+    // Posouvá se nejdřív směrem od bližší zdi (ať má Sahur kam jít).
     const prkno = Math.floor((hrac.x + hrac.sirka / 2) / VALCIK.sirkaPrkna);
     const smer = prkno < SIRKA_PLATNA / VALCIK.sirkaPrkna / 2 ? 1 : -1;
-    this.parket = new ParketValciku(prkno, smer, VALCIK.pocetDob[boss.vztek], VALCIK.doba[boss.vztek]);
+    this.parket = new ParketValciku(hrac, smer, VALCIK.pocetDob[boss.vztek], VALCIK.doba[boss.vztek]);
     svet.strelyBosse.push(this.parket);
   }
 
@@ -64,28 +63,41 @@ export class Valcik {
  */
 export class ParketValciku {
   /**
-   * @param {number} bezpecne – index prvního bezpečného prkna
+   * @param {import('../hrac.js').Hrac} hrac – bezpečné prkno se řídí podle něj
    * @param {number} smer – kam se bezpečné prkno posouvá (±1)
    * @param {number} pocetDob
    * @param {number} delkaDoby – s, jedna doba (ve zuřivosti kratší)
    */
-  constructor(bezpecne, smer, pocetDob, delkaDoby) {
+  constructor(hrac, smer, pocetDob, delkaDoby) {
+    this.hrac = hrac;
     this.delkaDoby = delkaDoby;
     this.pocetPrken = Math.ceil(SIRKA_PLATNA / VALCIK.sirkaPrkna);
-    this.bezpecne = bezpecne;
+    this.bezpecne = 0;   // index bezpečného prkna (a každé třetí od něj)
     this.smer = smer;
     this.pocetDob = pocetDob;
     this.doba = -1;      // -1 = ještě nezačal (jen úvod)
     this.cas = 0;
     this.zivy = true;
     this.skodi = false;
-    this.jeZnacka = true; // při zakopnutí baletky zmizí
   }
 
   /** Začátek první doby. */
   zacni() {
-    this.doba = 0;
+    this.novaDoba(0);
+  }
+
+  /**
+   * Začne další doba: bezpečné je prkno hned vedle Sahura (v první
+   * době to, na kterém stojí). Kroky: tam, tam, zpět, zpět; u zdi,
+   * kde už další prkno není, krok na druhou stranu.
+   */
+  novaDoba(doba) {
+    this.doba = doba;
     this.cas = this.delkaDoby;
+    const prkno = Math.floor((this.hrac.x + this.hrac.sirka / 2) / VALCIK.sirkaPrkna);
+    let krok = doba === 0 ? 0 : this.smer * [1, 1, -1, -1][(doba - 1) % 4];
+    if (prkno + krok < 0 || prkno + krok >= this.pocetPrken) krok = -krok;
+    this.bezpecne = prkno + krok;
   }
 
   /** 0 → 1 během právě běžící doby. */
@@ -100,12 +112,7 @@ export class ParketValciku {
 
   /** Je prkno i v této době bezpečné? (každé třetí od bezpečného) */
   jeBezpecne(i) {
-    // Bezpečné prkno se každou dobu posune o jedno: tam, tam, zpět,
-    // zpět (0, 1, 2, 1, 0, 1…). S ním i každé třetí další (aby na
-    // široké aréně nezbylo jen jedno místo).
-    const krok = [0, 1, 2, 1][this.doba % 4];
-    const posun = this.bezpecne + this.smer * krok;
-    return (((i - posun) % 3) + 3) % 3 === 0;
+    return Math.abs(i - this.bezpecne) % 3 === 0;
   }
 
   get hitbox() {
@@ -132,8 +139,7 @@ export class ParketValciku {
     this.cas = odectiCas(this.cas, dt);
     this.skodi = this.hori;
     if (this.cas === 0) {
-      this.doba += 1;
-      this.cas = this.delkaDoby;
+      this.novaDoba(this.doba + 1);
       if (this.doba >= this.pocetDob) {
         this.zivy = false;
         this.skodi = false;

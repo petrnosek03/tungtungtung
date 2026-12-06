@@ -4,7 +4,7 @@
 // Každý boss má svoje zařízení (boss.zarizeni):
 //   Bombardiro → RPG (raketa, viz rpg.js),
 //   Patapim    → mýdlo (viz patapim/mydlo.js),
-//   Ballerina  → gramofonová deska (viz ballerina/deska.js).
+//   Ballerina  → konvička mléka (viz ballerina/mleko.js).
 // Jak to funguje (pro všechny bosse stejně):
 //   1) Když boss klesne pod určitý podíl životů (boss.prahyZarizeni),
 //      spadne z nebe předmět – na tu polovinu arény, kde boss NENÍ.
@@ -95,10 +95,10 @@ export function aktualizujPredmet(dt, svet, hrac) {
 
   // --- Spadnutí nového předmětu ---
   // Jen když žádný neleží, Sahur žádné zařízení nemá a nic nepoložil
-  // (vždy jen jedno najednou).
+  // (vždy jen jedno najednou). Boss ho může i odložit (odlozPredmet).
   const prah = boss.prahyZarizeni[svet.dalsiPrah];
   const volno = svet.predmet === null && hrac.zarizeni === null && svet.mydlo === null;
-  if (prah !== undefined && boss.podilZivotu <= prah && volno && !boss.porazen) {
+  if (prah !== undefined && boss.podilZivotu <= prah && volno && !boss.porazen && !boss.odlozPredmet) {
     svet.dalsiPrah += 1;
     // Na polovinu arény, kde boss NENÍ (náhodně v rámci ní).
     const sirka = 64;

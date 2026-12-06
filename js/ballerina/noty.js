@@ -37,23 +37,18 @@ export class Noty {
     // Druhy not předem: náhodně, ale aspoň jedna nízká a jedna vysoká.
     const pocet = NOTY.pocet[boss.vztek];
     for (let i = 0; i < pocet; i++) {
-      if (boss.vztek >= NOTY.velkaOdVzteku && i > 0 && boss.nahoda() < NOTY.sanceVelke) {
-        this.druhy.push('velka');
-      } else {
-        this.druhy.push(boss.nahoda() < 0.5 ? 'nizka' : 'vysoka');
-      }
+      this.druhy.push(boss.nahoda() < 0.5 ? 'nizka' : 'vysoka');
     }
     const a = Math.floor(boss.nahoda() * pocet);
     const b = (a + 1 + Math.floor(boss.nahoda() * (pocet - 1))) % pocet;
     this.druhy[a] = 'nizka';
     this.druhy[b] = 'vysoka';
-    // Ve zuřivosti vždy aspoň pár velkých not (ne první – na tu není čas).
+    // Ve zuřivosti vždy i velké noty: melodii rozdělíme na stejné díly
+    // a v každém je jedna (první nota dílu ne → nikdy dvě za sebou).
     if (boss.vztek >= NOTY.velkaOdVzteku) {
-      const volna = [];
-      for (let i = 1; i < pocet; i++) if (i !== a && i !== b) volna.push(i);
-      while (this.druhy.filter((druh) => druh === 'velka').length < NOTY.minVelkych && volna.length > 0) {
-        const i = volna.splice(Math.floor(boss.nahoda() * volna.length), 1)[0];
-        this.druhy[i] = 'velka';
+      const dil = Math.floor(pocet / NOTY.pocetVelkych);
+      for (let i = 0; i < NOTY.pocetVelkych; i++) {
+        this.druhy[i * dil + 1 + Math.floor(boss.nahoda() * (dil - 1))] = 'velka';
       }
     }
     this.osnova = new Osnova();
@@ -105,7 +100,6 @@ class Osnova {
   constructor() {
     this.zivy = true;
     this.skodi = false;
-    this.jeZnacka = true; // při zakopnutí baletky zmizí
     this.pruhlednost = 0;
   }
 

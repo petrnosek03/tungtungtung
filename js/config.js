@@ -520,14 +520,15 @@ export const BALLERINA = {
     ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena', 'kava'],
   ],
   // Sál je po celý souboj potemnělý a na baletku svítí reflektor;
-  // podle vzteku tmavne. Rozsvítí se jen, když sedí po zásahu deskou.
+  // podle vzteku tmavne. Rozsvítí se jen, když se jí po mléku motá hlava.
   tma: [0.4, 0.45, 0.55], // jak moc sál potemní (0 = vůbec, 1 = úplná tma)
   rychlostTmy: 1.5,       // za sekundu (rozsvícení po desce je rychlé)
 };
 
 // Útok "káva": z nakloněného šálku teče káva a sál se zaplní skoro
 // ke stropu. Zachránit se dá jen na nejvyšší kostce cukru – je potřeba
-// po úzkých kostkách vyskákat nahoru. Za souboj 2×: nad a pod polovinou.
+// po úzkých kostkách vyskákat nahoru. Za souboj nejvýš 2×: jednou nad
+// polovinou životů, podruhé jen když Sahur sebere mléko.
 export const KAVA = {
   odZdi: 100,               // px – kam ke zdi odklouže (střed baletky)
   volnoUBaletky: 330,       // px od její zdi, kam kostky nedáváme (proud kávy)
@@ -536,12 +537,14 @@ export const KAVA = {
   odstupKostek: [150, 210], // px – vodorovně mezi kostkami sousedních pater
   navicVPatrech: 2,         // ve dvou nejnižších patrech ještě jedna kostka
   odstupNavic: 260,         // px – jak daleko od hlavní kostky
-  naklon: 0.6,              // s – nakloní šálek (varování)
+  naklon: 0.9,              // s – nakloní šálek (varování), pak začne téct
   uhelNaklonu: 0.4,         // rad
   stoupani: [3.6, 3.6, 3.0], // s – od podlahy pod strop (podle vzteku)
   vrchHladiny: 200,         // y – nejvýš (nejvyšší kostka je nad tím)
   drzeni: 1.4,              // s – hladina stojí u stropu
   odtok: 0.7,               // s
+  odtokPoZasahu: 0.35,      // s – zasáhla Sahura → hned opadne (jen jeden zásah)
+  salekNadHladinou: 45,     // px – baletku káva nadnáší, ať je okraj šálku venku
 };
 
 // Útok "stuha": švihne gymnastickou stuhou přes pás podlahy.
@@ -586,16 +589,17 @@ export const NOTY = {
   // po nízké dlouho – skok trvá 0,6 s a ve vzduchu se skrčit nedá.
   // Po velké notě středně (kotoul + jeho prodleva 0,45 s).
   // Krátké mezery se střídají (rytmus "melodie").
-  rytmus: [0.32, 0.38],
-  poSkoku: 0.72,
-  poKotoulu: 0.55,
-  rychlost: 780,            // px/s
+  rytmus: [0.27, 0.32],
+  poSkoku: 0.66,
+  poKotoulu: 0.48,
+  rychlost: 900,            // px/s
   vyskaNizke: 16,           // px nad zemí (střed)
   vyskaVysoke: 57,          // px nad zemí (střed) – skrčený Sahur má 42 px
   polomer: 11,
   velkaOdVzteku: 2,
-  sanceVelke: 0.25,
-  minVelkych: 2,            // ve zuřivosti aspoň tolik velkých not v melodii
+  // V každé melodii přesně tolik, nikdy dvě za sebou: kotoul vede
+  // k baletce a Sahur musí mezi nimi stihnout couvnout.
+  pocetVelkych: 3,
   // Velká nota: dutý ovál od země až do výšky vysoké noty.
   velkaPulSirka: 26,        // px – polovina šířky zásahu
   velkaVyska: 68,           // px – od země nahoru (= vysoká nota + poloměr)
@@ -644,20 +648,15 @@ export const PENA = {
   vyletRychlost: 380,       // px/s – vyletí ze šálku nahoru do stran
 };
 
-// Zařízení: gramofonová deska. Pravým tlačítkem ji Sahur hodí rovně
-// dopředu; trefí-li baletku, hudba skřípne, ona zakopne a upadne.
-// Mine-li, deska se vrátí (jako raketa).
-export const DESKA = {
-  prahy: [0.55],
+// Zařízení: konvička mléka. Sahur ji na nejvyšší kostce sám vylije
+// do kávy – káva zbělá a baletce se krátce zamotá hlava.
+export const MLEKO = {
+  prahy: [0.5],             // na polovině životů spadne do sálu
   sirka: 48,
-  vyska: 14,
-  rychlost: 1300,           // px/s – letí rovně dopředu
-  polomer: 22,
-  podilPoskozeni: 0.1,      // zakopnutí ubere desetinu životů
-  pad: 0.35,                // s – padá
-  lezi: 2.4,                // s – sedí na zemi (Sahur stihne víc míčků)
-  poskozeniVLeze: 1.5,
-  vstavani: 0.45,
+  vyska: 40,
+  podilPoskozeni: 0.1,      // ubere desetinu životů
+  beleni: 0.6,              // s – mléko teče a káva bělá
+  omameni: 0.9,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
 };
 
 export const SCENKY_BALLERINA = {
@@ -820,6 +819,6 @@ export const BARVY = {
   talirek: '#fbf6e9',
   valcikSvit: 'rgba(255, 200, 90, 0.7)',
   valcikPlamen: '#ffb347',
-  deska: '#1f1a1a',
-  deskaStitek: '#d94a5a',
+  konvicka: '#b9c0c8',
+  mleko: '#fffdf6',
 };

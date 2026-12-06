@@ -118,7 +118,7 @@ export function aktualizujSvet(dt, svet, hrac) {
     svet.mydlo.aktualizuj(dt);
   }
 
-  // --- Míčky (a raketa, deska): posunout a zkontrolovat zásah bosse ---
+  // --- Míčky (a raketa): posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
     // Míček, který narazí do bubliny pěny (Ballerina), ji rozprskne
@@ -137,8 +137,8 @@ export function aktualizujSvet(dt, svet, hrac) {
     if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
       if (mic.sestreli) {
         // Raketa: čtvrtina životů (bez násobení – i kdyby boss ležel)
-        // a sestřelení na zem. Deska (Ballerina) má vlastní podíl.
-        boss.zasah(boss.maxZivoty * (mic.podilPoskozeni ?? RAKETA.podilPoskozeni), false);
+        // a sestřelení na zem.
+        boss.zasah(boss.maxZivoty * RAKETA.podilPoskozeni, false);
         boss.sestrel(svet);
       } else {
         boss.zasah(MIC.poskozeni);
@@ -146,10 +146,10 @@ export function aktualizujSvet(dt, svet, hrac) {
       mic.zivy = false; // míček se o bosse "rozbije"
       mic.trefila = true;
     }
-    // Raketa (deska), která vyletěla z obrazovky bez zásahu, se vrátí
+    // Raketa, která vyletěla z obrazovky bez zásahu, se vrátí
     // Sahurovi – spotřebuje se jen trefou.
     if (mic.sestreli && !mic.zivy && !mic.trefila) {
-      hrac.zarizeni = mic.zarizeni ?? 'raketa';
+      hrac.zarizeni = 'raketa';
     }
   }
 

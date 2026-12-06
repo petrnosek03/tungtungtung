@@ -10,17 +10,18 @@
 //     pirueta, podřep, úklona…),
 //   - mezi útoky ladně klouže po špičkách (klouzej),
 //   - dotek zraňuje jen užší pruh těla (ne široké tutu),
-//   - zařízení je gramofonová deska: trefí-li ji Sahur, baletka
-//     zakopne a usedne na zem (zakopnuti.js),
-//   - finále (vztek 2): sál potemní, svítí na ni reflektor.
+//   - zařízení je konvička mléka: Sahur ji při druhé kávě vylije
+//     z nejvyšší kostky do kávy (mleko.js, kava.js),
+//   - sál je potemnělý a svítí na ni reflektor.
 //
 // Souřadnice: x, y je levý horní roh obdélníku sirka × vyska, jako
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
 // =============================================================
 
-import { BALLERINA, DESKA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { BALLERINA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
-import { DeskaPredmet } from './deska.js';
+import { prekryvaji } from '../kolize.js';
+import { MlekoPredmet } from './mleko.js';
 import { UvodBalleriny, PorazkaBalleriny } from './scenky.js';
 import { Stuha } from './stuha.js';
 import { Talirky } from './talirky.js';
@@ -28,7 +29,6 @@ import { Noty } from './noty.js';
 import { Jete } from './jete.js';
 import { Valcik } from './valcik.js';
 import { Pena } from './pena.js';
-import { Zakopnuti } from './zakopnuti.js';
 import { Kava } from './kava.js';
 import { vykresliTalirek } from './kresba.js';
 
@@ -51,13 +51,12 @@ export class Ballerina extends Boss {
     this.plneJmeno = 'Ballerina Cappuccina'; // na konečné obrazovce
     this.zenskyRod = true; // "Ballerina Cappuccina poražena!" (viz main.js)
     this.prostredi = 'sal';
-    this.prahyZarizeni = DESKA.prahy;
+    this.prahyZarizeni = MLEKO.prahy;
     this.tovarna = TOVARNA_UTOKU;
     this.tma = BALLERINA.tma[0]; // jak moc je sál potemnělý, 0–1 (už v úvodu)
     this.kavaTon = 0;            // jak moc je sál zhnědlý od kávy, 0–1
-    // Káva jen 2× za souboj: jednou nad polovinou životů, jednou pod ní.
-    this.kavaNad = false;
-    this.kavaPod = false;
+    this.bezDoteku = false;      // dotek teď nezraňuje (viz hitboxyDotyku)
+    this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
@@ -73,7 +72,7 @@ export class Ballerina extends Boss {
     this.uhelRuky = 0;      // ruka se stuhou: úhel (rad), kam míří
     this.toceni = 0;        // pirueta: úhel otočení (rad); 0 = čelem k nám
     this.naklon = 0;        // úklon kolem špičky (rad)
-    this.sedi = false;      // sedí na zemi (po zakopnutí, po porážce)
+    this.sedi = false;      // sedí na zemi (po porážce)
     this.bublina = null;    // znaky nad hlavou ("♪", "?!")
     this.omamena = false;   // hvězdičky kolem šálku
     this.drziTalirek = false;
@@ -82,17 +81,16 @@ export class Ballerina extends Boss {
   /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
-    if (nazev === 'kava') {
-      if (this.jePodPolovinou) this.kavaPod = true;
-      else this.kavaNad = true;
-    }
+    if (nazev === 'kava') this.bylaKava = true;
     super.zacniUtok(nazev, svet, hrac);
   }
 
-  /** Které útoky umí – s rostoucím vztekem přibývají; káva jen 2×. */
+  /**
+   * Které útoky umí – s rostoucím vztekem přibývají. Káva sama od sebe
+   * jen jednou a nad polovinou životů; podruhé ji vyvolá mléko.
+   */
   dostupneUtoky() {
-    const uzBylaKava = this.jePodPolovinou ? this.kavaPod : this.kavaNad;
-    if (uzBylaKava) {
+    if (this.bylaKava || this.jePodPolovinou) {
       return BALLERINA.utoky[this.vztek].filter((nazev) => nazev !== 'kava');
     }
     return BALLERINA.utoky[this.vztek];
@@ -167,7 +165,7 @@ export class Ballerina extends Boss {
     return { x: this.x, y: this.y, sirka: this.sirka, vyska: this.vyska };
   }
 
-  /** Deska se počítá se stejným obdélníkem jako míček. */
+  /** Tělo = stejný obdélník jako pro míček. */
   get hitboxTela() {
     return this.hitboxMicku;
   }
@@ -176,30 +174,31 @@ export class Ballerina extends Boss {
   get hitboxyDotyku() {
     if (this.sedi) return [];
     // Při kávě nezraňuje dotek: ke zdi klouže piruetou (i kolem
-    // Sahura) a pak je pod hladinou – zraňuje jen káva.
-    if (this.utok instanceof Kava) return [];
+    // Sahura) a pak je pod hladinou – zraňuje jen káva. Ani při
+    // valčíku: bezpečné prkno může být zrovna pod ní. Stojí-li Sahur
+    // na konci útoku pořád v ní, nezraní ho, dokud se nerozejdou.
+    if (this.bezDoteku) return [];
+    return [this.pruhDoteku];
+  }
+
+  get pruhDoteku() {
     const sirka = BALLERINA.sirkaDotyku;
-    return [{ x: this.stredX - sirka / 2, y: this.y + 10, sirka, vyska: this.vyska - 10 }];
+    return { x: this.stredX - sirka / 2, y: this.y + 10, sirka, vyska: this.vyska - 10 };
   }
 
-  /** Vytvoří gramofonovou desku, která spadne do arény (volá predmety.js). */
+  /** Vytvoří konvičku mléka, která spadne do arény (volá predmety.js). */
   vytvorPredmet(x) {
-    return new DeskaPredmet(x);
+    return new MlekoPredmet(x);
   }
 
-  /**
-   * Trefila ji deska: hudba skřípne, zakopne a usedne na zem.
-   * Rozehraný útok se přeruší; jeho varování (pásy, prkna) zmizí,
-   * už vypuštěné noty a talířky letí dál.
-   */
-  sestrel(svet) {
-    if (this.utok instanceof Kava) this.utok.zrus(svet, this);
-    svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
-    this.postoj();
-    this.nasobicPoskozeni = 1;
-    this.nazevUtoku = 'zakopnuti';
-    this.utok = new Zakopnuti();
-    this.utok.zacni(this, svet);
+  /** Během kávy mléko nespadne (leželo by pod hladinou) – až po ní. */
+  get odlozPredmet() {
+    return this.utok instanceof Kava;
+  }
+
+  /** Má-li Sahur mléko, přijde hned druhá káva (viz mleko.js). */
+  utokKvuliZarizeni(hrac) {
+    return hrac.zarizeni === 'mleko' ? 'kava' : null;
   }
 
   vytvorUvod(kratky) {
@@ -207,16 +206,19 @@ export class Ballerina extends Boss {
   }
 
   vytvorPorazku(hrac) {
+    this.kavaTon = 0; // kdyby prohrála uprostřed kávy
     return new PorazkaBalleriny(this, hrac);
   }
 
   /**
    * Jeden krok: útoky (zděděné z Boss) + světla v sále. Tma podle
-   * vzteku; když po desce sedí na zemi, sál se rozsvítí.
+   * vzteku; když se jí po mléku motá hlava, sál se rozsvítí.
    */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
-    const cil = this.utok instanceof Zakopnuti ? 0 : BALLERINA.tma[this.vztek];
+    if (this.utok instanceof Kava || this.utok instanceof Valcik) this.bezDoteku = true;
+    else if (!prekryvaji(this.pruhDoteku, hrac)) this.bezDoteku = false;
+    const cil = this.omamena ? 0 : BALLERINA.tma[this.vztek];
     const krok = dt * BALLERINA.rychlostTmy;
     this.tma += Math.sign(cil - this.tma) * Math.min(Math.abs(cil - this.tma), krok);
   }
@@ -502,15 +504,18 @@ export class Ballerina extends Boss {
       ctx.arc(x + s * 3 - 2, ociY - 5, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = BARVY.zuby;
       ctx.fill();
-      // Řasy: tři čárky ven.
+      // Oční linka: kopíruje horní obrys oka, u vnějšího koutku
+      // zesílí a vytáhne se do špičky. (ven = strana vnějšího koutku)
       const ven = posun > 0 ? 1 : -1;
-      for (let i = 0; i < 3; i++) {
-        const u = -Math.PI / 2 + ven * (0.5 + i * 0.35);
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(u) * 11, ociY + Math.sin(u) * 13);
-        ctx.lineTo(x + Math.cos(u) * 17, ociY + Math.sin(u) * 19);
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.moveTo(x - ven * 13, ociY - 3);
+      ctx.bezierCurveTo(x - ven * 10, ociY - 20, x + ven * 9, ociY - 21, x + ven * 14, ociY - 7);
+      ctx.quadraticCurveTo(x + ven * 18, ociY - 9, x + ven * 23, ociY - 15);
+      ctx.quadraticCurveTo(x + ven * 19, ociY - 1, x + ven * 10, ociY + 2);
+      ctx.bezierCurveTo(x + ven * 8, ociY - 16, x - ven * 8, ociY - 17, x - ven * 13, ociY - 3);
+      ctx.closePath();
+      ctx.fillStyle = BARVY.hracObrys;
+      ctx.fill();
     }
     // Tvářičky.
     ctx.fillStyle = 'rgba(242, 140, 160, 0.55)';
@@ -539,7 +544,7 @@ export class Ballerina extends Boss {
     }
   }
 
-  /** Vsedě na zemi (po zakopnutí a porážce): tutu na zemi, nohy před sebou. */
+  /** Vsedě na zemi (po porážce): tutu na zemi, nohy před sebou. */
   vykresliSedici(ctx, B) {
     const s = this.smer;
     // Nohy natažené před sebe.

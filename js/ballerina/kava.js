@@ -8,13 +8,18 @@
 //   'liti'   – z šálku se lije káva a hladina stoupá od podlahy až
 //              těsně pod strop. Káva zraňuje – je potřeba vyskákat
 //              po kostkách až na tu nejvyšší a tam přečkat,
-//   'drzeni' – hladina chvíli stojí u stropu,
-//   'odtok'  – káva opadne, kostky zmizí, sál zase zesvětlá.
-// Za souboj jen dvakrát: jednou nad polovinou životů, jednou pod ní
-// (hlídá ballerina.js).
+//   'drzeni' – hladina chvíli stojí u stropu. Má-li Sahur mléko
+//              a stojí na nejvyšší kostce, vylije ho:
+//   'mleko'  – káva zbělá, baletka přijde o desetinu životů,
+//   'odtok'  – káva opadne, kostky zmizí, sál zase zesvětlá,
+//   'omameni'– (jen po mléku) chvilku se jí motá hlava.
+// Zasáhne-li káva Sahura, hned opadne – zraní jen jednou (a Sahur
+// přitom přijde o mléko).
+// Baletku káva nadnáší, takže šálek čouhá nad hladinou a proud je
+// pořád vidět.
 // =============================================================
 
-import { KAVA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { prekryvaji } from '../kolize.js';
 import { Plosina } from '../plosina.js';
@@ -26,6 +31,8 @@ export class Kava {
     this.cilX = 0;
     this.kostky = [];
     this.hladina = null;
+    this.dobaOdtoku = 0;
+    this.poMleku = false; // vylil Sahur mléko?
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
@@ -44,7 +51,7 @@ export class Kava {
     svet.strelyBosse.push(this.hladina);
   }
 
-  aktualizuj(dt, boss, svet) {
+  aktualizuj(dt, boss, svet, hrac) {
     if (this.faze === 'odstup') {
       if (boss.klouzej(this.cilX, dt)) {
         boss.toceni = 0;
@@ -56,6 +63,14 @@ export class Kava {
       return false;
     }
     this.cas = odectiCas(this.cas, dt);
+    this.nadnes(boss);
+
+    // Káva Sahura zasáhla → hned opadne (a mléko je pryč).
+    if (this.hladina.zasahla && (this.faze === 'liti' || this.faze === 'drzeni')) {
+      if (hrac.zarizeni === 'mleko') hrac.zarizeni = null;
+      this.zacniOdtok(KAVA.odtokPoZasahu);
+      return false;
+    }
 
     if (this.faze === 'naklon') {
       const t = 1 - this.cas / KAVA.naklon;
@@ -77,29 +92,68 @@ export class Kava {
     }
 
     if (this.faze === 'drzeni') {
-      // Šálek se pomalu narovná – už neteče.
-      boss.naklon = boss.smer * KAVA.uhelNaklonu * (this.cas / KAVA.drzeni);
+      // kostky[0] je ta nejvyšší (viz rozmistiKostky).
+      if (hrac.zarizeni === 'mleko' && hrac.podlozka === this.kostky[0]) {
+        hrac.zarizeni = null;
+        this.faze = 'mleko';
+        this.cas = MLEKO.beleni;
+        this.hladina.vylijMleko(hrac);
+        return false;
+      }
+      if (this.cas === 0) this.zacniOdtok(KAVA.odtok);
+      return false;
+    }
+
+    if (this.faze === 'mleko') {
+      this.hladina.mleko = 1 - this.cas / MLEKO.beleni;
       if (this.cas === 0) {
-        this.faze = 'odtok';
-        this.cas = KAVA.odtok;
-        this.hladina.opadni();
+        this.poMleku = true;
+        boss.omamena = true;
+        this.zacniOdtok(KAVA.odtok);
+        boss.zasah(boss.maxZivoty * MLEKO.podilPoskozeni, false);
       }
       return false;
     }
 
-    // faze === 'odtok'
-    boss.kavaTon = this.cas / KAVA.odtok;
-    if (this.cas === 0) {
-      this.zrus(svet, boss);
-      return true;
+    if (this.faze === 'odtok') {
+      const zbyva = this.cas / this.dobaOdtoku; // 1 → 0
+      boss.kavaTon = Math.min(boss.kavaTon, zbyva);
+      boss.naklon = boss.smer * KAVA.uhelNaklonu * zbyva;
+      if (this.cas > 0) return false;
+      this.uklid(boss);
+      if (!this.poMleku) return true;
+      this.faze = 'omameni';
+      this.cas = MLEKO.omameni;
+      return false;
     }
-    return false;
+
+    // faze === 'omameni': vrávorá, Sahur mezitím dopadne na zem.
+    boss.naklon = Math.sin(this.cas * 9) * 0.08;
+    if (this.cas > 0) return false;
+    boss.naklon = 0;
+    boss.omamena = false;
+    return true;
   }
 
-  /** Uklidí kávu i kostky (konec útoku, nebo zakopnutí po desce). */
-  zrus(svet, boss) {
+  zacniOdtok(doba) {
+    this.faze = 'odtok';
+    this.cas = doba;
+    this.dobaOdtoku = doba;
+    this.hladina.opadni(doba);
+  }
+
+  /** Káva baletku nadnáší: okraj šálku drží kousek nad hladinou. */
+  nadnes(boss) {
+    const okrajNaZemi = UROVEN_PODLAHY - 261; // y okraje nakloněného šálku, když stojí
+    const zdvih = Math.max(0, okrajNaZemi + KAVA.salekNadHladinou - this.hladina.y);
+    boss.y = UROVEN_PODLAHY - boss.vyska - zdvih;
+  }
+
+  /** Káva i kostky zmizí, baletka stojí zase na zemi. */
+  uklid(boss) {
     for (const kostka of this.kostky) kostka.zivy = false;
     this.hladina.zivy = false;
+    boss.postavNa(boss.stredX);
     boss.kavaTon = 0;
     boss.naklon = 0;
   }
@@ -190,20 +244,29 @@ export class HladinaKavy {
     this.dobaStoupani = dobaStoupani;
     this.faze = 'ceka';   // 'ceka' → 'stoupa' → 'drzeni' → 'opada'
     this.y = UROVEN_PODLAHY;
+    this.odY = UROVEN_PODLAHY; // odkud opadá
+    this.dobaOdtoku = KAVA.odtok;
+    this.zasahla = false;      // zranila Sahura
+    this.zdrojMleka = null;    // odkud Sahur lije mléko
+    this.mleko = 0;            // 0 = káva, 1 = úplně bílá
     this.cas = 0;
     this.t = 0;
     this.zivy = true;
     this.skodi = false;
-    this.jeZnacka = true; // při zakopnutí baletky zmizí
   }
 
   get hitbox() {
     return { x: 0, y: this.y, sirka: SIRKA_PLATNA, vyska: UROVEN_PODLAHY - this.y };
   }
 
-  /** Zraní Sahura, je-li pod hladinou (stačí nohy kousek pod ní). */
+  /**
+   * Zraní Sahura, je-li pod hladinou. Opravdový zásah (ne v kotoulu
+   * ani v ochranné době) si zapamatuje – káva pak hned opadne.
+   */
   zasahuje(hrac) {
-    return this.skodi && prekryvaji(this.hitbox, hrac);
+    if (!this.skodi || !prekryvaji(this.hitbox, hrac)) return false;
+    if (!hrac.nezranitelny) this.zasahla = true;
+    return true;
   }
 
   zacniStoupat() {
@@ -211,42 +274,45 @@ export class HladinaKavy {
     this.cas = 0;
   }
 
-  opadni() {
+  /** Začne opadat z výšky, kde právě je. Opadající káva nezraňuje. */
+  opadni(doba) {
     this.faze = 'opada';
     this.cas = 0;
+    this.dobaOdtoku = doba;
+    this.odY = this.y;
+  }
+
+  /** Sahur lije mléko – od kostky, na které stojí. */
+  vylijMleko(hrac) {
+    this.zdrojMleka = { x: hrac.x + hrac.sirka / 2, y: hrac.y + 34, smer: hrac.smer };
   }
 
   aktualizuj(dt) {
     this.t += dt;
     this.cas += dt;
-    const vyskaMax = UROVEN_PODLAHY - KAVA.vrchHladiny;
     if (this.faze === 'stoupa') {
       // Rovnoměrně – ať se dá odhadnout, kolik času zbývá.
       const t = Math.min(1, this.cas / this.dobaStoupani);
-      this.y = UROVEN_PODLAHY - vyskaMax * t;
-      if (t === 1) {
-        this.faze = 'drzeni';
-      }
+      this.y = UROVEN_PODLAHY - (UROVEN_PODLAHY - KAVA.vrchHladiny) * t;
+      if (t === 1) this.faze = 'drzeni';
     } else if (this.faze === 'opada') {
-      const t = Math.min(1, this.cas / KAVA.odtok);
-      this.y = KAVA.vrchHladiny + vyskaMax * t;
+      const t = Math.min(1, this.cas / this.dobaOdtoku);
+      this.y = this.odY + (UROVEN_PODLAHY - this.odY) * t;
     }
-    // Zraňuje, dokud je aspoň trochu hluboko.
-    this.skodi = UROVEN_PODLAHY - this.y > 12;
+    // Zraňuje, dokud neopadá a je aspoň trochu hluboko.
+    this.skodi = this.faze !== 'opada' && this.zdrojMleka === null && UROVEN_PODLAHY - this.y > 12;
   }
 
   vykresli(ctx) {
+    this.vykresliProud(ctx);
+    if (UROVEN_PODLAHY - this.y < 1) return;
     ctx.save();
-    if (UROVEN_PODLAHY - this.y < 1) {
-      ctx.restore();
-      this.vykresliProud(ctx);
-      return;
-    }
     // Káva: tmavne do hloubky, nahoře pruh pěny (crema) a vlnky.
+    // Po vylití mléka plynule zbělá (this.mleko 0 → 1).
     const vlnka = (x) => Math.sin(x / 45 + this.t * 3) * 4 + Math.sin(x / 17 - this.t * 5) * 2;
     const gradient = ctx.createLinearGradient(0, this.y, 0, UROVEN_PODLAHY);
-    gradient.addColorStop(0, 'rgba(122, 74, 38, 0.93)');
-    gradient.addColorStop(1, 'rgba(58, 32, 16, 0.96)');
+    gradient.addColorStop(0, smichej([122, 74, 38], this.mleko, 0.9));
+    gradient.addColorStop(1, smichej([58, 32, 16], this.mleko, 0.96));
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.moveTo(0, UROVEN_PODLAHY);
@@ -254,67 +320,82 @@ export class HladinaKavy {
     ctx.lineTo(SIRKA_PLATNA, UROVEN_PODLAHY);
     ctx.closePath();
     ctx.fill();
-    // Crema – světlý pruh po hladině.
-    ctx.strokeStyle = BARVY.kavaSvetla;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    for (let x = 0; x <= SIRKA_PLATNA; x += 16) ctx.lineTo(x, this.y + vlnka(x) + 3);
-    ctx.stroke();
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let x = 0; x <= SIRKA_PLATNA; x += 16) ctx.lineTo(x, this.y + vlnka(x) - 1);
-    ctx.stroke();
+    // Crema – světlý pruh po hladině, nad ním obrys.
+    for (const [barva, sirka, posun] of [[BARVY.kavaSvetla, 8, 3], [BARVY.hracObrys, 3, -1]]) {
+      ctx.strokeStyle = barva;
+      ctx.lineWidth = sirka;
+      ctx.beginPath();
+      for (let x = 0; x <= SIRKA_PLATNA; x += 16) ctx.lineTo(x, this.y + vlnka(x) + posun);
+      ctx.stroke();
+    }
     // Bublinky stoupající v kávě.
     ctx.fillStyle = 'rgba(232, 200, 150, 0.5)';
+    const hloubka = UROVEN_PODLAHY - this.y;
     for (let i = 0; i < 14; i++) {
       const bx = (i * 97 + 40) % SIRKA_PLATNA;
-      const hloubka = UROVEN_PODLAHY - this.y;
-      const by = UROVEN_PODLAHY - ((this.t * 60 + i * 53) % Math.max(hloubka, 1));
+      const by = UROVEN_PODLAHY - ((this.t * 60 + i * 53) % hloubka);
       ctx.beginPath();
       ctx.arc(bx + Math.sin(this.t * 2 + i) * 6, by, 3 + (i % 3), 0, Math.PI * 2);
       ctx.fill();
     }
-    // Baletka je zdrojem kávy – kreslíme ji ještě jednou PŘED kávou,
-    // ať se pod hladinou neztratí (a je vidět, odkud káva teče).
-    this.boss.vykresli(ctx);
-    this.vykresliProud(ctx);
+    // Mléko: proud od Sahura a bílý oblak, který se rozlévá kávou.
+    if (this.zdrojMleka !== null && this.faze !== 'opada') {
+      const z = this.zdrojMleka;
+      const cilX = z.x + z.smer * 46;
+      ctx.fillStyle = `rgba(255, 253, 246, ${0.8 * (1 - this.mleko)})`;
+      ctx.beginPath();
+      ctx.ellipse(cilX, this.y + 6, 40 + 900 * this.mleko, 10 + 260 * this.mleko, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.lineCap = 'round';
+      for (const [barva, sirka] of [[BARVY.hracObrys, 14], [BARVY.mleko, 9]]) {
+        ctx.strokeStyle = barva;
+        ctx.lineWidth = sirka;
+        ctx.beginPath();
+        ctx.moveTo(z.x + z.smer * 20, z.y);
+        ctx.quadraticCurveTo(cilX, z.y, cilX, this.y + 4);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
-  /** Proud kávy z okraje nakloněného šálku dolů na hladinu. */
+
+  /**
+   * Proud kávy: začíná uvnitř šálku, přeteče přes okraj a obloukem
+   * padá na hladinu (dokud neteče, nic). Kreslí se jako tlustá čára:
+   * obrys, káva, světlý pruh.
+   */
   vykresliProud(ctx) {
-    ctx.save();
     const utok = this.boss.utok;
-    const okraj = okrajSalku(this.boss);
-    if (utok instanceof Kava && utok.tece && okraj.y < this.y) {
-      const sirka = 22;
-      ctx.fillStyle = BARVY.kava;
-      ctx.strokeStyle = BARVY.hracObrys;
-      ctx.lineWidth = 3;
+    if (!(utok instanceof Kava) || !utok.tece) return;
+    const s = this.boss.smer;
+    const uvnitr = bodSalku(this.boss, s * 22, -309);
+    const okraj = bodSalku(this.boss, s * 54, -311);
+    // Proud na začátku doteče ze šálku až dolů (ne hned celý).
+    const konecY = Math.min(this.y + 4, okraj.y + 40 + 1100 * this.cas);
+    const konecX = okraj.x + s * 34;
+    const vlneni = Math.sin(this.t * 16) * 3;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    // Káva uvnitř šálku plynule přejde v proud (bez obrysu).
+    ctx.fillStyle = BARVY.kava;
+    ctx.beginPath();
+    ctx.ellipse((uvnitr.x + okraj.x) / 2, (uvnitr.y + okraj.y) / 2, 24, 9, this.boss.naklon, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [barva, sirka, posun] of [[BARVY.hracObrys, 28, 0], [BARVY.kava, 22, 0], [BARVY.kavaSvetla, 5, -s * 4]]) {
+      ctx.strokeStyle = barva;
+      ctx.lineWidth = sirka;
       ctx.beginPath();
-      ctx.moveTo(okraj.x - sirka / 2, okraj.y);
-      for (let y = okraj.y; y <= this.y; y += 16) {
-        ctx.lineTo(okraj.x - sirka / 2 + Math.sin(y / 20 + this.t * 14) * 3, y);
-      }
-      for (let y = this.y; y >= okraj.y; y -= 16) {
-        ctx.lineTo(okraj.x + sirka / 2 + Math.sin(y / 20 + this.t * 14) * 3, y);
-      }
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(okraj.x, okraj.y + 2);
+      ctx.quadraticCurveTo(konecX + posun, okraj.y + 6, konecX + posun + vlneni, konecY);
       ctx.stroke();
-      // Světlý pruh v proudu.
-      ctx.strokeStyle = BARVY.kavaSvetla;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(okraj.x - 3, okraj.y + 6);
-      ctx.lineTo(okraj.x - 3, this.y);
-      ctx.stroke();
-      // Šplouchání u hladiny.
+    }
+    // Šplouchání, kde proud dopadá.
+    if (konecY >= this.y) {
       ctx.fillStyle = BARVY.pena;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         const u = this.t * 9 + i * 1.3;
         ctx.beginPath();
-        ctx.arc(okraj.x + Math.sin(u) * 30, this.y - Math.abs(Math.cos(u)) * 14, 5, 0, Math.PI * 2);
+        ctx.arc(konecX + Math.sin(u) * 32, this.y - Math.abs(Math.cos(u)) * 14, 5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -322,14 +403,19 @@ export class HladinaKavy {
   }
 }
 
+/** Barva kávy [r, g, b] smíchaná s mlékem (podil 0 = káva, 1 = bílá). */
+function smichej(kava, podil, pruhlednost) {
+  const mleko = [250, 243, 228];
+  const barva = kava.map((c, i) => Math.round(c + (mleko[i] - c) * podil));
+  return `rgba(${barva.join(', ')}, ${pruhlednost})`;
+}
+
 /**
- * Okraj šálku na straně, kam se baletka naklání (odtud teče káva) –
- * v souřadnicích světa. Šálek je v kresbě nad špičkou nohy: okraj
- * na (±62, -310), celé to je otočené o úklon kolem špičky.
+ * Bod šálku v souřadnicích světa. Místní souřadnice jsou jako v kresbě
+ * baletky (počátek na špičce nohy, okraj šálku na ±62, -310); celá
+ * kresba je otočená o úklon.
  */
-function okrajSalku(boss) {
-  const lx = boss.smer * 62;
-  const ly = -310;
+function bodSalku(boss, lx, ly) {
   const a = boss.naklon;
   return {
     x: boss.stredX + lx * Math.cos(a) - ly * Math.sin(a),

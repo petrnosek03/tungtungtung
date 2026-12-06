@@ -21,6 +21,9 @@ export class Talirky {
     this.cilX = 0;
     this.zbyva = 0;
     this.smerHodu = 1;
+    // První talířek se otočí kousek před zdí, další až u ní – u zdi
+    // se tak nedá celý útok přečkat.
+    this.prvni = true;
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
@@ -67,7 +70,8 @@ export class Talirky {
       return false;
     }
     if (this.cas === 0 && this.zbyva > 0) {
-      svet.strelyBosse.push(new Talirek(boss.stredX + this.smerHodu * 40, this.smerHodu));
+      svet.strelyBosse.push(new Talirek(boss.stredX + this.smerHodu * 40, this.smerHodu, this.prvni ? TALIRKY.odZdi : TALIRKY.polomer));
+      this.prvni = false;
       this.zbyva -= 1;
       this.cas = TALIRKY.mezi;
       boss.drziTalirek = this.zbyva > 0;
@@ -85,11 +89,12 @@ export class Talirek {
   /**
    * @param {number} x0 – odkud letí (a kam se vrátí)
    * @param {number} smer – 1 doprava, -1 doleva
+   * @param {number} odZdi – px od zdi, kde se otočí
    */
-  constructor(x0, smer) {
+  constructor(x0, smer, odZdi) {
     this.x0 = x0;
     this.smer = smer;
-    const zed = smer === 1 ? SIRKA_PLATNA - TALIRKY.odZdi : TALIRKY.odZdi;
+    const zed = smer === 1 ? SIRKA_PLATNA - odZdi : odZdi;
     this.vzdalenost = Math.abs(zed - x0);
     this.t = 0;
     this.x = x0;
