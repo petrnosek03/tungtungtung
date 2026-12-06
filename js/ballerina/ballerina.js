@@ -56,6 +56,7 @@ export class Ballerina extends Boss {
     this.tma = BALLERINA.tma[0]; // jak moc je sál potemnělý, 0–1 (už v úvodu)
     this.kavaTon = 0;            // jak moc je sál zhnědlý od kávy, 0–1
     this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
+    this.bylValcik = false;      // v zuřivosti přijde jako první (viz dostupneUtoky)
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
@@ -84,14 +85,17 @@ export class Ballerina extends Boss {
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
     if (nazev === 'kava') this.bylaKava = true;
+    if (nazev === 'valcik') this.bylValcik = true;
     super.zacniUtok(nazev, svet, hrac);
   }
 
   /**
    * Které útoky umí – v zuřivosti přibudou další. Káva sama od sebe
    * jen jednou a dřív, než spadne mléko (60 %); podruhé ji vyvolá mléko.
+   * Zuřivost začíná vždy valčíkem (přednost má jen káva kvůli mléku).
    */
   dostupneUtoky() {
+    if (this.zurivy && !this.bylValcik) return ['valcik'];
     if (this.bylaKava || this.uzJeMleko) {
       return BALLERINA.utoky[this.vztek].filter((nazev) => nazev !== 'kava');
     }

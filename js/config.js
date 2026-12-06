@@ -517,7 +517,7 @@ export const BALLERINA = {
   rychlostKlouzani: 1400, // px/s – přesun na špičkách mezi čísly
   // Které útoky umí: normálně / v zuřivosti.
   utoky: [
-    ['stuha', 'talirky', 'noty', 'jete', 'kava'],
+    ['stuha', 'talirky', 'noty', 'jete', 'pena', 'kava'],
     ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena', 'kava'],
   ],
   // Sál je po celý souboj potemnělý a na baletku svítí reflektor;
@@ -677,7 +677,7 @@ export const VALCIK = {
 // trefovat. Mezi výpady je ale čas na další kotoul (0,45 s).
 export const PENA = {
   poklona: 0.265,           // s
-  pocet: [0, 4],
+  pocet: [3, 4],
   mezi: 0.1,                // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
   prvniVypad: 0.45,         // s – kdy vyrazí první bublina
