@@ -434,7 +434,7 @@ export class Ballerina extends Boss {
 
   /**
    * Šálek cappuccina místo hlavy: šálek s uchem, káva s latte art
-   * srdíčkem a obličej (oči s řasami, tvářičky, úsměv).
+   * srdíčkem a obličej (oči s linkami, tvářičky, úsměv).
    * @param {number} spodekY – kde šálek sedí na krku
    * @param {boolean} zepredu – je k nám čelem? (jinak bez obličeje)
    */
@@ -510,25 +510,23 @@ export class Ballerina extends Boss {
         ctx.lineWidth = 3;
         continue;
       }
-      ctx.beginPath();
-      ctx.ellipse(x, ociY, 10, 13, 0, 0, Math.PI * 2);
+      // Jednoduché tmavé oko a z něj do strany vytažená linka ("zub").
+      // (ven = strana vnějšího koutku)
+      const ven = posun > 0 ? 1 : -1;
       ctx.fillStyle = BARVY.hracObrys;
+      ctx.beginPath();
+      ctx.ellipse(x, ociY, 11, 14, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + ven * 5, ociY - 12);
+      ctx.quadraticCurveTo(x + ven * 15, ociY - 10, x + ven * 24, ociY - 14);
+      ctx.quadraticCurveTo(x + ven * 19, ociY - 4, x + ven * 9, ociY + 2);
+      ctx.closePath();
+      ctx.fill();
+      // Odlesk až nakonec, ať ho linka nepřekryje.
       ctx.beginPath();
       ctx.arc(x + s * 3 - 2, ociY - 5, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = BARVY.zuby;
-      ctx.fill();
-      // Oční linka: kopíruje horní obrys oka, u vnějšího koutku
-      // zesílí a vytáhne se do špičky. (ven = strana vnějšího koutku)
-      const ven = posun > 0 ? 1 : -1;
-      ctx.beginPath();
-      ctx.moveTo(x - ven * 13, ociY - 3);
-      ctx.bezierCurveTo(x - ven * 10, ociY - 20, x + ven * 9, ociY - 21, x + ven * 14, ociY - 7);
-      ctx.quadraticCurveTo(x + ven * 18, ociY - 9, x + ven * 23, ociY - 15);
-      ctx.quadraticCurveTo(x + ven * 19, ociY - 1, x + ven * 10, ociY + 2);
-      ctx.bezierCurveTo(x + ven * 8, ociY - 16, x - ven * 8, ociY - 17, x - ven * 13, ociY - 3);
-      ctx.closePath();
-      ctx.fillStyle = BARVY.hracObrys;
       ctx.fill();
     }
     // Tvářičky.
