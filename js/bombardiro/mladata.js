@@ -5,10 +5,12 @@
 //   'presun' – boss přeletí HOREM na kraj arény dál od Sahura
 //              (stejně jako u kulometu),
 //   'sestup' – sletí nízko nad zem, čelem do arény,
-//   'chrleni' – otevře tlamu (varování) a vyplivne mládě; to dopadne
-//              na zem a běží přes arénu k druhé zdi → PŘESKOČIT.
-//              Mláďata jdou po sobě s náhodnými mezerami, ať se
-//              rytmus nedá odpočítat.
+//   'chrleni' – otevře tlamu (varování) a vyplivne mládě. Mládě se
+//              chvíli plazí k Sahurovi, přikrčí se (varování) a pak
+//              na něj prudce skočí – buď OBLOUKEM shora (zvedne hlavu
+//              → uhnout), nebo ROVNĚ po zemi (přilehne → přeskočit).
+//              Po skoku obloukem dopadne a vyrazí rovně dál.
+//              Mláďata jdou po sobě s náhodnými mezerami.
 //   Pak zavře tlamu a útok končí. Boss je celou dobu nízko –
 //   dá se trefovat.
 // =============================================================
@@ -34,7 +36,7 @@ export class Mladata {
     this.zbyva = MLADATA.pocet[boss.vztek];
   }
 
-  aktualizuj(dt, boss, svet) {
+  aktualizuj(dt, boss, svet, hrac) {
     if (this.faze === 'presun') {
       const mimo = boss.x + boss.sirka < 0 || boss.x > SIRKA_PLATNA || boss.y + boss.vyska < 0;
       if (mimo) {
@@ -64,9 +66,7 @@ export class Mladata {
       if (this.cas === 0) {
         // Plivnutí: mládě vyletí z tlamy.
         const usti = boss.usti('vysoko');
-        const [od, do_] = MLADATA.rychlost[boss.vztek];
-        const rychlost = od + boss.nahoda() * (do_ - od);
-        svet.strelyBosse.push(new Mlade(usti.x, usti.y, boss.smer, rychlost));
+        svet.strelyBosse.push(new Mlade(usti.x, usti.y, boss.smer, hrac, boss.nahoda));
         this.zbyva -= 1;
         this.otevira = false;
         const [min, max] = MLADATA.mezera;
@@ -94,26 +94,38 @@ export class Mladata {
 }
 
 /**
- * Mládě krokodýla: vyletí z tlamy, dopadne na zem a běží
- * rovně k druhé zdi. U zdi zmizí. Dá se jen přeskočit.
+ * Mládě krokodýla. Fáze:
+ *   'vyplivnuti' – malý oblouk z tlamy na zem,
+ *   'plazeni'    – plazí se k Sahurovi (náhodně dlouho, nebo než
+ *                  je dost blízko),
+ *   'priprava'   – zastaví se: zvedne hlavu (skočí obloukem),
+ *                  nebo přilehne k zemi (vyrazí rovně),
+ *   'oblouk'     – skok obloukem tam, kde Sahur stál (a kam běží),
+ *   'vypad'      – rychle rovně po zemi, dokud nezmizí za okrajem.
  */
 export class Mlade {
   /**
    * @param {number} x – střed (u tlamy)
    * @param {number} y – střed (u tlamy)
-   * @param {number} smer – 1 doprava, -1 doleva
-   * @param {number} rychlost – px/s po zemi
+   * @param {number} smer – 1 doprava, -1 doleva (kam vyletí z tlamy)
+   * @param {import('../hrac.js').Hrac} hrac – na koho číhá
+   * @param {function():number} nahoda
    */
-  constructor(x, y, smer, rychlost) {
+  constructor(x, y, smer, hrac, nahoda) {
     this.sirka = MLADATA.sirka;
     this.vyska = MLADATA.vyska;
     this.x = x - this.sirka / 2;
     this.y = y - this.vyska / 2;
     this.smer = smer;
-    this.rychlost = rychlost;
+    this.hrac = hrac;
+    this.nahoda = nahoda;
+    this.faze = 'vyplivnuti';
+    this.vx = smer * 250;
     this.vy = -200;      // malý oblouk z tlamy
-    this.naZemi = false;
-    this.cas = 0;        // pro cupitání nožek
+    this.cas = 0;        // časovač fáze
+    this.animace = 0;    // pro cupitání nožek
+    // Jak skočí: obloukem, nebo rovně (losuje se hned, ukáže se v přípravě).
+    this.druhSkoku = nahoda() < 0.5 ? 'oblouk' : 'vypad';
     this.zivy = true;
     this.skodi = true;
   }
@@ -122,40 +134,112 @@ export class Mlade {
     return { x: this.x + 4, y: this.y + 4, sirka: this.sirka - 8, vyska: this.vyska - 4 };
   }
 
-  /** Ohrožuje, dokud Sahura nepřeběhlo (zpátky se nevrací). */
+  /** Při výpadu Sahura ohrožuje, jen dokud ho nepřeběhlo. */
   ohrozuje(hrac) {
+    if (this.faze !== 'vypad') return true;
     if (this.smer > 0) return this.x <= hrac.x + hrac.sirka;
     return this.x + this.sirka >= hrac.x;
   }
 
-  aktualizuj(dt) {
-    this.cas += dt;
-    // Vodorovně letí/běží pořád stejně rychle.
-    this.x += this.smer * this.rychlost * dt;
-    if (!this.naZemi) {
-      this.vy += MLADATA.gravitace * dt;
-      this.y += this.vy * dt;
-      if (this.y + this.vyska >= UROVEN_PODLAHY) {
-        this.y = UROVEN_PODLAHY - this.vyska;
-        this.naZemi = true;
-      }
+  /** Vodorovná vzdálenost středu Sahura od středu mláděte (se znaménkem). */
+  get kSahurovi() {
+    return (this.hrac.x + this.hrac.sirka / 2) - (this.x + this.sirka / 2);
+  }
+
+  /** Padá (vy, gravitace); vrátí true, když dopadlo na zem. */
+  padej(dt) {
+    this.vy += MLADATA.gravitace * dt;
+    this.y += this.vy * dt;
+    if (this.y + this.vyska >= UROVEN_PODLAHY) {
+      this.y = UROVEN_PODLAHY - this.vyska;
+      this.vy = 0;
+      return true;
     }
+    return false;
+  }
+
+  aktualizuj(dt) {
+    this.animace += dt;
+    this.cas = odectiCas(this.cas, dt);
+
+    if (this.faze === 'vyplivnuti') {
+      this.x += this.vx * dt;
+      if (this.padej(dt)) {
+        this.faze = 'plazeni';
+        const [od, do_] = MLADATA.plazeni;
+        this.cas = od + this.nahoda() * (do_ - od);
+      }
+    } else if (this.faze === 'plazeni') {
+      // Plazí se k Sahurovi; je-li blízko, nebo vypršel čas → příprava.
+      const k = this.kSahurovi;
+      this.smer = k >= 0 ? 1 : -1;
+      this.x += this.smer * MLADATA.rychlostPlazeni * dt;
+      if (this.cas === 0 || Math.abs(k) < MLADATA.dosahSkoku) {
+        this.faze = 'priprava';
+        this.cas = MLADATA.priprava;
+      }
+    } else if (this.faze === 'priprava') {
+      this.smer = this.kSahurovi >= 0 ? 1 : -1;
+      if (this.cas === 0) this.skoc();
+    } else if (this.faze === 'oblouk') {
+      this.x += this.vx * dt;
+      if (this.padej(dt)) {
+        // Po dopadu vyrazí rovně dál stejným směrem.
+        this.faze = 'vypad';
+      }
+    } else {
+      // vypad
+      this.x += this.smer * MLADATA.rychlostVypadu * dt;
+    }
+
     if (this.x + this.sirka < -20 || this.x > SIRKA_PLATNA + 20) {
       this.zivy = false;
     }
   }
 
-  /** Malý krokodýl: tělo, ocásek, hlava s otevřenou tlamičkou, nožky. */
+  /** Skok na Sahura: obloukem (na místo, kam míří), nebo rovný výpad. */
+  skoc() {
+    if (this.druhSkoku === 'vypad') {
+      this.faze = 'vypad';
+      return;
+    }
+    this.faze = 'oblouk';
+    const hrac = this.hrac;
+    // Míří kousek před Sahura, kam běží (jako střemhlav).
+    const cil = hrac.x + hrac.sirka / 2 + hrac.vx * MLADATA.predstih;
+    const dx = cil - (this.x + this.sirka / 2);
+    const T = MLADATA.dobaOblouku;
+    this.vx = dx / T;
+    this.smer = dx >= 0 ? 1 : -1;
+    // Vyskočí tak, aby za dobu T dopadlo zpátky na zem.
+    this.vy = -MLADATA.gravitace * T / 2;
+  }
+
+  /** Malý krokodýl: tělo, ocásek, hlava s tlamičkou, nožky. */
   vykresli(ctx) {
     ctx.save();
     ctx.translate(this.x + this.sirka / 2, this.y + this.vyska / 2);
     ctx.scale(this.smer, 1); // kreslíme otočené doprava
+    // Příprava: oblouk = zvedne hlavu (natočí se nahoru),
+    // výpad = přilehne k zemi (zplacatí se).
+    if (this.faze === 'priprava') {
+      const chveni = Math.sin(this.animace * 60) * 1.5;
+      if (this.druhSkoku === 'oblouk') {
+        ctx.rotate(-0.45);
+      } else {
+        ctx.translate(0, this.vyska * 0.25);
+        ctx.scale(1.15, 0.6);
+      }
+      ctx.translate(chveni, 0);
+    } else if (this.faze === 'oblouk') {
+      ctx.rotate(Math.atan2(this.vy, Math.abs(this.vx)) * 0.6);
+    }
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
-    ctx.fillStyle = BARVY.bombardiro;
     const pul = this.sirka / 2;
-    // Nožky – cupitají (střídavě nahoru a dolů).
-    const krok = Math.sin(this.cas * 40) * 3;
+    // Nožky – cupitají (při plazení pomalu, při výpadu rychle).
+    const rychlostNozek = this.faze === 'vypad' ? 45 : 18;
+    const krok = this.faze === 'priprava' ? 0 : Math.sin(this.animace * rychlostNozek) * 3;
     ctx.fillStyle = BARVY.bombardiroTmave;
     for (const [x, posun] of [[-pul * 0.4, krok], [pul * 0.3, -krok]]) {
       ctx.fillRect(x - 4, 4 + posun, 8, 10);
@@ -174,8 +258,8 @@ export class Mlade {
     ctx.roundRect(-pul + 4, -this.vyska / 2 + 4, this.sirka - 14, this.vyska - 10, 8);
     ctx.fill();
     ctx.stroke();
-    // Hlava s tlamičkou, která cvaká.
-    const tlama = Math.abs(Math.sin(this.cas * 14)) * 0.5;
+    // Hlava s tlamičkou (při přípravě dokořán).
+    const tlama = this.faze === 'priprava' ? 0.7 : Math.abs(Math.sin(this.animace * 14)) * 0.5;
     ctx.save();
     ctx.translate(pul - 12, -2);
     ctx.beginPath();
@@ -188,8 +272,8 @@ export class Mlade {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    // Oko.
-    ctx.fillStyle = BARVY.zuby;
+    // Oko (při přípravě červené – varování).
+    ctx.fillStyle = this.faze === 'priprava' ? BARVY.znacka : BARVY.zuby;
     ctx.beginPath();
     ctx.arc(pul - 10, -10, 4, 0, Math.PI * 2);
     ctx.fill();

@@ -23,6 +23,7 @@ export class Rotace {
     this.cas = 0;
     this.zbyva = 0;     // kolik věnců ještě vystřelí
     this.posun = 0;     // pootočení věnce (0 nebo půl mezery)
+    this.preneseno = false; // už byl přenesen nad arénu?
   }
 
   /** @param {import('./bombardiro.js').Bombardiro} boss */
@@ -36,10 +37,13 @@ export class Rotace {
     if (this.faze === 'nastup') {
       const cilX = SIRKA_PLATNA / 2 - boss.sirka / 2;
       const mimo = boss.x + boss.sirka < 0 || boss.x > SIRKA_PLATNA || boss.y + boss.vyska < 0;
-      if (mimo) {
+      // Je mimo obrazovku (po náletu)? Přeneseme ho JEDNOU nad střed –
+      // kdyby se to dělo každý krok, nikdy by nesletěl dolů.
+      if (mimo && !this.preneseno) {
         boss.x = cilX;
         boss.y = -boss.vyska - 40;
       }
+      this.preneseno = true;
       if (boss.letNa(cilX, ROTACE.vyskaBosse, ROTACE.rychlostNastupu, dt)) {
         this.zacniOtacet(boss);
       }

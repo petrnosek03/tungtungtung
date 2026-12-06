@@ -180,17 +180,23 @@ export const KULOMET = {
 };
 
 // Útok "mláďata": boss sletí nízko na kraj arény (jako u kulometu)
-// a z tlamy plive malé krokodýly. Ti dopadnou a běží po zemi
-// k druhé zdi → přeskočit. Otevírání tlamy je varování.
+// a z tlamy plive malé krokodýly. Ti se chvíli plazí k Sahurovi
+// a pak na něj skočí: obloukem (uhnout), nebo rovně (přeskočit).
 export const MLADATA = {
   vyskaBosse: 460,          // y bosse (tlama je pak kousek nad zemí)
   pocet: [3, 4, 5],         // kolik mláďat (podle vzteku)
   otevreni: 0.25,           // s – tlama se otevírá, pak plivne
-  mezera: [0.25, 0.55],     // s mezi plivnutími (náhodně od–do)
-  rychlost: [[580, 660], [620, 720], [660, 780]], // px/s po zemi (náhodně od–do)
+  mezera: [0.3, 0.7],       // s mezi plivnutími (náhodně od–do)
   sirka: 54,
-  vyska: 26,                // Sahur skočí asi 180 px – přeskočí s rezervou
-  gravitace: 2400,
+  vyska: 26,
+  gravitace: 4000,
+  plazeni: [0.5, 1.2],      // s – jak dlouho se nejdéle plazí (náhodně od–do)
+  rychlostPlazeni: 220,     // px/s
+  dosahSkoku: 320,          // px – blíž k Sahurovi už se neplazí a skočí
+  priprava: 0.25,           // s – přikrčení před skokem (varování)
+  dobaOblouku: 0.5,         // s – skok obloukem (výška ≈ g·T²/8 ≈ 125 px)
+  predstih: 0.2,            // s – oblouk míří tam, kde Sahur bude
+  rychlostVypadu: 950,      // px/s – rovný výpad po zemi (přeskočit)
 };
 
 // Útok "smrtící rotace" (krokodýlí "death roll"): boss se nahoře
@@ -200,10 +206,10 @@ export const ROTACE = {
   vyskaBosse: 150,          // y bosse při rotaci (pod lištou životů)
   rychlostNastupu: 2000,    // px/s
   otocka: 0.5,              // s – jedna otočka (svítí hlavně = varování)
-  pocetVencu: [3, 4, 5],
-  pauza: [0.3, 0.25, 0.2],  // s mezi věnci (po výstřelu, před další otočkou)
-  kulekVeVenci: 16,         // na zemi jsou mezi kulkami mezery 170+ px
-  rychlostKulky: 520,       // px/s – k zemi letí asi 0,8 s, dá se reagovat
+  pocetVencu: [3, 4, 4],
+  pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
+  kulekVeVenci: 18,         // na zemi jsou mezi kulkami mezery 150+ px
+  rychlostKulky: 580,       // px/s – k zemi letí asi 0,7 s, dá se reagovat
   polomerKulky: 8,
 };
 
