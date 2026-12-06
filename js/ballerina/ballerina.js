@@ -29,6 +29,7 @@ import { Jete } from './jete.js';
 import { Valcik } from './valcik.js';
 import { Pena } from './pena.js';
 import { Zakopnuti } from './zakopnuti.js';
+import { Kava } from './kava.js';
 import { vykresliTalirek } from './kresba.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
@@ -39,6 +40,7 @@ const TOVARNA_UTOKU = {
   jete: () => new Jete(),
   valcik: () => new Valcik(),
   pena: () => new Pena(),
+  kava: () => new Kava(),
 };
 
 export class Ballerina extends Boss {
@@ -52,6 +54,10 @@ export class Ballerina extends Boss {
     this.prahyZarizeni = DESKA.prahy;
     this.tovarna = TOVARNA_UTOKU;
     this.tma = BALLERINA.tma[0]; // jak moc je sál potemnělý, 0–1 (už v úvodu)
+    this.kavaTon = 0;            // jak moc je sál zhnědlý od kávy, 0–1
+    // Káva jen 2× za souboj: jednou nad polovinou životů, jednou pod ní.
+    this.kavaNad = false;
+    this.kavaPod = false;
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
@@ -76,12 +82,25 @@ export class Ballerina extends Boss {
   /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
+    if (nazev === 'kava') {
+      if (this.jePodPolovinou) this.kavaPod = true;
+      else this.kavaNad = true;
+    }
     super.zacniUtok(nazev, svet, hrac);
   }
 
-  /** Které útoky umí – s rostoucím vztekem přibývají. */
+  /** Které útoky umí – s rostoucím vztekem přibývají; káva jen 2×. */
   dostupneUtoky() {
+    const uzBylaKava = this.jePodPolovinou ? this.kavaPod : this.kavaNad;
+    if (uzBylaKava) {
+      return BALLERINA.utoky[this.vztek].filter((nazev) => nazev !== 'kava');
+    }
     return BALLERINA.utoky[this.vztek];
+  }
+
+  /** Má pod polovinou životů? */
+  get jePodPolovinou() {
+    return this.zivoty < this.maxZivoty / 2;
   }
 
   /** Střed (vodorovně) – pod ním je špička stojné nohy. */
@@ -156,6 +175,9 @@ export class Ballerina extends Boss {
   /** Dotek zraňuje jen užší pruh (tělo a šálek, ne tutu). Vsedě ne. */
   get hitboxyDotyku() {
     if (this.sedi) return [];
+    // Při kávě nezraňuje dotek: ke zdi klouže piruetou (i kolem
+    // Sahura) a pak je pod hladinou – zraňuje jen káva.
+    if (this.utok instanceof Kava) return [];
     const sirka = BALLERINA.sirkaDotyku;
     return [{ x: this.stredX - sirka / 2, y: this.y + 10, sirka, vyska: this.vyska - 10 }];
   }
@@ -171,6 +193,7 @@ export class Ballerina extends Boss {
    * už vypuštěné noty a talířky letí dál.
    */
   sestrel(svet) {
+    if (this.utok instanceof Kava) this.utok.zrus(svet, this);
     svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
     this.postoj();
     this.nasobicPoskozeni = 1;

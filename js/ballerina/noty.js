@@ -47,6 +47,15 @@ export class Noty {
     const b = (a + 1 + Math.floor(boss.nahoda() * (pocet - 1))) % pocet;
     this.druhy[a] = 'nizka';
     this.druhy[b] = 'vysoka';
+    // Ve zuřivosti vždy aspoň pár velkých not (ne první – na tu není čas).
+    if (boss.vztek >= NOTY.velkaOdVzteku) {
+      const volna = [];
+      for (let i = 1; i < pocet; i++) if (i !== a && i !== b) volna.push(i);
+      while (this.druhy.filter((druh) => druh === 'velka').length < NOTY.minVelkych && volna.length > 0) {
+        const i = volna.splice(Math.floor(boss.nahoda() * volna.length), 1)[0];
+        this.druhy[i] = 'velka';
+      }
+    }
     this.osnova = new Osnova();
     svet.strelyBosse.push(this.osnova);
   }
@@ -198,17 +207,18 @@ export class VelkaNota extends Nota {
     const rx = NOTY.velkaPulSirka + 8;
     ctx.save();
     ctx.translate(this.x, this.y);
-    // Celá nota: silný šikmý ovál s dutým středem.
-    ctx.fillStyle = BARVY.nota;
+    // Celá nota: zlatý ovál s dutým středem, kolem zlatá záře –
+    // na první pohled jiná než malé tmavé noty.
+    ctx.shadowColor = BARVY.svicka;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = BARVY.zlato;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.ellipse(0, 0, rx * 0.45, ry * 0.7, 0.6, 0, Math.PI * 2, true);
     ctx.fill('evenodd');
-    // Zlatý lem – ať je hned vidět, že je jiná než malé noty.
-    ctx.strokeStyle = BARVY.zlato;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = BARVY.nota;
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx + 2, ry + 2, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }

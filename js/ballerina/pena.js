@@ -6,13 +6,14 @@
 //   'bubliny'  – ze šálku jedna po druhé vyletí bubliny pěny,
 //   'dotanec'  – chvilku se dotáčí, pak útok končí.
 // Bubliny plují za Sahurem a jedna po druhé na něj vyrazí: zachvějí
-// se a zrůžoví (zamíří), pak prudce vyletí tam, kde Sahur byl.
+// se a zrůžoví (zamíří), pak prudce vyletí tam, kde Sahur byl,
+// a na konci výpadu samy prasknou.
 // Uskočit, nebo kotoulem skrz bublinu (praskne neškodně).
 // Míček bublinu rozprskne (ale bosse pak netrefí). Když jedna bublina
-// Sahura zasáhne, prasknou všechny. Po chvíli samy prasknou.
+// Sahura zasáhne, prasknou všechny.
 // =============================================================
 
-import { PENA, BARVY } from '../config.js';
+import { PENA, BARVY, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { prekryvaji } from '../kolize.js';
 
@@ -73,8 +74,8 @@ export class Pena {
 }
 
 /**
- * Bublina mléčné pěny: pluje za Sahurem, občas na něj vyrazí,
- * po čase sama praskne. Stav pohybu:
+ * Bublina mléčné pěny: pluje za Sahurem, pak na něj jednou vyrazí
+ * a na konci výpadu praskne. Stav pohybu:
  *   'plove'  – líně se stáčí za Sahurem,
  *   'miri'   – zastaví se, chvěje se a růžoví (varování),
  *   'vypad'  – letí rovně a rychle na místo, kde Sahur byl.
@@ -96,7 +97,6 @@ export class Bublina {
     this.vx = smer * Math.cos(uhel) * PENA.vyletRychlost;
     this.vy = Math.sin(uhel) * PENA.vyletRychlost;
     this.hrac = hrac;
-    this.zivot = PENA.zivot;
     this.praskani = 0; // > 0 = právě praská (animace)
     this.trefila = false; // dotkla se Sahura → v dalším kroku praskne
     this.zivy = true;
@@ -144,11 +144,6 @@ export class Bublina {
       this.zivy = this.praskani > 0;
       return;
     }
-    this.zivot = odectiCas(this.zivot, dt);
-    if (this.zivot === 0) {
-      this.praskni();
-      return;
-    }
     this.casPohybu = odectiCas(this.casPohybu, dt);
     const cilX = this.hrac.x + this.hrac.sirka / 2;
     const cilY = this.hrac.y + this.hrac.vyska / 2;
@@ -169,16 +164,11 @@ export class Bublina {
     if (this.pohyb === 'vypad') {
       this.x += this.vx * dt;
       this.y += this.vy * dt;
-      if (this.casPohybu === 0) {
-        this.pohyb = 'plove';
-        this.casPohybu = PENA.mezivypady;
-        this.vx *= 0.2;
-        this.vy *= 0.2;
-      }
+      if (this.casPohybu === 0 || this.y > UROVEN_PODLAHY) this.praskni();
       return;
     }
-    // 'plove' – po čase zamíří (jen má-li před sebou ještě kus života).
-    if (this.casPohybu === 0 && this.zivot > PENA.zamireni + PENA.delkaVypadu) {
+    // 'plove' – po čase zamíří.
+    if (this.casPohybu === 0) {
       this.pohyb = 'miri';
       this.casPohybu = PENA.zamireni;
       return;
@@ -209,8 +199,6 @@ export class Bublina {
       ctx.restore();
       return;
     }
-    // Ke konci života bliká (brzy praskne).
-    if (this.zivot < 0.8 && Math.floor(this.zivot * 10) % 2 === 1) ctx.globalAlpha = 0.5;
     const kmit = 1 + Math.sin(this.t * 6) * 0.05;
     // Míří: chvěje se a zrůžoví – teď vyrazí!
     const miri = this.pohyb === 'miri';

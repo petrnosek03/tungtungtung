@@ -382,6 +382,17 @@ function vykresliSal(ctx, boss) {
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 3;
 
+  // Káva: celý sál zhnědne (režim "color" přebarví odstín, světla
+  // a stíny zůstanou – jako stará fotka).
+  if (boss.kavaTon > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 0.75 * boss.kavaTon;
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+    ctx.restore();
+  }
+
   // Sál je potemnělý, na baletku svítí kužel reflektoru (viz BALLERINA.tma).
   if (boss.tma > 0) {
     const x = boss.x + boss.sirka / 2;

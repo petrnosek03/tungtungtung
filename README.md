@@ -89,8 +89,9 @@ js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   stuha.js        útok stuha – třpytivý pás, pak švih přes celý pás (jen kotoul)
   talirky.js      útok talířky – bumerang: tam nízko (skok), zpět vysoko (skrčení)
   noty.js         útok noty – melodie po osnově: nízká (skok), vysoká (skrčení), velká (kotoul)
-  jete.js         útok grand jeté – 1–3 skoky obloukem na Sahura, vlny po parketu (skok)
-  valcik.js       útok valčík – prkna se rozsvěcují v rytmu, tmavé prkno se posouvá
+  jete.js         útok grand jeté – 1–2 skoky obloukem na Sahura, vlny po parketu (skok)
+  valcik.js       útok valčík – prkna v rytmu vzplanou (i přes skok), tmavé prkno se posouvá
+  kava.js         útok káva – sál se zaplní kávou skoro ke stropu, nahoru po kostkách cukru
   pena.js         útok pěna – bubliny ze šálku plují za Sahurem a vyrážejí na něj, míček je rozprskne
   deska.js        gramofonová deska: předmět, hozená deska a její kreslení
   zakopnuti.js    trefená deskou – zakolísá, sedí na zemi (1,5× poškození)

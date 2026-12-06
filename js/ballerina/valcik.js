@@ -116,12 +116,12 @@ export class ParketValciku {
     return this.doba >= 0;
   }
 
-  /** Zasáhne Sahura, který se dotýká hořícího prkna (plameny 110 px vysoko). */
+  /** Zasáhne Sahura nad hořícím prknem – i ve skoku (plameny jsou vyšší než skok). */
   zasahuje(hrac) {
     if (!this.hori) return false;
     for (let i = 0; i < this.pocetPrken; i++) {
       if (this.jeBezpecne(i)) continue;
-      const plamen = { x: i * VALCIK.sirkaPrkna + 6, y: UROVEN_PODLAHY - 110, sirka: VALCIK.sirkaPrkna - 12, vyska: 110 };
+      const plamen = { x: i * VALCIK.sirkaPrkna + 6, y: UROVEN_PODLAHY - VALCIK.vyskaPlamene, sirka: VALCIK.sirkaPrkna - 12, vyska: VALCIK.vyskaPlamene };
       if (prekryvaji(plamen, hrac)) return true;
     }
     return false;
@@ -182,7 +182,7 @@ export class ParketValciku {
         for (let j = 0; j < 5; j++) {
           const cx = x + sirka * (0.12 + j * 0.19);
           const kmit = Math.sin(this.cas * 40 + j * 1.7 + i);
-          const vyska = 110 * vyrust * (j % 2 === 0 ? 0.92 : 0.72) * (0.9 + 0.1 * kmit);
+          const vyska = VALCIK.vyskaPlamene * vyrust * (j % 2 === 0 ? 0.92 : 0.72) * (0.9 + 0.1 * kmit);
           const sirkaJazyka = j % 2 === 0 ? 24 : 18;
           for (const [mira, barva] of PLAMEN_VRSTVY) {
             jazykOhne(ctx, cx, UROVEN_PODLAHY, sirkaJazyka * mira, vyska * mira, kmit * 8, barva);
@@ -191,11 +191,11 @@ export class ParketValciku {
         ctx.restore();
       } else {
         // Rozsvícené prkno: zlatá záře nad ním, sílí ke konci doby.
-        const gradient = ctx.createLinearGradient(0, UROVEN_PODLAHY - 110, 0, UROVEN_PODLAHY);
+        const gradient = ctx.createLinearGradient(0, UROVEN_PODLAHY - VALCIK.vyskaPlamene, 0, UROVEN_PODLAHY);
         gradient.addColorStop(0, 'rgba(255, 214, 120, 0)');
         gradient.addColorStop(1, `rgba(255, 190, 80, ${0.4 + 0.45 * postup})`);
         ctx.fillStyle = gradient;
-        ctx.fillRect(x + 6, UROVEN_PODLAHY - 110, sirka - 12, 110);
+        ctx.fillRect(x + 6, UROVEN_PODLAHY - VALCIK.vyskaPlamene, sirka - 12, VALCIK.vyskaPlamene);
         ctx.fillStyle = BARVY.valcikSvit;
         ctx.fillRect(x + 4, UROVEN_PODLAHY, sirka - 8, 22);
         ctx.strokeStyle = BARVY.valcikPlamen;
