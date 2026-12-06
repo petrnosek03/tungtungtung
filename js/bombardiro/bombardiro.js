@@ -76,7 +76,7 @@ export class Bombardiro extends Boss {
 
   /**
    * Které útoky boss zrovna umí. Všechny od začátku –
-   * vztek mění, JAK je dělá (víc dávek, rázové vlny, dva pády…).
+   * zuřivost mění, JAK je dělá (víc dávek, rázové vlny…).
    */
   dostupneUtoky() {
     return ['nalet', 'kulomet', 'stremhlav', 'mladata', 'rotace'];

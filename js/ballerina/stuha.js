@@ -8,7 +8,7 @@
 //               stuha prudce švihne. Pás je široký a vysoký – vyjít
 //               z něj včas nejde a přeskočit taky ne. Je potřeba
 //               trefit KOTOUL (nezranitelnost) přesně do švihu.
-//   Finta (od vzteku 1, ne vždy) – pak odklouže ke zdi a začne jako
+//   Finta (v zuřivosti, ne vždy) – pak odklouže ke zdi a začne jako
 //               útok noty ('odstup', 'gesto'), ale místo první noty
 //               přijde ještě jeden švih.
 // Každý pás je samostatný objekt (PasStuhy) v svet.strelyBosse.
@@ -66,7 +66,7 @@ export class Stuha {
     }
     // Hotovo, až dozní poslední pás.
     if (this.zbyva > 0 || this.posledniPas.zivy) return false;
-    if (this.noty !== null || boss.vztek < STUHA.fintaOdVzteku || boss.nahoda() >= STUHA.sanceFinty) return true;
+    if (this.noty !== null || !boss.zurivy || boss.nahoda() >= STUHA.sanceFinty) return true;
     const noty = new Noty();
     if (Math.abs(noty.kamKlouze(boss, hrac) - boss.stredX) < STUHA.posunFinty) return true;
     boss.postoj();

@@ -104,11 +104,10 @@ export class Stremhlav {
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
         boss.nasobicPoskozeni = STREMHLAV.poskozeniNaZemi; // leží → bere víc
-        // Rázové vlny do obou stran – jen když boss klesl na polovinu
-        // životů a níž (STREMHLAV.vlnyPodZivoty).
+        // Rázové vlny do obou stran – jen v zuřivosti.
         // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
-        if (boss.zivoty / boss.maxZivoty <= STREMHLAV.vlnyPodZivoty) {
+        if (boss.zurivy) {
           const pul = STREMHLAV.vlna.sirka / 2;
           svet.strelyBosse.push(new Vlna(boss.x + pul, -1));
           svet.strelyBosse.push(new Vlna(boss.x + boss.sirka - pul, 1));

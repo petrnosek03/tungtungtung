@@ -102,8 +102,8 @@ favicon.svg     ikona webu
 ## Bossové: jak vybírají útoky
 
 Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
-stejný dvakrát po sobě. Se ztrátou životů roste „vztek“ (0 / 1 / 2):
-kratší pauzy, víc opakování a nové útoky – bez viditelných fází. Útok jde
+stejný dvakrát po sobě. Každý boss má dvě fáze: normální a zuřivou (pod
+polovinou životů) – kratší pauzy, víc opakování a nové útoky. Útok jde
 vynutit (`vynutUtok`), pak přijde hned po dokončení toho současného.
 
 Bossové nejdou trefit kdykoli – každý má „okna“:

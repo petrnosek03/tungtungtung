@@ -8,9 +8,9 @@
 //             u zdi, dopadne těsně před něj – jinak nemá kam uhnout),
 //   'let'   – ladný skok obloukem v roznožce (arabeska),
 //   'dopad' – dopadne na špičku a po parketu se rozběhnou dvě
-//             vlny do obou stran (přeskočit); pod 2/3 životů hned za
+//             vlny do obou stran (přeskočit); v zuřivosti hned za
 //             nimi druhé dvě. Pak se narovná.
-// Pod 1/3 životů skočí 2× za sebou; každý další skok míří tam,
+// V zuřivosti skočí 2× za sebou; každý další skok míří tam,
 // kde Sahur stojí teď (kam uhnul).
 // =============================================================
 
@@ -88,7 +88,7 @@ export class Jete {
         this.znacka.zivy = false;
         svet.otres = 0.15;
         this.vysliVlny(svet);
-        this.druhaVlna = boss.vztek >= JETE.druhaVlnaOdVzteku;
+        this.druhaVlna = boss.zurivy;
         this.faze = 'dopad';
         this.cas = JETE.dopad;
       }

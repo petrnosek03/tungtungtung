@@ -70,7 +70,7 @@ let casKonce = 0;
 const PAUZA_PO_KONCI = 0.8;
 
 // --- Testovací parametry v adrese ---
-// URLSearchParams přečte část adresy za "?", např. "?zivoty=55&boss=2".
+// URLSearchParams přečte část adresy za "?", např. "?zivoty=45&boss=2".
 //   zivoty – bossové začnou na tolika procentech životů (1 až 100),
 //   boss   – začít rovnou u N-tého bosse (1 = Bombardiro, 2 = Patapim,
 //            3 = Ballerina).
@@ -106,8 +106,8 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
   svet = vytvorArenu(nahoda, poradi);
   svet.cas = cas;
   vysledek = null;
-  // Testovací start: adresa s "?zivoty=55" začne souboje s bossy
-  // na 55 % životů (hodí se na zkoušení zařízení nebo útoků při vzteku).
+  // Testovací start: adresa s "?zivoty=45" začne souboje s bossy
+  // na 45 % životů (hodí se na zkoušení zařízení nebo útoků v zuřivosti).
   if (TEST_ZIVOTY_BOSSE !== null) {
     svet.boss.zivoty = svet.boss.maxZivoty * TEST_ZIVOTY_BOSSE / 100;
   }

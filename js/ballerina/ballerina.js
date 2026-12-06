@@ -88,7 +88,7 @@ export class Ballerina extends Boss {
   }
 
   /**
-   * Které útoky umí – s rostoucím vztekem přibývají. Káva sama od sebe
+   * Které útoky umí – v zuřivosti přibudou další. Káva sama od sebe
    * jen jednou a dřív, než spadne mléko (60 %); podruhé ji vyvolá mléko.
    */
   dostupneUtoky() {
@@ -204,8 +204,8 @@ export class Ballerina extends Boss {
   }
 
   /**
-   * Jeden krok: útoky (zděděné z Boss) + světla v sále. Tma podle
-   * vzteku; když se jí po mléku motá hlava, sál se rozsvítí.
+   * Jeden krok: útoky (zděděné z Boss) + světla v sále. V zuřivosti
+   * je tma větší; když se jí po mléku motá hlava, sál se rozsvítí.
    */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);

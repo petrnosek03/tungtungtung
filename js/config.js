@@ -99,13 +99,14 @@ export const BOMBARDIRO = {
   klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
   klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
   pauzaNaZacatku: 0.6,     // s – než zaútočí poprvé (po úvodní scénce)
-  // Pauza mezi útoky podle "vzteku" (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
-  // Čím méně životů, tím rychleji útočí – bez viditelných fází.
+  // Pauza mezi útoky. DVĚ ČÍSLA V ZÁVORCE (tady i všude níž) jsou
+  // dvě fáze bosse: [normální, zuřivý – pod polovinou životů].
+  // (Pár dvojic je náhodné rozmezí od–do, u nich je to napsané.)
   // Boss se mezi útoky nikam nevrací – zůstane, kde útok skončil,
   // a další útok začne odtud. Přechody jsou tak rychlé a plynulé.
   // Pauza se začne odpočítávat až ve chvíli, kdy ve vzduchu nezbude
   // nic nebezpečného (kulky, bomby) – útoky se tak nepřekrývají.
-  pauzaMeziUtoky: [0.15, 0.1, 0.05],
+  pauzaMeziUtoky: [0.15, 0.05],
 };
 
 // Útok "nálet": přelet horem obrazovky se shazováním bomb.
@@ -116,9 +117,9 @@ export const NALET = {
   // px mezi bombami. Musí být víc než šířka výbuchu + šířka Sahura
   // (170 + 40), jinak mezi výbuchy nezbude mezera, kam uhnout.
   rozestupBomb: 250,
-  // O kolik px se rozestup zmenší s každým stupněm vzteku. Teď 0:
+  // O kolik px se rozestup zmenší v zuřivosti. Teď 0:
   // test ukázal, že s velkými rychlými bombami i malé zúžení
-  // rozestupu dělá z některých míst nepřežitelnou past. Vztek se proto
+  // rozestupu dělá z některých míst nepřežitelnou past. Zuřivost se proto
   // projevuje jen kratšími pauzami mezi útoky (BOMBARDIRO.pauzaMeziUtoky).
   zuzeniRozestupu: 0,
   // O kolik sekund dřív, než bomba vypadne, se na zemi ukáže značka
@@ -126,11 +127,11 @@ export const NALET = {
   // to je rychlejší než lidská reakce (asi 0,25 s). Bez značky by šlo
   // jen hádat, s ní jde reagovat: uhnout do mezery nebo kotoulem.
   predstihZnacky: 0.3,
-  // Kolik přeletů udělá boss v jednom náletu (podle vzteku 0/1/2).
+  // Kolik přeletů udělá boss v jednom náletu (normálně, zuřivý).
   // Každý další přelet letí opačným směrem a bomby padají o půl
   // rozestupu vedle – přesně do mezer z minulého přeletu. Kdo by
   // zůstal stát v mezeře, dostane zásah; je potřeba se přesunout.
-  pocetPreletu: [1, 1, 1],   // 1 – ať se útoky víc střídají
+  pocetPreletu: [1, 1],   // 1 – ať se útoky víc střídají
   // Jak dlouho (s) je boss mimo obrazovku, než se otočí na další přelet.
   // Bez téhle chvilky by u kraje arény padla bomba zpáteční cesty hned
   // po té poslední – kotoul by se nestihl znovu nabít.
@@ -164,7 +165,7 @@ export const KULOMET = {
   stenaOd: 340,
   stenaDo: 610,
   rozestupSteny: 30,
-  sloupcuSteny: [1, 1, 2], // podle vzteku: 1 nebo 2 svislé řady za sebou
+  sloupcuSteny: [1, 2], // 1 nebo 2 svislé řady za sebou (v zuřivosti)
   // Po stěně delší pauza: kotoul + jeho prodleva trvá 0,45 s a kotoul
   // proti stěně Sahura posune o 220 px blíž k bossovi (další kulky
   // tak doletí dřív). Bez delší pauzy by dvě stěny za sebou nešly přežít.
@@ -172,12 +173,11 @@ export const KULOMET = {
   // Po nízké dávce delší pauza: kdo ji přeskočí na poslední chvíli,
   // je ve vzduchu ještě ~0,5 s a na další dávku by nestihl reagovat.
   pauzaPoNizke: 0.25,
-  // Podle vzteku (0, 1, 2): kolik dávek a jaká pauza mezi nimi.
-  pocetDavek: [4, 5, 6],
-  pauzaMeziDavkami: [0.08, 0.05, 0.03],
-  // Při nejvyšším vzteku boss uprostřed útoku přeletí na DRUHÝ kraj
+  // Kolik dávek a jaká pauza mezi nimi.
+  pocetDavek: [4, 6],
+  pauzaMeziDavkami: [0.08, 0.03],
+  // V zuřivosti boss uprostřed útoku přeletí na DRUHÝ kraj
   // arény a střílí odtamtud – kulky najednou letí z opačné strany.
-  prehozeniOdVzteku: 2,  // od jakého vzteku to dělá
   prehozeniPoDavkach: 3, // po kolika dávkách přeletí
   // s – jak dlouho visí nahoře nad novým krajem, než sletí dolů.
   // Je to varování: kdo tam stojí, musí utéct, jinak do něj boss sletí.
@@ -189,7 +189,7 @@ export const KULOMET = {
 // a pak na něj skočí: obloukem (uhnout), nebo rovně (přeskočit).
 export const MLADATA = {
   vyskaBosse: 460,          // y bosse (tlama je pak kousek nad zemí)
-  pocet: [4, 4, 5],         // kolik mláďat (vždy aspoň 1 oblouk a 1 výpad)
+  pocet: [4, 5],         // kolik mláďat (vždy aspoň 1 oblouk a 1 výpad)
   otevreni: 0.25,           // s – tlama se otevírá, pak plivne
   mezera: [0.3, 0.7],       // s mezi plivnutími (náhodně od–do)
   sirka: 54,
@@ -213,8 +213,8 @@ export const ROTACE = {
   vyskaBosse: 150,          // y bosse při rotaci (pod lištou životů)
   rychlostNastupu: 2000,    // px/s
   otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
-  pocetVencu: [3, 4, 4],
-  pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
+  pocetVencu: [3, 4],
+  pauza: [0.25, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 21,         // čím víc kulek, tím menší mezery mezi nimi
   rychlostKulky: 705,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
   polomerKulky: 8,
@@ -223,8 +223,7 @@ export const ROTACE = {
 // Útok "střemhlav": boss nad arénou míří na Sahura (na zemi je
 // značka dopadu), pak se zastaví ("zámek") a střemhlav spadne dolů.
 // Po dopadu chvíli leží na zemi – to je nejlepší chvíle ho trefovat.
-// S větším vztekem při dopadu pošle po zemi rázové vlny (přeskočit)
-// a nakonec padá dvakrát za sebou.
+// V zuřivosti při dopadu pošle po zemi rázové vlny (přeskočit).
 export const STREMHLAV = {
   vyskaMireni: 40,        // y bosse při míření
   // Boss nikdy nedopadne až ke zdi – u zdi zůstane mezera, kam se
@@ -233,7 +232,7 @@ export const STREMHLAV = {
   rychlostNastupu: 2400,  // px/s – přelet nad Sahura
   // s – jak dlouho sleduje Sahura: náhodně mezi těmito dvěma čísly,
   // aby si hráč nemohl okamžik pádu jen odpočítat.
-  casMireni: [0.35, 0.65],
+  casMireni: [0.35, 0.65], // náhodně od–do
   rychlostSledovani: 800, // px/s – jak rychle se při míření posouvá za Sahurem
   // s – boss míří s předstihem: tam, kde bude Sahur za tolik sekund,
   // když poběží dál stejným směrem. Kdo jen utíká jedním směrem,
@@ -241,12 +240,11 @@ export const STREMHLAV = {
   predstihMireni: 0.25,
   casZamku: 0.18,         // s – zastaví se a značka ztmavne: teď spadne!
   rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,28 s
-  casNaZemi: [0.9, 0.8, 0.7], // s – jak dlouho leží (podle vzteku)
+  casNaZemi: [0.9, 0.7], // s – jak dlouho leží (normálně, zuřivý)
   poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
-  pocetPadu: [1, 1, 1],   // kolik pádů za útok (1 – ať se útoky víc střídají)
-  // Rázové vlny posílá, až když má boss nejvýš tuto část životů (0,5 = polovina).
-  vlnyPodZivoty: 0.5,
+  pocetPadu: [1, 1],   // kolik pádů za útok (1 – ať se útoky víc střídají)
+  // Rázové vlny (posílá je jen v zuřivosti).
   vlna: {
     rychlost: 650,        // px/s
     sirka: 34,
@@ -324,14 +322,13 @@ export const PATAPIM = {
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
-  pauzaMeziUtoky: [0.15, 0.1, 0.05],
+  pauzaMeziUtoky: [0.15, 0.05],
   sirkaChodidla: 120,
   vyskaChodidla: 56,
   mezeraChodidel: 0,    // px mezi chodidly ve stoje (chodidla u sebe)
-  // Které útoky umí podle vzteku (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
+  // Které útoky umí: normálně / v zuřivosti.
   utoky: [
-    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky'],
-    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
+    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden'],
     ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
   ],
 };
@@ -348,11 +345,10 @@ export const SESKOK = {
   casZamku: 0.21,          // s – stín ztmavne: teď spadne!
   rychlostPadu: 9000,      // px/s – pád trvá asi 0,08 s; od zámku po dopad asi 0,29 s
   otres: 0.35,             // s – třesení obrazu po dopadu
-  zaseknuti: [0.7, 0.6, 0.5], // s – jak dlouho trčí v zemi (podle vzteku)
+  zaseknuti: [0.7, 0.5], // s – jak dlouho trčí v zemi (normálně, zuřivý)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
   vytazeni: 0.2,           // s – vytahování chodidel ze země
-  pocetSkoku: [1, 1, 1],   // kolik seskoků za útok (1 – ať se útoky víc střídají)
-  vlnyPodZivoty: 0.5,      // rázové vlny (jako u Bombardira) až od poloviny životů
+  pocetSkoku: [1, 1],   // kolik seskoků za útok (1 – ať se útoky víc střídají)
   odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura
 };
 
@@ -361,10 +357,10 @@ export const SESKOK = {
 // je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
 export const PREBEH = {
   priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
-  rychlost: [780, 840, 900], // px/s (podle vzteku); Sahur běží 530 – neuteče
+  rychlost: [780, 900], // px/s (normálně, zuřivý); Sahur běží 530 – neuteče
   mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
-  pocet: [1, 1, 1],          // kolik přeběhů za útok (1 – ať se útoky víc střídají)
-  naraz: [0.6, 0.5, 0.45],    // s – omámený po nárazu do zdi
+  pocet: [1, 1],          // kolik přeběhů za útok (1 – ať se útoky víc střídají)
+  naraz: [0.6, 0.45],    // s – omámený po nárazu do zdi
   otres: 0.25,
 };
 
@@ -374,8 +370,8 @@ export const PREBEH = {
 // minulé – je potřeba se přesunout. Místa dopadu jsou vidět předem.
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
-  pocetVln: [3, 3, 4],
-  rozestup: [150, 140, 130],  // px mezi místy dopadu kapek (zhruba)
+  pocetVln: [3, 4],
+  rozestup: [150, 130],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
   // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
   rozptyl: 10,
@@ -399,7 +395,7 @@ export const OTREPANI = {
 // se předem ukáže stín, kam šiška dopadne.
 export const SISKY = {
   uder: 0.35,               // s – nápřah a úder do stromu
-  pocetVln: [3, 4, 5],
+  pocetVln: [3, 5],
   rozestup: 200,            // px mezi šiškami v jedné vlně (zhruba)
   rozptyl: 25,              // ± px – náhodné posunutí každé šišky
   predstih: 0.58,           // s od objevení stínu do dopadu
@@ -412,19 +408,18 @@ export const SISKY = {
 // Předem se ukáže prasklina. Kořen je vyšší než skok → uhnout.
 export const KORENY = {
   dupnuti: 0.3,             // s
-  pocet: [4, 5, 6],
-  rozestup: 0.42,           // s mezi kořeny – stálý rytmus na všech vzteku
+  pocet: [4, 6],
+  rozestup: 0.42,           // s mezi kořeny – stálý rytmus v obou fázích
   varovani: 0.56,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
   nahore: 0.15,             // s – trčí nahoře; pak hned zajede – za Sahurem je rychle volno
   zasunuti: 0.12,           // s – zajede zpátky (už nezraňuje – dá se jít zpět)
   sirka: 54,
   vyska: 250,               // nejvyšší skok Sahura sahá asi 180 px nad zem
-  druhyOdVzteku: 2,         // od tohoto vzteku vyráží 2 kořeny naráz
-  // Druhý kořen (vztek 2) vyrazí vždy STEJNĚ daleko před Sahurem –
+  // V zuřivosti vyrážejí 2 kořeny naráz. Druhý vyrazí vždy STEJNĚ daleko před Sahurem –
   // ve směru, kam se kouká: tam, kam by za dobu varování doběhl.
   vzdalenostDruheho: 290,   // px (≈ rychlost chůze × varování)
-  // Past na konci série (od vzteku 2): pod Sahurem a směrem k obrovi
+  // Past na konci série: pod Sahurem a směrem k obrovi
   // praskne řada kořenů, ze které se nedá utéct; na druhé straně těsně
   // vedle Sahura rychle vyrazí kořen a dlouho trčí → jediná cesta je
   // kotoul skrz něj (pryč od obra).
@@ -443,8 +438,8 @@ export const KAMEN = {
   odstup: 300,              // px – nejmíň tak daleko od Sahura (středy)
   rychlostPosunu: 1500,     // px/s – není-li u zdi, nejdřív k ní doběhne
   naprah: 0.3,              // s – zvedne nohu k nápřahu
-  pocet: [3, 4, 5],
-  rychlost: [1100, 1180, 1260], // px/s
+  pocet: [3, 5],
+  rychlost: [1100, 1260], // px/s
   mezi: [0.1, 0.45],        // s mezi kopy – náhodně, ať se nedá chytit rytmus
   polomer: 38,
   delkaSkoku: [280, 460],   // px – délka oblouku skákajícího kamene (náhodně od–do)
@@ -458,15 +453,15 @@ export const POVODEN = {
   dupnuti: 0.45,            // s – dvě dupnutí, kmeny padají
   predVodou: 0.8,           // s – potok se vzdouvá (varování), pak voda vyrazí;
                             //     kmeny už leží – je čas na ně doskočit
-  pocetKmenu: [2, 2, 2],
+  pocetKmenu: [2, 2],
   sirkaKmene: 100,
   tloustkaKmene: 24,
   odPotoka: 300,         // px od pravé zdi (potok), kam kmeny nepadají
   rychlostCela: 700,        // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne
-  trvani: [1.9, 1.9, 1.9],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za ~1,8 s
-  proud: [110, 130, 150],   // px/s – kmeny plavou doleva
+  trvani: [1.9, 1.9],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za ~1,8 s
+  proud: [130, 150],   // px/s – kmeny plavou doleva
   odtok: 0.2,               // s – voda rychle opadne (ať není dlouho střelba zdarma)
 };
 
@@ -517,18 +512,17 @@ export const BALLERINA = {
   zivoty: 260,          // finální boss – nejvíc ze všech
   startX: 980,          // střed, kde stojí na začátku
   pauzaNaZacatku: 0.6,
-  pauzaMeziUtoky: [0.2, 0.12, 0.06],
+  pauzaMeziUtoky: [0.2, 0.06],
   sirkaDotyku: 90,      // px – dotek zraňuje jen užší pruh (tělo, ne tutu)
   rychlostKlouzani: 1400, // px/s – přesun na špičkách mezi čísly
-  // Které útoky umí podle vzteku (0 = plné životy, 1 = pod 2/3, 2 = pod 1/3).
+  // Které útoky umí: normálně / v zuřivosti.
   utoky: [
     ['stuha', 'talirky', 'noty', 'jete', 'kava'],
     ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena', 'kava'],
-    ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena', 'kava'],
   ],
   // Sál je po celý souboj potemnělý a na baletku svítí reflektor;
-  // podle vzteku tmavne. Rozsvítí se jen, když se jí po mléku motá hlava.
-  tma: [0.4, 0.45, 0.55], // jak moc sál potemní (0 = vůbec, 1 = úplná tma)
+  // v zuřivosti tmavší. Rozsvítí se jen, když se jí po mléku motá hlava.
+  tma: [0.4, 0.55], // jak moc sál potemní (0 = vůbec, 1 = úplná tma)
   rychlostTmy: 1.5,       // za sekundu (rozsvícení po desce je rychlé)
 };
 
@@ -549,7 +543,7 @@ export const KAVA = {
   uhelHlavy: 0.75,          // rad – o kolik víc se nakloní samotný šálek
   doklopeni: 0.4,           // rad – jak šálek ubývá, klopí se ještě víc
   rychlostHlavy: 2.5,       // rad/s – jak rychle šálek zase narovná
-  stoupani: [3.6, 3.6, 3.0], // s – od podlahy pod strop (podle vzteku)
+  stoupani: [3.6, 3.0], // s – od podlahy pod strop (normálně, zuřivý)
   vrchHladiny: 200,         // y – nejvýš (nejvyšší kostka je nad tím)
   drzeni: 1.4,              // s – hladina stojí u stropu
   odtok: 0.7,               // s
@@ -565,9 +559,8 @@ export const KAVA = {
 export const STUHA = {
   napriah: 0.3,             // s – zvedne ruku se stuhou (varování)
   pocet: 2,                 // kolik švihů za útok
-  // Od vzteku 1 někdy přijde třetí švih mimo rytmus: baletka začne
+  // V zuřivosti někdy přijde třetí švih mimo rytmus: baletka začne
   // jako na noty, ale místo not švihne.
-  fintaOdVzteku: 1,
   sanceFinty: 0.6,
   // Finta nesmí vypadat jako třetí švih v řadě: jen když má kam
   // odklouzat, a gesto drží déle než u opravdových not.
@@ -579,7 +572,7 @@ export const STUHA = {
   svih: 0.08,               // s – jak dlouho švih zraňuje
   dozvuk: 0.25,             // s – stuha je ještě vidět, už nezraňuje
   bliknuti: 0.1,            // s před švihem pás bíle blikne (signál kotoulu)
-  mezi: [0.68, 0.64, 0.6],  // s od švihu do ukázání dalšího pásu
+  mezi: [0.68, 0.6],  // s od švihu do ukázání dalšího pásu
   sirkaPasu: 480,           // px – širší než kam Sahur za varování dojde
   vyskaPasu: 230,           // px – vyšší než skok
 };
@@ -599,21 +592,21 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [0.32, 0.28, 0.22], // s – jak dlouho je čas zpomalený
+  zpomaleni: [0.32, 0.22], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
-  mezera: [74, 67, 60],     // px – jediné bezpečné místo (Sahur má 40)
+  mezera: [74, 60],     // px – jediné bezpečné místo (Sahur má 40)
   // px – jak daleko od něj je (od, do). Pěšky se tam většinou nestihne, s kotoulem ano.
-  mezeraOdSahura: [[420, 460], [400, 440], [370, 410]],
+  mezeraOdSahura: [[420, 460], [370, 410]],
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí
 };
 
 // Útok "noty": melodie letí sálem. Nízká nota → přeskočit,
-// vysoká nota → skrčit se. Od vzteku 2 i velká (celá) nota přes obě
+// vysoká nota → skrčit se. V zuřivosti i velká (celá) nota přes obě
 // výšky → jen kotoul.
 export const NOTY = {
   gesto: 0.4,               // s – rozmáchne rukama (varování)
-  pocet: [6, 8, 10],
+  pocet: [6, 10],
   // s mezi notami. Po vysoké notě krátce (skrčení se hned pustí),
   // po nízké dlouho – skok trvá 0,6 s a ve vzduchu se skrčit nedá.
   // Po velké notě středně (kotoul + jeho prodleva 0,45 s).
@@ -625,8 +618,7 @@ export const NOTY = {
   vyskaNizke: 16,           // px nad zemí (střed)
   vyskaVysoke: 57,          // px nad zemí (střed) – skrčený Sahur má 42 px
   polomer: 11,
-  velkaOdVzteku: 2,
-  // V každé melodii přesně tolik, nikdy dvě za sebou: kotoul vede
+  // Velké noty (v zuřivosti): v každé melodii přesně tolik, nikdy dvě za sebou: kotoul vede
   // k baletce a Sahur musí mezi nimi stihnout couvnout.
   pocetVelkych: 3,
   // Velká nota: dutý ovál od země až do výšky vysoké noty.
@@ -647,7 +639,7 @@ export const NOTY = {
 // Po dopadu se po parketu na obě strany rozběhne vlna (přeskočit);
 // v zuřivosti hned za ní druhá (obě jedním dobře načasovaným skokem).
 export const JETE = {
-  pocet: [1, 1, 2],         // kolik skoků za sebou (podle vzteku)
+  pocet: [1, 2],         // kolik skoků za sebou (normálně, zuřivý)
   plie: 0.28,               // s – podřep před skokem (varování)
   doba: 0.65,               // s – let
   vyska: 250,               // px – vrchol oblouku (šálek zůstane na obrazovce)
@@ -659,7 +651,6 @@ export const JETE = {
   rychlostVlny: 1150,       // px/s
   vyskaVlny: 34,            // px
   dobaVlny: 1.6,            // s – jak dlouho vlna běží (pak dojede ke zdi)
-  druhaVlnaOdVzteku: 1,     // pod 2/3 životů vždy dvě vlny za sebou
   druhaVlna: 0.25,          // s po první (Sahur je nad vlnou asi 0,5 s)
   dopad: 0.3,               // s – narovnání po dopadu (déle než druhaVlna)
 };
@@ -668,10 +659,10 @@ export const JETE = {
 // Rozsvícená prkna za chvíli vzplanou – je potřeba doběhnout na jediné tmavé.
 export const VALCIK = {
   uvod: 0.4,                // s – poklona (varování)
-  pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
-  // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
+  pocetDob: [0, 8],      // kolik "dob" valčíku (valčík umí jen v zuřivosti)
+  // s – jedna doba: rozsvícení → vzplanutí (normálně, zuřivý). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [0.873, 0.873, 0.81],
+  doba: [0.873, 0.81],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
@@ -686,7 +677,7 @@ export const VALCIK = {
 // trefovat. Mezi výpady je ale čas na další kotoul (0,45 s).
 export const PENA = {
   poklona: 0.265,           // s
-  pocet: [0, 3, 4],
+  pocet: [0, 4],
   mezi: 0.1,                // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
   prvniVypad: 0.45,         // s – kdy vyrazí první bublina

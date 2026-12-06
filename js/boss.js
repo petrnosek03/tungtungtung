@@ -11,8 +11,8 @@
 //   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
 //   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne stejný dvakrát
 //     po sobě (pokud má na výběr).
-//   - Podle zbývajících životů roste "vztek" (0, 1, 2): kratší pauzy,
-//     ostřejší útoky. Žádné viditelné fáze.
+//   - Má dvě fáze: normální a ZUŘIVOU (pod polovinou životů) –
+//     kratší pauzy, ostřejší a nové útoky.
 //   - Útok jde "vynutit" (vynutUtok): použije se hned, jak boss
 //     dokončí ten, který právě dělá.
 //   - Drží-li Sahur nepoužité zařízení (raketu, mýdlo), boss může
@@ -71,15 +71,14 @@ export class Boss {
     return this.zivoty <= 0;
   }
 
-  /**
-   * "Vztek" podle zbývajících životů:
-   *   0 = víc než 2/3 životů, 1 = 1/3 až 2/3, 2 = méně než 1/3.
-   */
+  /** Zuří? (druhá fáze: pod polovinou životů) */
+  get zurivy() {
+    return this.zivoty < this.maxZivoty / 2;
+  }
+
+  /** Fáze jako číslo: 0 = normální, 1 = zuřivá (index do dvojic v config.js). */
   get vztek() {
-    const podil = this.zivoty / this.maxZivoty;
-    if (podil > 2 / 3) return 0;
-    if (podil > 1 / 3) return 1;
-    return 2;
+    return this.zurivy ? 1 : 0;
   }
 
   /** Kolik životů zbývá jako podíl (1 = plné, 0 = poražen). */

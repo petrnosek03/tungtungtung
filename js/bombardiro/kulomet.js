@@ -14,7 +14,7 @@
 //                stěna (svislá řada kulek)       → jen kotoul skrz ni.
 //              Před každou dávkou chvíli svítí hlaveň, ze které
 //              se bude střílet – to je varování pro hráče.
-//   'prehozeni' – jen při nejvyšším vzteku: po několika dávkách boss
+//   'prehozeni' – jen v zuřivosti: po několika dávkách boss
 //              vyletí nahoru, přeletí nad druhý kraj arény, chvíli
 //              tam visí (varování) a pak sletí ('sestup') a střílí
 //              zbytek dávek odtamtud – z opačné strany.
@@ -194,7 +194,7 @@ export class Kulomet {
 
     // stavDavky === 'pauza' a vypršela → přehození, další dávka, nebo konec.
     this.vystrelenoDavek += 1;
-    const casPrehodit = boss.vztek >= KULOMET.prehozeniOdVzteku
+    const casPrehodit = boss.zurivy
       && !this.prehozeno
       && this.vystrelenoDavek === KULOMET.prehozeniPoDavkach
       && this.zbyvaDavek > 0;

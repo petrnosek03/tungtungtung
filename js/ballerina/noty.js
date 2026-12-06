@@ -10,7 +10,7 @@
 //              celý sál. Rytmus se střídá (kratší a delší mezery).
 //              NÍZKÁ nota (dole u země) → přeskočit,
 //              VYSOKÁ nota (ve výšce hlavy) → skrčit se,
-//              VELKÁ nota (celá nota přes obě výšky, od vzteku 2)
+//              VELKÁ nota (celá nota přes obě výšky, v zuřivosti)
 //              → nedá se přeskočit ani podlézt, jen kotoul.
 //   Asi každé dvě sekundy přeskočí Sahurův míček piruetou.
 //   V každé melodii je vždy aspoň jedna nízká i jedna vysoká nota.
@@ -49,7 +49,7 @@ export class Noty {
     this.druhy[b] = 'vysoka';
     // Ve zuřivosti vždy i velké noty: melodii rozdělíme na stejné díly
     // a v každém je jedna (první nota dílu ne → nikdy dvě za sebou).
-    if (boss.vztek >= NOTY.velkaOdVzteku) {
+    if (boss.zurivy) {
       const dil = Math.floor(pocet / NOTY.pocetVelkych);
       for (let i = 0; i < NOTY.pocetVelkych; i++) {
         this.druhy[i * dil + 1 + Math.floor(boss.nahoda() * (dil - 1))] = 'velka';

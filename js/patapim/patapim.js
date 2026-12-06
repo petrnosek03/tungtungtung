@@ -6,7 +6,7 @@
 // Tady je jen to, čím je jiný:
 //   - zraňují jen jeho CHODIDLA (hitboxyDotyku) – tělo je vysoko
 //     a mezi nohama se dá proběhnout,
-//   - útoky (tovarna) se přidávají podle vzteku (PATAPIM.utoky),
+//   - útoky (tovarna) se přidávají v zuřivosti (PATAPIM.utoky),
 //   - zařízení je mýdlo: dokud leží na zemi, je každý druhý útok
 //     přeběh; šlápne-li na něj, uklouzne (uklouznuti.js),
 //   - kresba: obr se skládá z dílů (chodidla, nohy, tělo, ruce,
@@ -86,24 +86,19 @@ export class Patapim extends Boss {
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
     if (nazev === 'povoden') {
-      if (this.jePodPolovinou) this.povodenPod = true;
+      if (this.zurivy) this.povodenPod = true;
       else this.povodenNad = true;
     }
     super.zacniUtok(nazev, svet, hrac);
   }
 
-  /** Které útoky umí – s rostoucím vztekem přibývají. */
+  /** Které útoky umí – v zuřivosti přibudou další. */
   dostupneUtoky() {
-    const uzBylaPovoden = this.jePodPolovinou ? this.povodenPod : this.povodenNad;
+    const uzBylaPovoden = this.zurivy ? this.povodenPod : this.povodenNad;
     if (uzBylaPovoden) {
       return PATAPIM.utoky[this.vztek].filter((nazev) => nazev !== 'povoden');
     }
     return PATAPIM.utoky[this.vztek];
-  }
-
-  /** Má boss míň než polovinu životů? */
-  get jePodPolovinou() {
-    return this.zivoty < this.maxZivoty / 2;
   }
 
   /** Střed mezi chodidly (vodorovně). */

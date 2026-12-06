@@ -41,10 +41,10 @@ export class Nalet {
    */
   zacni(boss) {
     this.smerPreletu = boss.nahoda() < 0.5 ? -1 : 1;
-    // Počet přeletů podle vzteku; ten první začíná teď, proto - 1.
+    // Počet přeletů podle fáze; ten první začíná teď, proto - 1.
     this.zbyvaPreletu = NALET.pocetPreletu[boss.vztek] - 1;
 
-    // S rostoucím vztekem padají bomby hustěji.
+    // V zuřivosti padají bomby hustěji.
     this.rozestup = NALET.rozestupBomb - boss.vztek * NALET.zuzeniRozestupu;
     // Náhodný posun první bomby (0 až rozestup), aby bomby nepadaly
     // pokaždé na stejná místa – jinak by se dalo stát pořád v jedné mezeře.

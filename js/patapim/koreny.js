@@ -8,7 +8,7 @@
 //               skok) – je potřeba uhnout, nebo kotoul skrz.
 //               Stálý rytmus (KORENY.rozestup): kořen míří vždy tam,
 //               kde Sahur zrovna stojí → stačí se hýbat.
-//               Od vzteku 2 vyrážejí dva naráz: pod Sahurem a vždy
+//               V zuřivosti vyrážejí dva naráz: pod Sahurem a vždy
 //               stejně daleko před ním (kam se kouká) – tam, kam by
 //               doběhl. Je tedy potřeba se zastavit nebo otočit.
 //               Poslední kořen série je pak PAST (KORENY.past): na
@@ -54,13 +54,13 @@ export class Koreny {
     // faze === 'koreny'
     if (this.cas === 0 && this.zbyva > 0) {
       const stred = hrac.x + hrac.sirka / 2;
-      if (this.zbyva === 1 && boss.vztek >= KORENY.druhyOdVzteku) {
+      if (this.zbyva === 1 && boss.zurivy) {
         this.zbyva = 0;
         this.vytvorPast(stred, boss, svet);
         return false;
       }
       svet.strelyBosse.push(new Koren(stred));
-      if (boss.vztek >= KORENY.druhyOdVzteku) {
+      if (boss.zurivy) {
         // Druhý kořen vždy stejně daleko před Sahurem (kam se kouká).
         // U zdi by se tam nevešel – pak vyrazí na druhou stranu.
         let druhy = stred + hrac.smer * KORENY.vzdalenostDruheho;

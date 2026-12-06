@@ -116,7 +116,7 @@ export class Seskok {
         boss.muzeUklouznout = true;
         // Rázové vlny do obou stran (až od poloviny životů). Vznikají
         // uvnitř chodidel, takže hráče těsně vedle nezasáhnou hned.
-        if (boss.podilZivotu <= SESKOK.vlnyPodZivoty) {
+        if (boss.zurivy) {
           const [leve, prave] = boss.chodidla;
           svet.strelyBosse.push(new Vlna(leve.x + 20, -1));
           svet.strelyBosse.push(new Vlna(prave.x + prave.sirka - 20, 1));
