@@ -585,7 +585,7 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [0.7, 0.6, 0.5], // s – jak dlouho je čas zpomalený
+  zpomaleni: [0.63, 0.54, 0.45], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
   mezera: [100, 90, 80],    // px – jediné bezpečné místo (Sahur má 40)
   mezeraOdSahura: [130, 330], // px – jak daleko od něj je
@@ -643,7 +643,7 @@ export const VALCIK = {
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
   // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [0.795, 0.795, 0.735],
+  doba: [0.835, 0.835, 0.775],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
