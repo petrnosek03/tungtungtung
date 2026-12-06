@@ -344,7 +344,7 @@ export const SESKOK = {
   zaseknuti: [0.7, 0.6, 0.5], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
   vytazeni: 0.2,           // s – vytahování chodidel ze země
-  pocetSkoku: [2, 3, 3],   // kolik seskoků za útok
+  pocetSkoku: [1, 1, 1],   // kolik seskoků za útok (1 – ať se útoky víc střídají)
   vlnyPodZivoty: 0.5,      // rázové vlny (jako u Bombardira) až od poloviny životů
   odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura
 };
@@ -356,7 +356,7 @@ export const PREBEH = {
   priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
   rychlost: [780, 840, 900], // px/s (podle vzteku); Sahur běží 530 – neuteče
   mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
-  pocet: [1, 2, 2],          // kolik přeběhů (tam, tam a zpět)
+  pocet: [1, 1, 1],          // kolik přeběhů za útok (1 – ať se útoky víc střídají)
   naraz: [0.6, 0.5, 0.45],    // s – omámený po nárazu do zdi
   otres: 0.25,
 };

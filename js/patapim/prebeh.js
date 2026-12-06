@@ -8,7 +8,7 @@
 //                rychlejší než Sahur, chodidla má u sebe. Jak přežít:
 //                kotoul skrz obě chodidla (proti němu), nebo je přeskočit,
 //   'naraz'    – nemotorně narazí do zdi a je chvíli omámený
-//                (chvíli stojí, poškození ale bere normální); pak případně běží zpátky,
+//                (chvíli stojí, poškození ale bere normální); (počet přeběhů za útok je v configu – teď 1),
 //   'srovnani' – dá nohy zase k sobě a útok končí.
 // Při běhu jde šlápnout na mýdlo (muzeUklouznout).
 // =============================================================
