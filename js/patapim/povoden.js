@@ -180,23 +180,39 @@ export class Voda {
       return;
     }
     const y = this.hladinaY;
+    // Čelo vody není useknuté svisle: na délce "sraz" se hladina
+    // vlnitě svažuje až k zemi (u zdi se sraz zkrátí na nulu).
+    const sraz = Math.min(70, this.celo);
+    const vrchCela = this.celo + sraz;
+    const vlnka = (x) => Math.sin(x / 30 + this.cas * 8) * 3;
+    // Body svahu čela: od země (t = 0) nahoru k hladině (t = 1).
+    // Výška roste jako vyhlazená křivka (smoothstep) a navíc se vlní –
+    // vlnění je nejsilnější uprostřed svahu, na koncích nulové.
+    const svah = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const plynule = t * t * (3 - 2 * t);
+      const vlneni = Math.sin(t * Math.PI * 3 - this.cas * 10) * 5 * Math.sin(t * Math.PI);
+      svah.push([this.celo + sraz * t, UROVEN_PODLAHY - this.hladina * plynule + vlneni]);
+    }
+    svah[10][1] = y + vlnka(vrchCela);
+    // Tělo vody: svah čela, pak hladina doprava, dolů a po zemi zpátky.
     ctx.fillStyle = BARVY.voda;
-    ctx.fillRect(this.celo, y, SIRKA_PLATNA - this.celo, this.hladina);
-    // Hladina: světlá vlnka nahoře.
+    ctx.beginPath();
+    ctx.moveTo(this.celo, UROVEN_PODLAHY);
+    for (const [x, yy] of svah) ctx.lineTo(x, yy);
+    for (let x = vrchCela; x <= SIRKA_PLATNA; x += 20) ctx.lineTo(x, y + vlnka(x));
+    ctx.lineTo(SIRKA_PLATNA, y + vlnka(SIRKA_PLATNA));
+    ctx.lineTo(SIRKA_PLATNA, UROVEN_PODLAHY);
+    ctx.closePath();
+    ctx.fill();
+    // Světlý okraj: po svahu čela a dál po hladině (pěna).
     ctx.strokeStyle = BARVY.vodaOkraj;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    for (let x = this.celo; x <= SIRKA_PLATNA; x += 20) {
-      ctx.lineTo(x, y + Math.sin(x / 30 + this.cas * 8) * 3);
-    }
+    for (const [x, yy] of svah) ctx.lineTo(x, yy);
+    for (let x = vrchCela; x <= SIRKA_PLATNA; x += 20) ctx.lineTo(x, y + vlnka(x));
     ctx.stroke();
-    // Čelo vlny: zpěněný hřbet.
-    if (this.faze === 'prival' && this.celo > 0) {
-      ctx.fillStyle = BARVY.vodaOkraj;
-      ctx.beginPath();
-      ctx.ellipse(this.celo, y + 4, 26, this.hladina * 0.8, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 }
