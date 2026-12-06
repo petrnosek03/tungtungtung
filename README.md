@@ -68,6 +68,8 @@ js/bombardiro/  boss Bombardiro Crocodilo
   bomba.js        značka dopadu, bomba se stínem a její výbuch
   kulomet.js      útok kulomet – vysoké dávky (skrčit), nízké (skočit), stěna (kotoul)
   stremhlav.js    útok střemhlav – míření, pád, rázové vlny
+  mladata.js      útok mláďata – z tlamy vybíhají malí krokodýli (přeskočit)
+  rotace.js       útok smrtící rotace – otočka a věnec kulek do všech stran
   sestreleni.js   boss sestřelený raketou – pád, ležení, vzlet
 js/patapim/     boss Brr Brr Patapim – lesní obr
   patapim.js      boss: tělo z dílů, chodidla jako hitboxy, uklouznutí na mýdle

@@ -48,7 +48,7 @@ export class Patapim extends Boss {
   constructor(nahoda = Math.random) {
     super(PATAPIM, nahoda);
     this.jmeno = 'BRR BRR PATAPIM';
-    this.kratkeJmeno = 'Patapim';
+    this.plneJmeno = 'Brr Brr Patapim'; // na konečné obrazovce
     this.prostredi = 'les';
     this.prahyZarizeni = MYDLO.prahy;
     this.tovarna = TOVARNA_UTOKU;

@@ -179,6 +179,34 @@ export const KULOMET = {
   cekaniNahore: 0.6,
 };
 
+// Útok "mláďata": boss sletí nízko na kraj arény (jako u kulometu)
+// a z tlamy plive malé krokodýly. Ti dopadnou a běží po zemi
+// k druhé zdi → přeskočit. Otevírání tlamy je varování.
+export const MLADATA = {
+  vyskaBosse: 460,          // y bosse (tlama je pak kousek nad zemí)
+  pocet: [3, 4, 5],         // kolik mláďat (podle vzteku)
+  otevreni: 0.25,           // s – tlama se otevírá, pak plivne
+  mezera: [0.25, 0.55],     // s mezi plivnutími (náhodně od–do)
+  rychlost: [[580, 660], [620, 720], [660, 780]], // px/s po zemi (náhodně od–do)
+  sirka: 54,
+  vyska: 26,                // Sahur skočí asi 180 px – přeskočí s rezervou
+  gravitace: 2400,
+};
+
+// Útok "smrtící rotace" (krokodýlí "death roll"): boss se nahoře
+// uprostřed převalí kolem své osy a vystřelí věnec kulek do všech
+// stran. Další věnec je pootočený o půl mezery → pokaždé přejít.
+export const ROTACE = {
+  vyskaBosse: 150,          // y bosse při rotaci (pod lištou životů)
+  rychlostNastupu: 2000,    // px/s
+  otocka: 0.5,              // s – jedna otočka (svítí hlavně = varování)
+  pocetVencu: [3, 4, 5],
+  pauza: [0.3, 0.25, 0.2],  // s mezi věnci (po výstřelu, před další otočkou)
+  kulekVeVenci: 16,         // na zemi jsou mezi kulkami mezery 170+ px
+  rychlostKulky: 520,       // px/s – k zemi letí asi 0,8 s, dá se reagovat
+  polomerKulky: 8,
+};
+
 // Útok "střemhlav": boss nad arénou míří na Sahura (na zemi je
 // značka dopadu), pak se zastaví ("zámek") a střemhlav spadne dolů.
 // Po dopadu chvíli leží na zemi – to je nejlepší chvíle ho trefovat.
@@ -525,6 +553,16 @@ export const BARVY = {
   hracKotoul: '#d9a066',
   text: '#2b1a0e',
   palka: '#c9a06a',              // pálka Sahura (ve scénce po porážce)
+  // Bombardiro a letiště
+  oblohaLetiste: '#d6e4e6',
+  mrak: '#f4f1e6',
+  kopce: '#c4cca4',
+  budova: '#b8ab8c',
+  okno: '#9fc3cf',
+  vrata: '#9a8d70',
+  rukav: '#e8892b',
+  asfalt: '#5a554f',
+  caraRanveje: '#e8e0c8',
   // Patapim a les
   mech: '#7a9a3a',
   mechTmavy: '#4f6b25',

@@ -275,7 +275,7 @@ function vykresli() {
     } else if (vysledek !== null && vysledek.poradi > 0) {
       text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
     }
-    vykresliKonec(ctx, `${svet.boss.kratkeJmeno} poražen!`, text, 'W = hrát znovu   ·   Esc = menu');
+    vykresliKonec(ctx, `${svet.boss.plneJmeno} poražen!`, text, 'W = hrát znovu   ·   Esc = menu');
   }
 }
 

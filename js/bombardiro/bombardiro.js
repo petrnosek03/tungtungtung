@@ -27,6 +27,8 @@ import { Nalet } from './nalet.js';
 import { Kulomet } from './kulomet.js';
 import { Stremhlav } from './stremhlav.js';
 import { Sestreleni } from './sestreleni.js';
+import { Mladata } from './mladata.js';
+import { Rotace } from './rotace.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 // Nový útok = nový řádek tady + nový soubor.
@@ -34,6 +36,8 @@ const TOVARNA_UTOKU = {
   nalet: () => new Nalet(),
   kulomet: () => new Kulomet(),
   stremhlav: () => new Stremhlav(),
+  mladata: () => new Mladata(),
+  rotace: () => new Rotace(),
 };
 
 // Kde jsou ústí hlavní v KRESBĚ bosse (souřadnice kresby otočené
@@ -54,7 +58,7 @@ export class Bombardiro extends Boss {
     // super(...) zavolá konstruktor třídy Boss (společné vlastnosti).
     super(BOMBARDIRO, nahoda);
     this.jmeno = 'BOMBARDIRO CROCODILO';
-    this.kratkeJmeno = 'Bombardiro';
+    this.plneJmeno = 'Bombardiro Crocodilo'; // na konečné obrazovce
     this.prostredi = 'letiste';
     // Zařízení: při jakém podílu životů spadne do arény RPG (viz predmety.js).
     this.prahyZarizeni = RPG.prahy;
@@ -74,7 +78,7 @@ export class Bombardiro extends Boss {
    * vztek mění, JAK je dělá (víc dávek, rázové vlny, dva pády…).
    */
   dostupneUtoky() {
-    return ['nalet', 'kulomet', 'stremhlav'];
+    return ['nalet', 'kulomet', 'stremhlav', 'mladata', 'rotace'];
   }
 
   /** Sestřelený boss Sahura dotekem nezraní. */
@@ -196,6 +200,7 @@ export class Bombardiro extends Boss {
     // viset – smažeme je. Už vypuštěné bomby a kulky letí dál.
     svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
     this.varovani = null;
+    this.otevreniCelisti = 0; // přerušené mláďata: zavřít tlamu
     this.nasobicPoskozeni = 1;
     this.utok = new Sestreleni();
     this.nazevUtoku = 'sestreleni';
