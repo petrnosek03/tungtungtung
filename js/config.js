@@ -648,13 +648,14 @@ export const PENA = {
   vyletRychlost: 380,       // px/s – vyletí ze šálku nahoru do stran
 };
 
-// Zařízení: konvička mléka. Sahur ji na nejvyšší kostce sám vylije
-// do kávy – káva zbělá a baletce se krátce zamotá hlava.
+// Zařízení: konvička mléka. Na nejvyšší kostce ji Sahur pravým
+// tlačítkem vylije do kávy – káva zbělá a baletce se krátce zamotá hlava.
 export const MLEKO = {
   prahy: [0.5],             // na polovině životů spadne do sálu
   sirka: 48,
   vyska: 40,
   podilPoskozeni: 0.1,      // ubere desetinu životů
+  drzeni: 2.2,              // s – s mlékem stojí hladina u stropu déle (čas ho vylít)
   beleni: 0.6,              // s – mléko teče a káva bělá
   omameni: 0.9,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
 };

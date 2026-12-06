@@ -405,7 +405,8 @@ export class Hrac {
   /**
    * Pravé tlačítko: použije zařízení, které Sahur drží.
    *   raketa – vystřelí ji šikmo nahoru (když mine, vrátí se, viz svet.js),
-   *   mydlo  – položí mýdlo na zem pod sebe (viz patapim/mydlo.js).
+   *   mydlo  – položí mýdlo na zem pod sebe (viz patapim/mydlo.js),
+   *   mleko  – vylije ho do kávy (viz ballerina/mleko.js).
    * Má vlastní krátkou prodlevu, nezávislou na míčcích – jinak by
    * kliknutí v době, kdy se "nabíjí" míček, propadlo.
    */
@@ -413,8 +414,9 @@ export class Hrac {
     // Stačí "stiskl": ten si stisk pamatuje až do dalšího herního
     // kroku, takže se neztratí ani hodně rychlé kliknutí.
     if (this.zarizeni === null || this.casDoZarizeni > 0 || !vstup.stiskl(OVLADANI.zarizeni)) return;
-    // Mléko se vylije samo na nejvyšší kostce cukru (ballerina/kava.js).
-    if (this.zarizeni === 'mleko') return;
+    // Mléko jde vylít jen z nejvyšší kostky cukru do kávy; jinde
+    // klik nic neudělá a mléko zůstane (viz ballerina/kava.js).
+    if (this.zarizeni === 'mleko' && !svet.boss.vylijMleko(this)) return;
     const stredX = this.x + this.sirka / 2;
     if (this.zarizeni === 'raketa') {
       // Raketa vyletí od hlavy šikmo nahoru.

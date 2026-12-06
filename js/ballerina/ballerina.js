@@ -196,6 +196,14 @@ export class Ballerina extends Boss {
     return this.utok instanceof Kava;
   }
 
+  /**
+   * Sahur chce vylít mléko (pravé tlačítko, volá hrac.js).
+   * @returns {boolean} true = povedlo se
+   */
+  vylijMleko(hrac) {
+    return this.utok instanceof Kava && this.utok.vylijMleko(hrac);
+  }
+
   /** Má-li Sahur mléko, přijde hned druhá káva (viz mleko.js). */
   utokKvuliZarizeni(hrac) {
     return hrac.zarizeni === 'mleko' ? 'kava' : null;

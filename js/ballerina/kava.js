@@ -8,8 +8,9 @@
 //   'liti'   – z šálku se lije káva a hladina stoupá od podlahy až
 //              těsně pod strop. Káva zraňuje – je potřeba vyskákat
 //              po kostkách až na tu nejvyšší a tam přečkat,
-//   'drzeni' – hladina chvíli stojí u stropu. Má-li Sahur mléko
-//              a stojí na nejvyšší kostce, vylije ho:
+//   'drzeni' – hladina chvíli stojí u stropu (s mlékem déle).
+//              Stojí-li Sahur na nejvyšší kostce, může při 'liti'
+//              i 'drzeni' pravým tlačítkem vylít mléko:
 //   'mleko'  – káva zbělá, baletka přijde o desetinu životů,
 //   'odtok'  – káva opadne, kostky zmizí, sál zase zesvětlá,
 //   'omameni'– (jen po mléku) chvilku se jí motá hlava.
@@ -86,21 +87,17 @@ export class Kava {
     if (this.faze === 'liti') {
       if (this.hladina.faze === 'drzeni') {
         this.faze = 'drzeni';
-        this.cas = KAVA.drzeni;
+        this.cas = hrac.zarizeni === 'mleko' ? MLEKO.drzeni : KAVA.drzeni;
       }
       return false;
     }
 
     if (this.faze === 'drzeni') {
-      // kostky[0] je ta nejvyšší (viz rozmistiKostky).
-      if (hrac.zarizeni === 'mleko' && hrac.podlozka === this.kostky[0]) {
-        hrac.zarizeni = null;
-        this.faze = 'mleko';
-        this.cas = MLEKO.beleni;
-        this.hladina.vylijMleko(hrac);
-        return false;
+      if (this.cas === 0) {
+        // Nestihl ho vylít → mléko je pryč (další káva už nebude).
+        if (hrac.zarizeni === 'mleko') hrac.zarizeni = null;
+        this.zacniOdtok(KAVA.odtok);
       }
-      if (this.cas === 0) this.zacniOdtok(KAVA.odtok);
       return false;
     }
 
@@ -132,6 +129,20 @@ export class Kava {
     if (this.cas > 0) return false;
     boss.naklon = 0;
     boss.omamena = false;
+    return true;
+  }
+
+  /**
+   * Sahur klikl, že chce vylít mléko. Jde to, když už káva teče a on
+   * stojí na nejvyšší kostce (kostky[0], viz rozmistiKostky).
+   * @returns {boolean} true = vylil
+   */
+  vylijMleko(hrac) {
+    const teceNeboStoji = this.faze === 'liti' || this.faze === 'drzeni';
+    if (!teceNeboStoji || this.hladina.zasahla || hrac.podlozka !== this.kostky[0]) return false;
+    this.faze = 'mleko';
+    this.cas = MLEKO.beleni;
+    this.hladina.vylijMleko(hrac);
     return true;
   }
 
@@ -284,6 +295,7 @@ export class HladinaKavy {
 
   /** Sahur lije mléko – od kostky, na které stojí. */
   vylijMleko(hrac) {
+    this.faze = 'drzeni'; // dál už nestoupá
     this.zdrojMleka = { x: hrac.x + hrac.sirka / 2, y: hrac.y + 34, smer: hrac.smer };
   }
 
@@ -344,7 +356,7 @@ export class HladinaKavy {
       const cilX = z.x + z.smer * 46;
       ctx.fillStyle = `rgba(255, 253, 246, ${0.8 * (1 - this.mleko)})`;
       ctx.beginPath();
-      ctx.ellipse(cilX, this.y + 6, 40 + 900 * this.mleko, 10 + 260 * this.mleko, 0, 0, Math.PI);
+      ctx.ellipse(cilX, this.y + 6, 40 + 900 * this.mleko, Math.min(10 + 260 * this.mleko, hloubka - 6), 0, 0, Math.PI);
       ctx.fill();
       ctx.lineCap = 'round';
       for (const [barva, sirka] of [[BARVY.hracObrys, 14], [BARVY.mleko, 9]]) {

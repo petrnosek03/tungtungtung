@@ -120,8 +120,8 @@ Každý boss má své zařízení, které padá do arény při ztrátě životů
 - **Mýdlo** (Patapim) – Sahur ho položí na zem; když na něj Patapim šlápne
   (přeběh, dopad seskoku), uklouzne, spadne na záda a chvíli leží.
 - **Mléko** (Ballerina) – kdo ho sebere, vyvolá druhou kávu; na nejvyšší
-  kostce cukru ho Sahur sám vylije, káva zbělá a baletce se zamotá hlava.
-  Zasáhne-li ho káva, o mléko přijde.
+  kostce cukru ho Sahur pravým tlačítkem vylije, káva zbělá a baletce se
+  zamotá hlava. Zasáhne-li ho káva nebo to nestihne, o mléko přijde.
 
 ## Ladění
 

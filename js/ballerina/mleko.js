@@ -4,10 +4,12 @@
 //   1) Na polovině životů baletky spadne do sálu konvička (viz predmety.js).
 //   2) Sahur ji sebere (hrac.zarizeni = 'mleko'). Baletka na to hned
 //      odpoví druhou kávou (Ballerina.utokKvuliZarizeni).
-//   3) Vyšplhá-li Sahur až na nejvyšší kostku, sám mléko vylije: káva
+//   3) Na nejvyšší kostce ho Sahur pravým tlačítkem vylije: káva
 //      zbělá, baletka přijde o desetinu životů a krátce se jí zamotá
-//      hlava (viz kava.js). Zasáhne-li ho káva, o mléko přijde.
-// Pravé tlačítko s mlékem nic nedělá – nejde ho vyplýtvat jinde.
+//      hlava (viz kava.js). Může hned, jak tam vyšplhá – nemusí čekat,
+//      až hladina vystoupá. Rychlý hráč tak kávu ukončí dřív.
+//   4) Zasáhne-li ho káva, nebo mléko nestihne vylít, přijde o něj.
+// Jinde než na nejvyšší kostce klik nic neudělá (nejde ho vyplýtvat).
 // =============================================================
 
 import { MLEKO, BARVY } from '../config.js';
