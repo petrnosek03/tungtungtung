@@ -571,7 +571,10 @@ export const STUHA = {
 export const TALIRKY = {
   pocet: [2, 3, 3],
   napriah: 0.35,            // s – talířek se zaleskne v ruce (varování)
-  mezi: 0.8,                // s mezi talířky (víc než trvá skok – každý jde přeskočit zvlášť)
+  // s mezi talířky (podle vzteku). Při třech je to přesně polovina
+  // letu: ve vzduchu jsou vždy nejvýš dva a jde chytit pravidelný
+  // rytmus skok – skrčit – skok – skrčit.
+  mezi: [0.8, 1.2, 1.2],
   doba: 2.4,                // s – let tam a zpět
   odZdi: 60,                // px – kde se u zdi otočí
   vyskaTam: 20,             // px nad zemí (střed) – letí tam (skok)
@@ -657,7 +660,7 @@ export const MLEKO = {
   podilPoskozeni: 0.1,      // ubere desetinu životů
   drzeni: 2.2,              // s – s mlékem stojí hladina u stropu déle (čas ho vylít)
   beleni: 0.6,              // s – mléko teče a káva bělá
-  omameni: 0.9,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
+  omameni: 1.3,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
 };
 
 export const SCENKY_BALLERINA = {

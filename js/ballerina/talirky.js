@@ -73,7 +73,7 @@ export class Talirky {
       svet.strelyBosse.push(new Talirek(boss.stredX + this.smerHodu * 40, this.smerHodu, this.prvni ? TALIRKY.odZdi : TALIRKY.polomer));
       this.prvni = false;
       this.zbyva -= 1;
-      this.cas = TALIRKY.mezi;
+      this.cas = TALIRKY.mezi[boss.vztek];
       boss.drziTalirek = this.zbyva > 0;
     }
     return false;

@@ -169,6 +169,13 @@ export class Kava {
     boss.naklon = 0;
   }
 
+  /** Jak moc je káva uprostřed šálku vzedmutá, 0–1 (kresba hrudky). */
+  get vzedmuti() {
+    if (this.faze === 'naklon') return 1 - this.cas / KAVA.naklon;
+    if (this.faze === 'liti' || this.faze === 'drzeni') return 1;
+    return this.faze === 'mleko' ? this.cas / MLEKO.beleni : 0;
+  }
+
   /** Teče právě káva ze šálku? (kresba proudu) */
   get tece() {
     return this.faze === 'liti';
@@ -372,45 +379,57 @@ export class HladinaKavy {
   }
 
   /**
-   * Proud kávy: začíná uvnitř šálku, přeteče přes okraj a obloukem
-   * padá na hladinu (dokud neteče, nic). Kreslí se jako tlustá čára:
-   * obrys, káva, světlý pruh.
+   * Káva ze šálku: uprostřed hladiny se vzedme hrudka (varování) a z ní
+   * pak tryská proud – obloukem PŘES okraj šálku, nedotkne se ho.
    */
   vykresliProud(ctx) {
     const utok = this.boss.utok;
-    if (!(utok instanceof Kava) || !utok.tece) return;
+    if (!(utok instanceof Kava)) return;
+    const vzedmuti = utok.vzedmuti; // 0–1
+    if (vzedmuti === 0) return;
     const s = this.boss.smer;
-    const uvnitr = bodSalku(this.boss, s * 22, -309);
-    const okraj = bodSalku(this.boss, s * 54, -311);
-    // Proud na začátku doteče ze šálku až dolů (ne hned celý).
-    const konecY = Math.min(this.y + 4, okraj.y + 40 + 1100 * this.cas);
-    const konecX = okraj.x + s * 34;
-    const vlneni = Math.sin(this.t * 16) * 3;
+    const stred = bodSalku(this.boss, 0, -308);
     ctx.save();
-    ctx.lineJoin = 'round';
-    // Káva uvnitř šálku plynule přejde v proud (bez obrysu).
-    ctx.fillStyle = BARVY.kava;
-    ctx.beginPath();
-    ctx.ellipse((uvnitr.x + okraj.x) / 2, (uvnitr.y + okraj.y) / 2, 24, 9, this.boss.naklon, 0, Math.PI * 2);
-    ctx.fill();
-    for (const [barva, sirka, posun] of [[BARVY.hracObrys, 28, 0], [BARVY.kava, 22, 0], [BARVY.kavaSvetla, 5, -s * 4]]) {
-      ctx.strokeStyle = barva;
-      ctx.lineWidth = sirka;
-      ctx.beginPath();
-      ctx.moveTo(okraj.x, okraj.y + 2);
-      ctx.quadraticCurveTo(konecX + posun, okraj.y + 6, konecX + posun + vlneni, konecY);
-      ctx.stroke();
-    }
-    // Šplouchání, kde proud dopadá.
-    if (konecY >= this.y) {
-      ctx.fillStyle = BARVY.pena;
-      for (let i = 0; i < 6; i++) {
-        const u = this.t * 9 + i * 1.3;
+    ctx.strokeStyle = BARVY.hracObrys;
+    if (utok.tece) {
+      const vrchol = stred.y - 62;
+      const konecX = bodSalku(this.boss, s * 62, -310).x + s * 44;
+      // Proud na začátku teprve padá dolů (ne hned celý).
+      const konecY = Math.min(this.y + 4, stred.y + 1100 * this.cas);
+      for (const [barva, sirka, posun] of [[BARVY.hracObrys, 22, 0], [BARVY.kava, 16, 0], [BARVY.kavaSvetla, 4, 3]]) {
+        ctx.strokeStyle = barva;
+        ctx.lineWidth = sirka;
         ctx.beginPath();
-        ctx.arc(konecX + Math.sin(u) * 32, this.y - Math.abs(Math.cos(u)) * 14, 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(stred.x, stred.y - 6);
+        ctx.bezierCurveTo(stred.x + s * 8, vrchol, konecX + posun, vrchol, konecX + posun, konecY);
+        ctx.stroke();
+      }
+      // Kde proud dopadá, rozběhnou se dvě vlnky pěny.
+      if (konecY >= this.y) {
+        ctx.fillStyle = BARVY.pena;
+        for (const strana of [-1, 1]) {
+          const t = (this.t * 2.2 + (strana + 1) / 4) % 1;
+          ctx.globalAlpha = 1 - t;
+          ctx.beginPath();
+          ctx.ellipse(konecX + strana * (12 + 34 * t), this.y - 2, 11, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       }
     }
+    // Hrudka (zakryje začátek proudu): kopeček kávy, lehce pulzuje.
+    ctx.translate(stred.x, stred.y);
+    ctx.rotate(this.boss.naklon);
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3;
+    ctx.fillStyle = BARVY.kava;
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 24, (20 + Math.sin(this.t * 14) * 2) * vzedmuti, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 24, 5, 0, 0, Math.PI);
+    ctx.fill();
     ctx.restore();
   }
 }
