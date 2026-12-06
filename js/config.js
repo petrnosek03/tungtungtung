@@ -208,7 +208,7 @@ export const ROTACE = {
   otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
   pocetVencu: [3, 4, 4],
   pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
-  kulekVeVenci: 20,         // mezery mezi kulkami o 10 % menší než při 18
+  kulekVeVenci: 21,         // čím víc kulek, tím menší mezery mezi nimi
   rychlostKulky: 705,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
   polomerKulky: 8,
 };
