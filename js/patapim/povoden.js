@@ -5,10 +5,8 @@
 //   'dupnuti'   – obr dvakrát dupne a ze stromů spadnou kmeny,
 //   'predVodou' – potok vpravo se vzdouvá (varování),
 //   'voda'      – od potoka se arénou přežene voda. Voda zraňuje –
-//                 je potřeba stát na kmeni. Kmeny plavou s proudem
-//                 doleva. SHNILÉ kmeny (tmavé, s dírami) se po chvíli
-//                 potopí (předtím bublají) → přeskočit na zdravý.
-//                 Zdravý kmen je vždy aspoň jeden.
+//                 je potřeba stát na kmeni (na kterémkoli – všechny
+//                 vydrží). Kmeny plavou s proudem doleva.
 //                 Pak voda opadne a kmeny zmizí.
 // Kmeny jsou pohyblivé plošiny (Plosina) – Sahur na nich stojí
 // a plave s nimi (viz svet.js).
@@ -54,15 +52,6 @@ export class Povoden {
         misto -= delka;
       }
     }
-    // Které kmeny se potopí: všechny kromě jednoho náhodného.
-    const zachrana = Math.floor(boss.nahoda() * this.kmeny.length);
-    let poradi = 0;
-    this.kmeny.forEach((kmen, i) => {
-      if (i !== zachrana && poradi < POVODEN.potopeni.length) {
-        kmen.casPotopeni = POVODEN.potopeni[poradi];
-        poradi += 1;
-      }
-    });
   }
 
   aktualizuj(dt, boss, svet) {
@@ -143,11 +132,11 @@ export class Voda {
   }
 
   /**
-   * Zraní vodu Sahura? Ano, když je v ní – ale ne, když stojí na
-   * kmeni, který plave (i když kmen zrovna vyplouvá nahoru).
+   * Zraní voda Sahura? Ano, když je v ní – ale ne, když stojí na
+   * kmeni (i když kmen zrovna vyplouvá nahoru).
    */
   zasahuje(hrac) {
-    const naKmeni = hrac.podlozka instanceof Kmen && !hrac.podlozka.potopeny;
+    const naKmeni = hrac.podlozka instanceof Kmen;
     return !naKmeni && prekryvaji(this.hitbox, hrac);
   }
 
@@ -211,7 +200,6 @@ export class Voda {
 
 /**
  * Kmen: spadne ze stromu na zem, voda ho zvedne a nese doleva.
- * Některé kmeny se po čase potopí (casPotopeni) – předtím bublají.
  */
 export class Kmen extends Plosina {
   /**
@@ -225,28 +213,12 @@ export class Kmen extends Plosina {
     this.proud = proud;
     this.pada = true;
     this.voda = null;          // nastaví Povoden, až vznikne voda
-    this.casPotopeni = null;   // null = nepotopí se
-    this.ponor = 0;            // px – jak hluboko se už potopil
     this.mizeni = 0;           // po opadnutí vody chvíli leží, pak zmizí
   }
 
   /** Na zemi: horní hrana kmene, když leží na podlaze. */
   get yNaZemi() {
     return UROVEN_PODLAHY - this.vyska;
-  }
-
-  /** Bublá (brzy se potopí)? */
-  get bubla() {
-    return this.casPotopeni !== null && this.voda !== null
-      && this.voda.cas >= this.casPotopeni - POVODEN.varovaniPotopeni;
-  }
-
-  /**
-   * Potopený = potápí se a horní hrana už je skoro pod hladinou.
-   * (Kmen, který voda teprve zvedá ze země, potopený není.)
-   */
-  get potopeny() {
-    return this.ponor > 0 && this.y > this.voda.hladinaY - 4;
   }
 
   aktualizuj(dt) {
@@ -266,31 +238,20 @@ export class Kmen extends Plosina {
       this.zivy = this.mizeni < 0.25;
       return;
     }
-    // Potápění: od casPotopeni klesá.
-    if (this.casPotopeni !== null && voda.cas >= this.casPotopeni) {
-      this.ponor += POVODEN.rychlostPotopeni * dt;
-    }
     // Kmen plave napůl ponořený: horní hrana kousek nad hladinou.
     // (Když voda opadá, klesá s ní – ale ne pod zem.)
-    const cilY = Math.min(voda.hladinaY - this.vyska / 2 + this.ponor, this.yNaZemi + this.ponor);
+    const cilY = Math.min(voda.hladinaY - this.vyska / 2, this.yNaZemi);
     const dy = Math.max(-500 * dt, Math.min(300 * dt, cilY - this.y));
     // Proud nese kmen doleva (dokud nenarazí na zeď a dokud plave).
     const plave = voda.faze === 'prival' && this.y < this.yNaZemi - 2;
     const dx = plave ? -Math.min(this.proud * dt, this.x) : 0;
     this.posun(dx, dy);
-    // Úplně potopený kmen zmizí.
-    if (this.ponor > this.vyska * 2) {
-      this.zivy = false;
-    }
   }
 
   vykresli(ctx) {
     ctx.save();
-    // Kmen: hnědý zaoblený obdélník, na čele letokruhy. Shnilý kmen
-    // (ten, který se potopí) je tmavší a má díry – hráč pozná předem,
-    // na který kmen se dlouho spoléhat nedá.
-    const shnily = this.casPotopeni !== null;
-    ctx.fillStyle = shnily ? BARVY.kmenShnily : BARVY.kmen;
+    // Kmen: hnědý zaoblený obdélník, na čele letokruhy.
+    ctx.fillStyle = BARVY.kmen;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -307,33 +268,6 @@ export class Kmen extends Plosina {
       ctx.lineTo(x + 12, this.y + 8);
     }
     ctx.stroke();
-    // Shnilý: tmavé díry v kůře a chomáče mechu nahoře.
-    if (shnily) {
-      ctx.fillStyle = BARVY.hracObrys;
-      for (const x of [0.3, 0.55, 0.8]) {
-        ctx.beginPath();
-        ctx.ellipse(this.x + this.sirka * x, this.y + this.vyska * 0.55, 9, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = BARVY.mech;
-      for (const x of [0.2, 0.45, 0.7]) {
-        ctx.beginPath();
-        ctx.ellipse(this.x + this.sirka * x, this.y + 2, 13, 5, 0, Math.PI, 0);
-        ctx.fill();
-      }
-    }
-    // Bublá → brzy se potopí: bublinky kolem.
-    if (this.bubla) {
-      ctx.strokeStyle = BARVY.bublina;
-      ctx.lineWidth = 2;
-      const t = this.voda.cas;
-      for (let i = 0; i < 4; i++) {
-        const faze = (t * 2 + i / 4) % 1;
-        ctx.beginPath();
-        ctx.arc(this.x + 15 + i * (this.sirka - 30) / 3, this.y - faze * 26, 4 + i % 2 * 2, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
     ctx.restore();
   }
 }

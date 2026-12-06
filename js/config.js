@@ -393,23 +393,18 @@ export const KAMEN = {
 
 // Útok "povodeň": dvakrát dupne, ze stromů spadnou kmeny a od potoka
 // (vpravo) se přežene voda. Voda zraňuje – je potřeba vyskočit na kmen.
-// Kmeny plavou s proudem a některé se potopí → přeskočit na jiný.
+// Kmeny plavou s proudem; zachrání kterýkoli z nich.
 export const POVODEN = {
   dupnuti: 0.45,            // s – dvě dupnutí, kmeny padají
   predVodou: 0.35,          // s – potok se vzdouvá (varování), pak voda vyrazí
   pocetKmenu: [3, 3, 2],
-  sirkaKmene: 120,
+  sirkaKmene: 100,
   tloustkaKmene: 24,
   rychlostCela: 1300,       // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne
   trvani: [1.8, 1.9, 2.0],  // s – jak dlouho je zaplaveno (od vyražení vody z potoka)
-  // Kdy (s od vyražení vody) se začnou potápět kmeny – jeden kmen
-  // vždy zůstane nad vodou. Před potopením kmen varovaniPotopeni bublá.
-  potopeni: [0.6, 1.1],
   proud: [110, 130, 150],   // px/s – kmeny plavou doleva
-  varovaniPotopeni: 0.45,   // s – kmen bublá, než se začne potápět
-  rychlostPotopeni: 70,     // px/s
   odtok: 0.4,               // s – voda opadne
 };
 
@@ -551,7 +546,6 @@ export const BARVY = {
   koren: '#5a3d22',
   kamen: '#8c8c84',
   kmen: '#8a5a32',
-  kmenShnily: '#77714e',
   mydlo: '#f4a6c6',
   bublina: '#ffffff',
 };
