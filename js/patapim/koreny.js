@@ -11,9 +11,13 @@
 //               Od vzteku 2 vyrážejí dva naráz: pod Sahurem a vždy
 //               stejně daleko před ním (kam se kouká) – tam, kam by
 //               doběhl. Je tedy potřeba se zastavit nebo otočit.
+//               Poslední kořen série je pak PAST (KORENY.past): na
+//               straně OD OBRA těsně vedle Sahura vyrazí kořen a dlouho
+//               trčí, pod Sahurem a směrem k obrovi praskne celá řada
+//               → kotoul pryč od obra skrz ten osamělý kořen.
 // =============================================================
 
-import { KORENY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { KORENY, KOTOUL, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 export class Koreny {
@@ -50,6 +54,11 @@ export class Koreny {
     // faze === 'koreny'
     if (this.cas === 0 && this.zbyva > 0) {
       const stred = hrac.x + hrac.sirka / 2;
+      if (this.zbyva === 1 && boss.vztek >= KORENY.druhyOdVzteku) {
+        this.zbyva = 0;
+        this.vytvorPast(stred, boss, svet);
+        return false;
+      }
       svet.strelyBosse.push(new Koren(stred));
       if (boss.vztek >= KORENY.druhyOdVzteku) {
         // Druhý kořen vždy stejně daleko před Sahurem (kam se kouká).
@@ -66,6 +75,39 @@ export class Koreny {
     // Hotovo, až zajede poslední kořen.
     return this.zbyva === 0 && !svet.strelyBosse.some((strela) => strela instanceof Koren);
   }
+
+  /**
+   * Past: řada kořenů od Sahura směrem k obrovi + osamělý kořen
+   * těsně za ním na druhé straně (vyrazí dřív a dlouho trčí).
+   * Kotoul se tak vždy dělá pryč od obra – ne do jeho chodidel.
+   * Nevejde-li se tam kotoul (Sahur u zdi), past se obrátí.
+   */
+  vytvorPast(stred, boss, svet) {
+    const past = KORENY.past;
+    const pul = KORENY.sirka / 2;
+    const vArene = (x) => x >= pul && x <= SIRKA_PLATNA - pul;
+    // Kam Sahur kotoulem doletí – musí to být v aréně a ne v obrovi.
+    const delkaKotoulu = KOTOUL.rychlost * KOTOUL.trvani + HRAC.sirka;
+    const volno = (dopredu) => {
+      const dopad = stred - dopredu * delkaKotoulu;
+      return dopad > 0 && dopad < SIRKA_PLATNA && (dopad < boss.x || dopad > boss.x + boss.sirka);
+    };
+    let dopredu = boss.stredX >= stred ? 1 : -1; // směr k obrovi
+    if (!volno(dopredu)) dopredu = -dopredu;
+    if (!volno(dopredu)) {
+      // Sahur je zaklíněný (mezi obrem a zdí) – jen obyčejný kořen.
+      svet.strelyBosse.push(new Koren(stred));
+      return;
+    }
+    svet.strelyBosse.push(new Koren(stred - dopredu * past.zaZady, past.zadniVarovani, past.zadniNahore));
+    for (let i = 0; i < past.pocetVpredu; i++) {
+      const x = stred + dopredu * i * KORENY.sirka;
+      // Narazí-li řada na zeď, poslední kořen se přisune až k ní
+      // (Koren si polohu sám omezí na arénu) – u zdi nezbude škvíra.
+      svet.strelyBosse.push(new Koren(x));
+      if (!vArene(x)) break;
+    }
+  }
 }
 
 /**
@@ -73,12 +115,18 @@ export class Koreny {
  * Zraňuje, jen když je venku ze země.
  */
 export class Koren {
-  /** @param {number} x – střed */
-  constructor(x) {
+  /**
+   * @param {number} x – střed
+   * @param {number} varovani – s, jak dlouho je vidět prasklina
+   * @param {number} nahore – s, jak dlouho trčí venku
+   */
+  constructor(x, varovani = KORENY.varovani, nahore = KORENY.nahore) {
+    this.varovani = varovani;
+    this.nahore = nahore;
     const pul = KORENY.sirka / 2;
     this.x = Math.min(Math.max(x, pul), SIRKA_PLATNA - pul);
     this.faze = 'prasklina';
-    this.cas = KORENY.varovani;
+    this.cas = varovani;
     this.vyska = 0; // jak vysoko je právě venku
     this.zivy = true;
     this.skodi = false;
@@ -104,7 +152,7 @@ export class Koren {
       this.vyska = KORENY.vyska * (1 - this.cas / KORENY.vysunuti);
       if (this.cas === 0) {
         this.faze = 'nahore';
-        this.cas = KORENY.nahore;
+        this.cas = this.nahore;
       }
     } else if (this.faze === 'nahore') {
       if (this.cas === 0) {
@@ -129,7 +177,7 @@ export class Koren {
     ctx.lineWidth = 3;
     // Prasklina v zemi: klikatá čára, která se s časem prodlužuje.
     if (this.faze === 'prasklina') {
-      const postup = 1 - this.cas / KORENY.varovani;
+      const postup = 1 - this.cas / this.varovani;
       ctx.strokeStyle = BARVY.znacka;
       ctx.lineWidth = 4;
       ctx.beginPath();

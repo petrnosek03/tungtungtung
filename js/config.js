@@ -370,7 +370,7 @@ export const PREBEH = {
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
-  rozestup: [180, 167, 153],  // px mezi místy dopadu kapek (zhruba)
+  rozestup: [150, 140, 130],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
   // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
   rozptyl: 10,
@@ -378,7 +378,7 @@ export const OTREPANI = {
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.
-  letZaklad: 0.91,
+  letZaklad: 0.72,
   letNaPx: 0,
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
@@ -419,6 +419,16 @@ export const KORENY = {
   // Druhý kořen (vztek 2) vyrazí vždy STEJNĚ daleko před Sahurem –
   // ve směru, kam se kouká: tam, kam by za dobu varování doběhl.
   vzdalenostDruheho: 290,   // px (≈ rychlost chůze × varování)
+  // Past na konci série (od vzteku 2): pod Sahurem a směrem k obrovi
+  // praskne řada kořenů, ze které se nedá utéct; na druhé straně těsně
+  // vedle Sahura rychle vyrazí kořen a dlouho trčí → jediná cesta je
+  // kotoul skrz něj (pryč od obra).
+  past: {
+    zaZady: 100,            // px – střed osamělého kořene od středu Sahura
+    zadniVarovani: 0.15,    // s – zadní kořen vyrazí hned (dřív než řada)
+    zadniNahore: 0.75,      // s – trčí, dokud řada nezajede (zpátky pěšky nejde)
+    pocetVpredu: 8,         // kořenů v řadě (od Sahura dopředu, těsně vedle sebe)
+  },
 };
 
 // Útok "kámen": kopne do balvanu. Dva druhy:
