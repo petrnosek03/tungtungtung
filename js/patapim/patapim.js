@@ -150,9 +150,12 @@ export class Patapim extends Boss {
   /**
    * Zraňují jen chodidla – a jen když obr stojí rovně. Padá-li nebo
    * leží (naklon), jsou chodidla ve vzduchu a nezraňují.
+   * Při povodni taky ne – Sahur musí doběhnout ke kmeni, i když
+   * obr stojí blízko (jinak by do něj cestou vběhl).
    */
   get hitboxyDotyku() {
-    return this.lezi || this.naklon !== 0 ? [] : this.chodidla;
+    if (this.lezi || this.naklon !== 0 || this.nazevUtoku === 'povoden') return [];
+    return this.chodidla;
   }
 
   /**
