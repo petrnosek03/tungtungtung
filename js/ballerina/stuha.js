@@ -3,16 +3,20 @@
 // =============================================================
 // Průběh:
 //   'napriah' – zvedne ruku se stuhou (varování),
-//   'svihy'   – několikrát po sobě: na podlaze se ukáže třpytivý pás
+//   'svihy'   – dvakrát po sobě: na podlaze se ukáže třpytivý pás
 //               (tam, kde Sahur právě stojí), po chvilce přes něj
 //               stuha prudce švihne. Pás je široký a vysoký – vyjít
 //               z něj včas nejde a přeskočit taky ne. Je potřeba
 //               trefit KOTOUL (nezranitelnost) přesně do švihu.
+//   Finta (od vzteku 1, ne vždy) – pak odklouže ke zdi a začne jako
+//               útok noty ('odstup', 'gesto'), ale místo první noty
+//               přijde ještě jeden, rychlejší švih.
 // Každý pás je samostatný objekt (PasStuhy) v svet.strelyBosse.
 // =============================================================
 
 import { STUHA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { Noty } from './noty.js';
 
 export class Stuha {
   constructor() {
@@ -20,12 +24,13 @@ export class Stuha {
     this.cas = 0;
     this.zbyva = 0;
     this.posledniPas = null;
+    this.noty = null; // předstírané noty (finta)
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = STUHA.napriah;
-    this.zbyva = STUHA.pocet[boss.vztek];
+    this.zbyva = STUHA.pocet;
     boss.otocSeK(hrac);
     boss.ruce = 'stuha';
     boss.uhelRuky = -Math.PI / 2; // ruka nahoru
@@ -33,6 +38,10 @@ export class Stuha {
   }
 
   aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'odstup' || this.faze === 'gesto') {
+      this.predstirejNoty(dt, boss, svet, hrac);
+      return false;
+    }
     this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'napriah') {
@@ -43,9 +52,7 @@ export class Stuha {
 
     // faze === 'svihy'
     if (this.cas === 0 && this.zbyva > 0) {
-      const x = hrac.x + hrac.sirka / 2;
-      this.posledniPas = new PasStuhy(x, boss);
-      svet.strelyBosse.push(this.posledniPas);
+      this.svihni(STUHA.varovani, boss, svet, hrac);
       this.zbyva -= 1;
       this.cas = STUHA.varovani + STUHA.svih + STUHA.mezi[boss.vztek];
     }
@@ -58,7 +65,32 @@ export class Stuha {
       boss.smer = Math.sign(k) || boss.smer;
     }
     // Hotovo, až dozní poslední pás.
-    return this.zbyva === 0 && !svet.strelyBosse.some((strela) => strela instanceof PasStuhy);
+    if (this.zbyva > 0 || this.posledniPas.zivy) return false;
+    const finta = this.noty === null && boss.vztek >= STUHA.fintaOdVzteku && boss.nahoda() < STUHA.sanceFinty;
+    if (!finta) return true;
+    boss.postoj();
+    this.noty = new Noty();
+    this.noty.zacni(boss, svet, hrac);
+    this.faze = this.noty.faze;
+    return false;
+  }
+
+  /** Finta: opravdový začátek not – ale než vyletí první, švihne stuha. */
+  predstirejNoty(dt, boss, svet, hrac) {
+    this.noty.aktualizuj(dt, boss, svet, hrac);
+    this.faze = this.noty.faze;
+    if (this.faze !== 'melodie') return;
+    this.noty.prerus(boss); // osnova zmizí, žádná nota nevyletí
+    boss.ruce = 'stuha';
+    boss.noha = { typ: 'passe', mira: 1 };
+    this.svihni(STUHA.varovaniFinty, boss, svet, hrac);
+    this.faze = 'svihy';
+  }
+
+  /** Ukáže pás tam, kde Sahur právě stojí; za chvíli jím švihne stuha. */
+  svihni(varovani, boss, svet, hrac) {
+    this.posledniPas = new PasStuhy(hrac.x + hrac.sirka / 2, boss, varovani);
+    svet.strelyBosse.push(this.posledniPas);
   }
 }
 
@@ -72,12 +104,14 @@ export class PasStuhy {
   /**
    * @param {number} x – střed pásu
    * @param {import('./ballerina.js').Ballerina} boss – odkud stuha vychází
+   * @param {number} varovani – s, jak dlouho je pás vidět, než švihne
    */
-  constructor(x, boss) {
+  constructor(x, boss, varovani) {
     this.x = x;
     this.boss = boss;
     this.faze = 'varovani';
-    this.cas = STUHA.varovani;
+    this.varovani = varovani;
+    this.cas = varovani;
     this.zivy = true;
     this.skodi = false;
     this.t = 0;           // čas od vzniku – pro animaci
@@ -121,7 +155,7 @@ export class PasStuhy {
     ctx.save();
     ctx.lineCap = 'round';
     if (this.faze === 'varovani') {
-      const postup = 1 - this.cas / STUHA.varovani; // 0 → 1
+      const postup = 1 - this.cas / this.varovani; // 0 → 1
       // Světlý pruh na podlaze – sílí, jak se blíží švih.
       ctx.fillStyle = `rgba(231, 115, 154, ${0.12 + 0.22 * postup})`;
       ctx.fillRect(levy, UROVEN_PODLAHY - STUHA.vyskaPasu, pravy - levy, STUHA.vyskaPasu);
