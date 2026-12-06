@@ -89,6 +89,7 @@ export class Kapka {
     const vzdalenost = Math.abs(cilX - x);
     // Doba letu T: základ + kousek za každý px vzdálenosti.
     const T = OTREPANI.letZaklad + vzdalenost * OTREPANI.letNaPx;
+    this.dobaLetu = T;
     // Šikmý vrh: za čas T urazí vodorovně (cilX − x) a svisle dopadne
     // na zem:  dy = vy·T + g·T²/2   →   vy = (dy − g·T²/2) / T
     const dy = UROVEN_PODLAHY - OTREPANI.polomer - y;
@@ -113,7 +114,7 @@ export class Kapka {
     this.znackaDo = Math.max(xHlavy, cilX) + r;
     this.zivy = true;
     this.skodi = true;
-    this.splouchnuti = 0; // > 0 = už dopadla, chvíli je vidět louže
+    this.splouchnuti = 0; // > 0 = už dopadla, chvíli je vidět cáknutí
   }
 
   get hitbox() {
@@ -137,7 +138,7 @@ export class Kapka {
       this.x = this.cilX;
       this.y = UROVEN_PODLAHY - OTREPANI.polomer;
       this.skodi = false;
-      this.splouchnuti = 0.2;
+      this.splouchnuti = 0.15;
     }
   }
 
@@ -147,21 +148,30 @@ export class Kapka {
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 2;
     if (!this.skodi) {
-      // Louže po dopadu (mizí).
-      ctx.globalAlpha = this.splouchnuti / 0.2;
-      ctx.beginPath();
-      ctx.ellipse(this.x, UROVEN_PODLAHY, 22, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // Cáknutí po dopadu: pár kapiček odletí nahoru do stran.
+      // Schválně ŽÁDNÁ skvrna na zemi – ta by se pletla se značkami
+      // dalších kapek (na zemi jsou jen značky toho, co teprve dopadne).
+      const t = 1 - this.splouchnuti / 0.15; // 0 → 1
+      ctx.globalAlpha = 1 - t;
+      for (const smer of [-1, -0.4, 0.4, 1]) {
+        ctx.beginPath();
+        ctx.arc(this.x + smer * 18 * t, UROVEN_PODLAHY - 6 - 22 * t * (1.2 - Math.abs(smer) * 0.5), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       return;
     }
     // Značka na zemi (vidět po celý let): pokrývá celý pás, kudy
     // kapka u země proletí – protáhlá směrem, odkud kapka přilétá.
-    ctx.globalAlpha = 0.35;
+    // Čím blíž dopad, tím je značka sytější a má ostřejší obrys.
+    const blizko = Math.min(this.cas / this.dobaLetu, 1); // 0 → 1
     ctx.beginPath();
     ctx.ellipse((this.znackaOd + this.znackaDo) / 2, UROVEN_PODLAHY,
       (this.znackaDo - this.znackaOd) / 2, 6, 0, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.3 + 0.45 * blizko;
     ctx.fill();
+    ctx.globalAlpha = 0.25 + 0.5 * blizko;
+    ctx.stroke();
     ctx.globalAlpha = 1;
     // Kapka – kruh se špičkou dozadu, natočená po směru letu.
     ctx.translate(this.x, this.y);
