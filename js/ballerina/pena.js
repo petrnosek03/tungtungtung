@@ -4,7 +4,8 @@
 // Průběh:
 //   'odstup'   – odklouže na druhou půlku sálu, dál od Sahura,
 //   'poklona'  – hluboce se ukloní (šálek se nakloní k Sahurovi),
-//   'bubliny'  – ze šálku jedna po druhé vyletí bubliny pěny,
+//   'bubliny'  – ze šálku jedna po druhé vyletí tři bubliny pěny;
+//                v zuřivosti čtvrtá, až když vyrazí třetí,
 //   'dotanec'  – chvilku se dotáčí, pak útok končí.
 // Bubliny plují za Sahurem a jedna po druhé na něj vyrazí: zachvějí
 // se a zrůžoví (zamíří), pak prudce vyletí tam, kde Sahur byl,
@@ -63,11 +64,17 @@ export class Pena {
         const x = boss.stredX + boss.smer * 120;
         const y = boss.spodek - 270;
         const rozptyl = (boss.nahoda() - 0.5) * 1.2;
-        const vypad = PENA.prvniVypad + this.vypusteno * PENA.odstupVypadu;
+        // Čtvrtá vyletí, až když vyrazí třetí – a vyrazí po stejném
+        // odstupu, jaký je mezi ostatními.
+        const posledni = this.vypusteno >= PENA.naraz;
+        const vypad = posledni
+          ? PENA.odstupVypadu + PENA.mezi - PENA.zamireni
+          : PENA.prvniVypad + this.vypusteno * PENA.odstupVypadu;
         svet.strelyBosse.push(new Bublina(x, y, boss.smer, rozptyl, hrac, vypad, this.skupina));
         this.zbyva -= 1;
         this.vypusteno += 1;
-        this.cas = PENA.mezi;
+        const cekaNaTreti = this.vypusteno === PENA.naraz && this.zbyva > 0;
+        this.cas = cekaNaTreti ? vypad + PENA.zamireni : PENA.mezi;
       }
       if (this.zbyva === 0 && this.cas === 0) {
         this.faze = 'dotanec';
