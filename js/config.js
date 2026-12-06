@@ -828,7 +828,7 @@ export const BARVY = {
   hracNos: '#dd9c58',
   hracOboci: '#5a3216',
   hracPusa: '#5c1a17',
-  hracJazyk: '#d9534a',
+  hracDuhovka: '#8a4f22',
   hracObrys: '#2b1a0e',
   hracKotoul: '#ffe2ad',         // při kotoulu je světlý = nezranitelný
   text: '#2b1a0e',

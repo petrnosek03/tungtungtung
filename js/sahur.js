@@ -2,8 +2,8 @@
 // sahur.js – kresba Sahura (jen vzhled, žádná pravidla hry)
 //
 // Sahur je dřevěný špalek: hlava a tělo v jednom, nahoře světlý řez,
-// velké oči, dlouhý nos, široký úsměv, tenké ruce a nohy, bosá chodidla
-// a baseballová pálka.
+// velké zírající oči, dlouhý nos, široký zavřený úsměv, tenké ruce
+// a nohy, bosá chodidla a baseballová pálka.
 //
 // Kreslíme v "místních" souřadnicích: bod 0,0 je na zemi mezi chodidly,
 // x míří dopředu (kam se Sahur kouká) a záporné y nahoru. Díky tomu
@@ -92,7 +92,7 @@ function vykresliKotoul(ctx, hrac) {
   ctx.rotate(postup * Math.PI * 2);
   const telo = { spodek: 20, vyska: 38, sirka: 38 };
   vykresliSpalek(ctx, telo, BARVY.hracKotoul);
-  vykresliOblicej(ctx, telo, 'kotoul', hrac);
+  vykresliOblicej(ctx, telo, 'usmev', hrac);
 }
 
 // ------------------------------------------------------------
@@ -167,7 +167,7 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
   ctx.translate(2, nahore + 20 * s + (s < 1 ? 2 : 0));
   ctx.scale(1, s);
 
-  const zavrene = vyraz === 'kotoul' || hrac.cas % 3.2 < 0.12; // občas mrkne
+  const zavrene = hrac.cas % 6 < 0.1; // mrkne jen málokdy – pořád zírá
   for (const x of [-8, 8]) {
     vykresliOko(ctx, x, vyraz, zavrene);
   }
@@ -205,21 +205,21 @@ function vykresliOko(ctx, x, vyraz, zavrene) {
     oblouk(ctx, x - 5, 0, x, 4, x + 5, 0);
     return;
   }
-  elipsa(ctx, x, 0, 6.8, 7.8);
+  elipsa(ctx, x, 0, 7.2, 7.6);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  // Leknutý má malé zorničky uprostřed, jinak kouká dopředu.
-  const r = vyraz === 'zasah' ? 1.8 : 3.4;
-  elipsa(ctx, x + (vyraz === 'zasah' ? 0 : 2), 0.5, r, r * 1.15);
+  // Upřený pohled: malá hnědá duhovka, kolem které je vidět bělmo.
+  // Leknutý má jen tečky.
+  const r = vyraz === 'zasah' ? 0 : 3.6;
+  const zornickaX = x + (vyraz === 'zasah' ? 0 : 1.2);
+  elipsa(ctx, zornickaX, 0.3, r, r);
+  ctx.fillStyle = BARVY.hracDuhovka;
+  ctx.fill();
+  elipsa(ctx, zornickaX, 0.3, 1.8, 1.8);
   ctx.fillStyle = BARVY.hracObrys;
   ctx.fill();
-  if (vyraz !== 'zasah') {
-    elipsa(ctx, x + 3, -1, 1.1, 1.1); // odlesk
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-  }
   ctx.lineWidth = OBRYS;
 }
 
@@ -232,34 +232,20 @@ function vykresliPusu(ctx, vyraz) {
     ctx.stroke();
     return;
   }
-  // Široký otevřený úsměv: tmavá pusa, dole jazyk, nahoře zuby.
-  const usta = () => {
-    ctx.beginPath();
-    ctx.moveTo(-12, 13);
-    ctx.quadraticCurveTo(1, 18, 13, 13);
-    ctx.quadraticCurveTo(11, 27, 1, 27);
-    ctx.quadraticCurveTo(-10, 27, -12, 13);
-    ctx.closePath();
-  };
-  usta();
-  ctx.fillStyle = BARVY.hracPusa;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  elipsa(ctx, 1, 27, 6, 4);
-  ctx.fillStyle = BARVY.hracJazyk;
-  ctx.fill();
+  // Zavřený, až moc široký úsměv: skoro rovná čára, která se zvedá až
+  // v koutcích. Pod ní krátký stín spodního rtu.
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-13, 12);
-  ctx.lineTo(14, 12);
-  ctx.lineTo(13, 17);
-  ctx.quadraticCurveTo(1, 22.5, -12, 17);
-  ctx.closePath();
-  ctx.fillStyle = '#ffffff';
-  ctx.fill();
-  ctx.restore();
-  usta();
+  ctx.moveTo(-13, 15.5);
+  ctx.bezierCurveTo(-8, 21.5, 9, 21.5, 14, 14.5);
   ctx.stroke();
+  ctx.lineWidth = 1.6;
+  oblouk(ctx, -14.5, 17, -14, 15, -12, 14); // koutky
+  oblouk(ctx, 12.5, 13, 14.5, 13.5, 15.5, 16);
+  ctx.save();
+  ctx.strokeStyle = BARVY.hracStin;
+  oblouk(ctx, -3, 24.5, 1, 26, 5, 24.5);
+  ctx.restore();
 }
 
 // ------------------------------------------------------------
