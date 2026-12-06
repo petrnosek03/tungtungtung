@@ -6,11 +6,14 @@
 //   'koreny'  – postupně pod Sahurem praskne zem; po chvilce z praskliny
 //               vyrazí vysoký kořen. Přeskočit nejde (je vyšší než
 //               skok) – je potřeba uhnout, nebo kotoul skrz.
-//               Od vzteku 2 vyrážejí dva naráz: pod Sahurem a tam,
-//               kam běží.
+//               Stálý rytmus (KORENY.rozestup): kořen míří vždy tam,
+//               kde Sahur zrovna stojí → stačí se hýbat.
+//               Od vzteku 2 vyrážejí dva naráz: pod Sahurem a vždy
+//               stejně daleko před ním (kam se kouká) – tam, kam by
+//               doběhl. Je tedy potřeba se zastavit nebo otočit.
 // =============================================================
 
-import { KORENY, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { KORENY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 
 export class Koreny {
@@ -49,16 +52,16 @@ export class Koreny {
       const stred = hrac.x + hrac.sirka / 2;
       svet.strelyBosse.push(new Koren(stred));
       if (boss.vztek >= KORENY.druhyOdVzteku) {
-        // Druhý kořen tam, kam Sahur běží (stojí-li, kus vedle).
-        const rychlost = Math.max(-HRAC.rychlostChuze, Math.min(HRAC.rychlostChuze, hrac.vx));
-        let druhy = stred + rychlost * KORENY.predstihDruheho;
-        if (Math.abs(druhy - stred) < KORENY.sirka * 1.5) {
-          druhy = stred + (stred < SIRKA_PLATNA / 2 ? 1 : -1) * KORENY.sirka * 2.5;
+        // Druhý kořen vždy stejně daleko před Sahurem (kam se kouká).
+        // U zdi by se tam nevešel – pak vyrazí na druhou stranu.
+        let druhy = stred + hrac.smer * KORENY.vzdalenostDruheho;
+        if (druhy < KORENY.sirka / 2 || druhy > SIRKA_PLATNA - KORENY.sirka / 2) {
+          druhy = stred - hrac.smer * KORENY.vzdalenostDruheho;
         }
         svet.strelyBosse.push(new Koren(druhy));
       }
       this.zbyva -= 1;
-      this.cas = KORENY.rozestup[boss.vztek];
+      this.cas = KORENY.rozestup;
     }
     // Hotovo, až zajede poslední kořen.
     return this.zbyva === 0 && !svet.strelyBosse.some((strela) => strela instanceof Koren);

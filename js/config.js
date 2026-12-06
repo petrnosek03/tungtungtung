@@ -383,7 +383,10 @@ export const OTREPANI = {
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
   gravitace: 5000,
-  mezivlna: 0.4,              // s mezi vlnami
+  // Další vlna vystříkne až PO DOPADU té předchozí (+ tahle krátká
+  // pauza) – ve vzduchu je vždy jen jedna vlna a značky na zemi
+  // patří přesně k ní.
+  mezivlna: 0.12,             // s po dopadu vlny, než vystříkne další
   polomer: 11,
 };
 
@@ -405,7 +408,7 @@ export const SISKY = {
 export const KORENY = {
   dupnuti: 0.3,             // s
   pocet: [4, 5, 6],
-  rozestup: [0.35, 0.35, 0.45], // s mezi kořeny (při 2 kořenech naráz víc)
+  rozestup: 0.42,           // s mezi kořeny – stálý rytmus na všech vzteku
   varovani: 0.56,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
   nahore: 0.15,             // s – trčí nahoře; pak hned zajede – za Sahurem je rychle volno
@@ -413,7 +416,9 @@ export const KORENY = {
   sirka: 54,
   vyska: 250,               // nejvyšší skok Sahura sahá asi 180 px nad zem
   druhyOdVzteku: 2,         // od tohoto vzteku vyráží 2 kořeny naráz
-  predstihDruheho: 0.45,    // s – druhý kořen míří, kam Sahur běží
+  // Druhý kořen (vztek 2) vyrazí vždy STEJNĚ daleko před Sahurem –
+  // ve směru, kam se kouká: tam, kam by za dobu varování doběhl.
+  vzdalenostDruheho: 290,   // px (≈ rychlost chůze × varování)
 };
 
 // Útok "kámen": kopne do balvanu. Dva druhy:
