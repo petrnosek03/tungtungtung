@@ -370,7 +370,7 @@ export const PREBEH = {
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
-  rozestup: [222, 205, 187],  // px mezi místy dopadu kapek (zhruba)
+  rozestup: [180, 167, 153],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
   // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
   rozptyl: 10,

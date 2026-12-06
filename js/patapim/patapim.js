@@ -50,6 +50,10 @@ export class Patapim extends Boss {
     this.jmeno = 'BRR BRR PATAPIM';
     this.plneJmeno = 'Brr Brr Patapim'; // na konečné obrazovce
     this.prostredi = 'les';
+    // Povodeň (voda + klády) je spíš oddech – za souboj nejvýš 2×:
+    // jednou nad polovinou životů a jednou pod ní.
+    this.povodenNad = false;
+    this.povodenPod = false;
     this.prahyZarizeni = MYDLO.prahy;
     this.tovarna = TOVARNA_UTOKU;
     this.x = PATAPIM.startX;
@@ -81,12 +85,25 @@ export class Patapim extends Boss {
   /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
+    if (nazev === 'povoden') {
+      if (this.jePodPolovinou) this.povodenPod = true;
+      else this.povodenNad = true;
+    }
     super.zacniUtok(nazev, svet, hrac);
   }
 
   /** Které útoky umí – s rostoucím vztekem přibývají. */
   dostupneUtoky() {
+    const uzBylaPovoden = this.jePodPolovinou ? this.povodenPod : this.povodenNad;
+    if (uzBylaPovoden) {
+      return PATAPIM.utoky[this.vztek].filter((nazev) => nazev !== 'povoden');
+    }
     return PATAPIM.utoky[this.vztek];
+  }
+
+  /** Má boss míň než polovinu životů? */
+  get jePodPolovinou() {
+    return this.zivoty < this.maxZivoty / 2;
   }
 
   /** Střed mezi chodidly (vodorovně). */
