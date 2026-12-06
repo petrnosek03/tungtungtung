@@ -426,7 +426,7 @@ export const UKLOUZNUTI = {
   podilPoskozeni: 0.2,      // pád ubere pětinu životů
   skluz: 0.3,               // s – ujíždí po mýdle
   pad: 0.35,                // s – padá na záda
-  lezi: 2.0,                // s – leží
+  lezi: 2.4,                // s – leží (Sahur stihne o míček víc)
   poskozeniVLeze: 2,        // násobek poškození vleže
   vstavani: 0.45,           // s
 };
@@ -480,7 +480,7 @@ export const SCENKY = {
     rychlostPreletu: 2000,  // px/s
     bombaNadX: 700,         // nad jakým x pustí bombu
     rychlostPrisedani: 1500, // px/s – slétnutí shora na výchozí místo
-    jmenovka: 0.9,          // s – jak dlouho svítí jméno (celý úvod)
+    jmenovka: 2.1,          // s – jak dlouho svítí jméno (celý úvod)
     jmenovkaKratka: 0.6,    // s – při dalším pokusu
   },
   porazka: {
@@ -495,7 +495,11 @@ export const SCENKY = {
     kourKazdych: 0.04,      // s – jak často se vypustí obláček kouře
     tuknuti: [0.3, 0.55, 0.8], // s po dopadu – tři ťuknutí pálkou
     delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
-    konec: 1.5,             // s po dopadu – pak obrazovka výhry
+    konec: 1.5,             // s po dopadu – od teď jde scénka odkliknout
+    // s – o kolik scénka trvá ještě déle (doběh). Během doběhu ji
+    // jde přeskočit kliknutím nebo klávesou; předtím ne (hráč v zápalu
+    // boje mačká dál a odklikl by ji omylem). Platí pro oba bosse.
+    dobeh: 1.2,
   },
 };
 

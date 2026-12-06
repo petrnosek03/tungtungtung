@@ -7,11 +7,11 @@
 //   kamera         → přiblížení obrazu (nebo undefined).
 // =============================================================
 
-import { SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { SCENKY, SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
 
 const S = SCENKY_PATAPIM;
-const JMENOVKA = 0.9;        // s – celý úvod
+const JMENOVKA = SCENKY.uvod.jmenovka; // s – celý úvod (stejně jako Bombardiro)
 const JMENOVKA_KRATKA = 0.6; // s – při dalším pokusu
 
 // -------------------------------------------------------------
@@ -217,7 +217,12 @@ export class PorazkaPatapima {
     }
 
     // faze === 'lezi'
-    return this.cas >= S.porazka.konec;
+    return this.cas >= S.porazka.konec + SCENKY.porazka.dobeh;
+  }
+
+  /** Hlavní část dohraná → zbytek (doběh) jde odkliknout (viz main.js). */
+  get dohrano() {
+    return this.faze === 'lezi' && this.cas >= S.porazka.konec;
   }
 
   /** Přiblížení během vrávorání a pádu, po dopadu návrat (+ otřes). */

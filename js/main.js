@@ -6,7 +6,7 @@
 //   'menu'    – úvodní menu (HTML přes plátno); za ním se vznáší boss,
 //   'uvod'    – úvodní scénka bosse (svět stojí, jde přeskočit),
 //   'hra'     – normálně se hraje,
-//   'porazka' – scénka porážky bosse (čas už neběží, nejde přeskočit),
+//   'porazka' – scénka porážky bosse (čas už neběží; přeskočit jde až doběh),
 //   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
 //   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu
 //               TENTÝŽ boss, čas běží dál) nebo Esc (menu),
@@ -145,9 +145,11 @@ function aktualizuj(dt) {
       stav = 'prohra';
     }
   } else if (stav === 'porazka') {
-    // Scénka porážky – NEJDE přeskočit: hráč v zápalu boje mačká
-    // klávesy dál a scénku by omylem hned odklikl.
-    if (scenka.aktualizuj(dt)) {
+    // Scénka porážky – hlavní část NEJDE přeskočit: hráč v zápalu boje
+    // mačká klávesy dál a scénku by omylem hned odklikl. Až je dohraná
+    // (boss leží), zbytek (doběh) jde odkliknout.
+    const odkliknuto = scenka.dohrano && vstup.stisklCokoli();
+    if (scenka.aktualizuj(dt) || odkliknuto) {
       if (svet.poradi + 1 < BOSSOVE.length) {
         // Další boss: obraz ztmavne a rozsvítí se v jeho aréně.
         stav = 'prechod';

@@ -246,7 +246,12 @@ export class PorazkaBosse {
     }
 
     // faze === 'lezi'
-    return this.cas >= P.konec;
+    return this.cas >= P.konec + P.dobeh;
+  }
+
+  /** Hlavní část dohraná → zbytek (doběh) jde odkliknout (viz main.js). */
+  get dohrano() {
+    return this.faze === 'lezi' && this.cas >= SCENKY.porazka.konec;
   }
 
   /** Kouř: nové obláčky ze středu bosse; staré stoupají, rostou a mizí. */
