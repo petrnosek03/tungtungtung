@@ -209,7 +209,7 @@ export const ROTACE = {
   pocetVencu: [3, 4, 4],
   pauza: [0.25, 0.22, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 20,         // mezery mezi kulkami o 10 % menší než při 18
-  rychlostKulky: 670,       // px/s – k zemi letí asi 0,65 s, dá se reagovat
+  rychlostKulky: 705,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
   polomerKulky: 8,
 };
 
@@ -284,7 +284,7 @@ export const RAKETA = {
 export const SESTRELENI = {
   rychlostPadu: 2400,    // px/s
   casNaZemi: 2.3,        // s – jak dlouho leží (odměna za trefu raketou; stihne se i druhá raketa)
-  poskozeniNaZemi: 2,    // násobek poškození, když leží
+  poskozeniNaZemi: 1.5,  // násobek poškození, když leží (po raketě)
   rychlostVzletu: 1800,  // px/s
   vyskaPoVzletu: 40,     // y, kam vzlétne
 };
@@ -358,7 +358,6 @@ export const PREBEH = {
   mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
   pocet: [1, 2, 2],          // kolik přeběhů (tam, tam a zpět)
   naraz: [0.6, 0.5, 0.45],    // s – omámený po nárazu do zdi
-  poskozeniOmameny: 1.5,     // násobek poškození, když je omámený
   otres: 0.25,
 };
 
@@ -369,7 +368,7 @@ export const PREBEH = {
 export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
-  rozestup: [205, 190, 173],  // px mezi místy dopadu kapek (zhruba)
+  rozestup: [222, 205, 187],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Nejužší mezera je pak
   // 160 − 2·25 − 2·11 = 88 px; Sahur (40 px) se do ní vejde.
   rozptyl: 25,
@@ -377,7 +376,7 @@ export const OTREPANI = {
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.
-  letZaklad: 0.84,
+  letZaklad: 0.91,
   letNaPx: 0,
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
@@ -461,7 +460,7 @@ export const UKLOUZNUTI = {
   skluz: 0.3,               // s – ujíždí po mýdle
   pad: 0.35,                // s – padá na záda
   lezi: 2.4,                // s – leží (Sahur stihne o míček víc)
-  poskozeniVLeze: 2,        // násobek poškození vleže
+  poskozeniVLeze: 1.5,      // násobek poškození vleže (po mýdle)
   vstavani: 0.45,           // s
 };
 

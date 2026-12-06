@@ -8,7 +8,7 @@
 //                rychlejší než Sahur, chodidla má u sebe. Jak přežít:
 //                kotoul skrz obě chodidla (proti němu), nebo je přeskočit,
 //   'naraz'    – nemotorně narazí do zdi a je chvíli omámený
-//                (bere víc poškození); pak případně běží zpátky,
+//                (chvíli stojí, poškození ale bere normální); pak případně běží zpátky,
 //   'srovnani' – dá nohy zase k sobě a útok končí.
 // Při běhu jde šlápnout na mýdlo (muzeUklouznout).
 // =============================================================
@@ -81,7 +81,6 @@ export class Prebeh {
         this.cas = PREBEH.naraz[boss.vztek];
         svet.otres = PREBEH.otres;
         boss.omameny = true;
-        boss.nasobicPoskozeni = PREBEH.poskozeniOmameny;
       }
       return false;
     }
