@@ -6,7 +6,8 @@
 //   'tanec' – parket je rozdělený na prkna (8 přes sál). V každé
 //             "době" se rozsvítí všechna kromě jednoho; na konci doby
 //             rozsvícená prkna vzplanou. Jediné tmavé (bezpečné) prkno
-//             je náhodně jedno nebo dvě prkna od Sahura.
+//             je náhodně jedno nebo dvě prkna od Sahura – ale nikdy
+//             u baletky (pak ho vede o dvě prkna zpátky od ní).
 //   Baletka mezitím tančí piruety vzadu – dotek s ní nezraňuje.
 // =============================================================
 
@@ -19,20 +20,26 @@ export class Valcik {
     this.faze = 'uvod';
     this.cas = 0;
     this.parket = null;
+    this.odX = 0;
+    this.naX = 0;
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = VALCIK.uvod;
+    // Při pokloně popojede doprostřed prkna, na kterém stojí.
+    this.odX = boss.stredX;
+    this.naX = (Math.floor(boss.stredX / VALCIK.sirkaPrkna) + 0.5) * VALCIK.sirkaPrkna;
     boss.otocSeK(hrac);
     boss.ruce = 'poklona';
-    this.parket = new ParketValciku(hrac, boss.nahoda, VALCIK.pocetDob[boss.vztek], VALCIK.doba[boss.vztek]);
+    this.parket = new ParketValciku(hrac, boss, VALCIK.pocetDob[boss.vztek], VALCIK.doba[boss.vztek]);
     svet.strelyBosse.push(this.parket);
   }
 
   aktualizuj(dt, boss) {
     this.cas = odectiCas(this.cas, dt);
     if (this.faze === 'uvod') {
+      boss.postavNa(this.odX + (this.naX - this.odX) * (1 - this.cas / VALCIK.uvod));
       boss.naklon = boss.smer * 0.3 * Math.sin(Math.PI * (1 - this.cas / VALCIK.uvod));
       if (this.cas === 0) {
         this.faze = 'tanec';
@@ -60,16 +67,16 @@ export class Valcik {
 export class ParketValciku {
   /**
    * @param {import('../hrac.js').Hrac} hrac – bezpečné prkno se řídí podle něj
-   * @param {() => number} nahoda – náhodné číslo 0–1
+   * @param {import('./ballerina.js').Ballerina} boss – kde stojí baletka
    * @param {number} pocetDob
    * @param {number} delkaDoby – s, jedna doba (ve zuřivosti kratší)
    */
-  constructor(hrac, nahoda, pocetDob, delkaDoby) {
+  constructor(hrac, boss, pocetDob, delkaDoby) {
     this.hrac = hrac;
     this.delkaDoby = delkaDoby;
     this.pocetPrken = Math.ceil(SIRKA_PLATNA / VALCIK.sirkaPrkna);
     this.bezpecne = 0;   // index jediného bezpečného prkna
-    this.nahoda = nahoda;
+    this.boss = boss;
     this.pocetDob = pocetDob;
     this.doba = -1;      // -1 = ještě nezačal (jen úvod)
     this.cas = 0;
@@ -84,16 +91,34 @@ export class ParketValciku {
 
   /**
    * Začne další doba: bezpečné je jediné prkno, náhodně jedno nebo dvě
-   * od Sahura a náhodně vlevo nebo vpravo (u zdi na tu stranu, kde je).
+   * od Sahura, vlevo nebo vpravo. Vyšlo-li k baletce (nebo za ni),
+   * jde se od ní zpátky, nejlépe o dvě – ať je příště zase z čeho losovat.
    */
   novaDoba(doba) {
     this.doba = doba;
     this.cas = this.delkaDoby;
     const prkno = Math.floor((this.hrac.x + this.hrac.sirka / 2) / VALCIK.sirkaPrkna);
-    let krok = this.nahoda() < 0.5 ? 1 : 2;
-    if (this.nahoda() < 0.5) krok = -krok;
-    if (prkno + krok < 0 || prkno + krok >= this.pocetPrken) krok = -krok;
-    this.bezpecne = prkno + krok;
+    const krok = (this.boss.nahoda() < 0.5 ? 1 : 2) * (this.boss.nahoda() < 0.5 ? 1 : -1);
+    const smer = Math.sign(krok);
+    // Pořadí, v jakém kroky zkoušíme; platí první, který jde.
+    const kroky = this.jeUBaletky(prkno, prkno + krok)
+      ? [-smer * 2, -smer, smer, smer * 2]
+      : [krok, -krok, -smer, smer, smer * 2, -smer * 2];
+    const jde = (k) => prkno + k >= 0 && prkno + k < this.pocetPrken && !this.jeUBaletky(prkno, prkno + k);
+    this.bezpecne = prkno + kroky.find(jde);
+  }
+
+  /**
+   * Stojí na prkně "kam" baletka, nebo by Sahur musel z prkna "odkud"
+   * přes ni? Přes ni smí jen tehdy, když je na své straně v úzkých
+   * (méně než tři prkna ke zdi) – jinak by neměl kam chodit.
+   */
+  jeUBaletky(odkud, kam) {
+    const jeji = Math.floor(this.boss.stredX / VALCIK.sirkaPrkna);
+    if (kam === jeji) return true;
+    const presNi = (odkud - jeji) * (kam - jeji) < 0;
+    const prkenNaJehoStrane = odkud < jeji ? jeji : this.pocetPrken - 1 - jeji;
+    return presNi && prkenNaJehoStrane >= 3;
   }
 
   /** 0 → 1 během právě běžící doby. */

@@ -650,18 +650,20 @@ export const VALCIK = {
 // po výpadu samy prasknou. Uskočit nebo kotoulem skrz ni. Míček
 // bublinu rozprskne (ale nezraní bosse). Zasáhne-li jedna Sahura,
 // prasknou všechny.
+// Celý útok je krátký: baletka při něm stojí a dala by se moc dlouho
+// trefovat. Mezi výpady je ale čas na další kotoul (0,45 s).
 export const PENA = {
-  poklona: 0.45,            // s
-  pocet: [0, 4, 5],
-  mezi: 0.18,               // s mezi bublinami
+  poklona: 0.3,             // s
+  pocet: [0, 3, 4],
+  mezi: 0.1,                // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
-  prvniVypad: 1.0,          // s – kdy vyrazí první bublina
-  odstupVypadu: 0.4,        // s – o kolik později vyrazí každá další
+  prvniVypad: 0.5,          // s – kdy vyrazí první bublina
+  odstupVypadu: 0.46,       // s – o kolik později vyrazí každá další (+ mezi)
   zamireni: 0.3,            // s – zachvěje se a zrůžoví (varování)
-  rychlostVypadu: 1400,     // px/s
-  delkaVypadu: 0.4,         // s – pak sama praskne
+  rychlostVypadu: 1700,     // px/s
+  delkaVypadu: 0.45,        // s – pak sama praskne
   polomer: 22,
-  vyletRychlost: 380,       // px/s – vyletí ze šálku nahoru do stran
+  vyletRychlost: 600,       // px/s – vyletí ze šálku nahoru do stran
 };
 
 // Zařízení: konvička mléka. Na nejvyšší kostce ji Sahur pravým
