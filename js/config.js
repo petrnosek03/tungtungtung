@@ -538,13 +538,15 @@ export const KAVA = {
   navicVPatrech: 2,         // ve dvou nejnižších patrech ještě jedna kostka
   odstupNavic: 260,         // px – jak daleko od hlavní kostky
   naklon: 0.9,              // s – nakloní šálek (varování), pak začne téct
-  uhelNaklonu: 0.4,         // rad
+  uhelNaklonu: 0.25,        // rad – úklon celého těla
+  uhelHlavy: 0.75,          // rad – o kolik víc se nakloní samotný šálek
+  rychlostHlavy: 2.5,       // rad/s – jak rychle šálek zase narovná
   stoupani: [3.6, 3.6, 3.0], // s – od podlahy pod strop (podle vzteku)
   vrchHladiny: 200,         // y – nejvýš (nejvyšší kostka je nad tím)
   drzeni: 1.4,              // s – hladina stojí u stropu
   odtok: 0.7,               // s
   odtokPoZasahu: 0.35,      // s – zasáhla Sahura → hned opadne (jen jeden zásah)
-  salekNadHladinou: 45,     // px – baletku káva nadnáší, ať je okraj šálku venku
+  salekNadHladinou: 42,     // px – baletku káva nadnáší, ať je okraj šálku venku
 };
 
 // Útok "stuha": švihne gymnastickou stuhou přes pás podlahy.
@@ -566,17 +568,16 @@ export const STUHA = {
   vyskaPasu: 230,           // px – vyšší než skok
 };
 
-// Útok "talířky": při piruetě hází talířky jako bumerang.
-// Tam letí NÍZKO (přeskočit), zpátky VYSOKO (skrčit se, nebo přeskočit).
+// Útok "talířky": nejdřív všechny letí NÍZKO ke zdi (každý přeskočit),
+// u zdi na sebe počkají, zvednou se a vrátí se VYSOKO těsně za sebou
+// (jednou se skrčit). Nízké a vysoké se nikdy nemíchají.
 export const TALIRKY = {
   pocet: [2, 3, 3],
   napriah: 0.35,            // s – talířek se zaleskne v ruce (varování)
-  // s mezi talířky (podle vzteku). Při třech je to přesně polovina
-  // letu: ve vzduchu jsou vždy nejvýš dva a jde chytit pravidelný
-  // rytmus skok – skrčit – skok – skrčit.
-  mezi: [0.8, 1.2, 1.2],
-  doba: 2.4,                // s – let tam a zpět
-  odZdi: 60,                // px – kde se u zdi otočí
+  mezi: [0.85, 0.85, 0.75], // s mezi hody (skok trvá 0,6 s)
+  let: 0.95,                // s – let přes sál (jedním směrem)
+  zvednuti: 0.5,            // s – u zdi se zvednou (varování: teď se vrátí)
+  meziZpet: 0.22,           // s mezi vracejícími se talířky
   vyskaTam: 20,             // px nad zemí (střed) – letí tam (skok)
   vyskaZpet: 62,            // px nad zemí (střed) – letí zpátky (skrčení)
   polomer: 18,

@@ -5,9 +5,11 @@
 //   'odstup'  – je-li Sahur blízko, odklouže od něj,
 //   'napriah' – roztáhne ruce, v ruce se zaleskne talířek (varování),
 //   'hazeni'  – točí se v piruetě a jeden po druhém hází talířky
-//               ke vzdálenější zdi. Talířek letí TAM NÍZKO u země
-//               (přeskočit), u zdi se otočí a letí ZPÁTKY VÝŠ – ve
-//               výšce hlavy (skrčit se, nebo přeskočit). Pak ho chytí.
+//               ke vzdálenější zdi. Letí NÍZKO u země – každý přeskočit.
+//               U zdi se naskládají na sebe a počkají na poslední.
+//               Pak se společně zvednou (varování) a vrátí se těsně za
+//               sebou VE VÝŠCE HLAVY – stačí se jednou skrčit.
+// Kdo se schovává u zdi, toho zasáhnou čekající talířky.
 // =============================================================
 
 import { TALIRKY, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
@@ -20,16 +22,17 @@ export class Talirky {
     this.cas = 0;
     this.cilX = 0;
     this.zbyva = 0;
+    this.pocet = 0;
+    this.mezi = 0; // s mezi hody (pevné, i kdyby se vztek během útoku změnil)
     this.smerHodu = 1;
-    // První talířek se otočí kousek před zdí, další až u ní – u zdi
-    // se tak nedá celý útok přečkat.
-    this.prvni = true;
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = TALIRKY.napriah;
-    this.zbyva = TALIRKY.pocet[boss.vztek];
+    this.pocet = TALIRKY.pocet[boss.vztek];
+    this.mezi = TALIRKY.mezi[boss.vztek];
+    this.zbyva = this.pocet;
     this.cilX = boss.mistoOdstupu(hrac, 360);
     boss.ruce = 'roztazene';
     boss.drziTalirek = true;
@@ -70,10 +73,12 @@ export class Talirky {
       return false;
     }
     if (this.cas === 0 && this.zbyva > 0) {
-      svet.strelyBosse.push(new Talirek(boss.stredX + this.smerHodu * 40, this.smerHodu, this.prvni ? TALIRKY.odZdi : TALIRKY.polomer));
-      this.prvni = false;
+      svet.strelyBosse.push(new Talirek(
+        boss.stredX + this.smerHodu * 40, this.smerHodu,
+        this.pocet - this.zbyva, this.pocet, this.mezi,
+      ));
       this.zbyva -= 1;
-      this.cas = TALIRKY.mezi[boss.vztek];
+      this.cas = this.mezi;
       boss.drziTalirek = this.zbyva > 0;
     }
     return false;
@@ -81,21 +86,26 @@ export class Talirky {
 }
 
 /**
- * Talířek-bumerang. Poloha přímo podle času (ne po krocích):
- *   x = x0 + směr · D · sin(π · t / T)   – tam a zpět, u zdi nejpomalejší,
- *   výška přejde z nízké (tam) na vysokou (zpět) kolem otočky.
+ * Talířek. Poloha se počítá přímo z času od hodu:
+ *   let ke zdi → čekání na ostatní → zvednutí → let zpátky.
  */
 export class Talirek {
   /**
    * @param {number} x0 – odkud letí (a kam se vrátí)
    * @param {number} smer – 1 doprava, -1 doleva
-   * @param {number} odZdi – px od zdi, kde se otočí
+   * @param {number} poradi – kolikátý je (0 = první)
+   * @param {number} pocet – kolik jich baletka hodí celkem
+   * @param {number} mezi – s mezi hody
    */
-  constructor(x0, smer, odZdi) {
+  constructor(x0, smer, poradi, pocet, mezi) {
     this.x0 = x0;
     this.smer = smer;
-    const zed = smer === 1 ? SIRKA_PLATNA - odZdi : odZdi;
+    this.poradi = poradi;
+    const zed = smer === 1 ? SIRKA_PLATNA - TALIRKY.polomer : TALIRKY.polomer;
     this.vzdalenost = Math.abs(zed - x0);
+    // Kdy se začne zvedat: až ke zdi doletí i poslední talířek.
+    this.casZvednuti = (pocet - 1 - poradi) * mezi + TALIRKY.let;
+    this.casNavratu = this.casZvednuti + TALIRKY.zvednuti + poradi * TALIRKY.meziZpet;
     this.t = 0;
     this.x = x0;
     this.y = UROVEN_PODLAHY - TALIRKY.vyskaTam;
@@ -108,25 +118,34 @@ export class Talirek {
     return { x: this.x - r, y: this.y - r * 0.6, sirka: 2 * r, vyska: r * 1.2 };
   }
 
+  /** Letí právě? 1 = ke zdi, -1 = zpátky, 0 = čeká u zdi. */
+  get pohyb() {
+    if (this.t < TALIRKY.let) return 1;
+    return this.t > this.casNavratu ? -1 : 0;
+  }
+
   aktualizuj(dt) {
     this.t += dt;
-    const p = Math.min(this.t / TALIRKY.doba, 1); // 0 → 1
-    this.x = this.x0 + this.smer * this.vzdalenost * Math.sin(Math.PI * p);
-    // Výška: do 40 % letu nízko, od 60 % vysoko, mezi tím plynule.
-    const prechod = Math.min(Math.max((p - 0.4) / 0.2, 0), 1);
-    const hladce = prechod * prechod * (3 - 2 * prechod);
-    const vyska = TALIRKY.vyskaTam + (TALIRKY.vyskaZpet - TALIRKY.vyskaTam) * hladce;
-    this.y = UROVEN_PODLAHY - vyska;
-    if (p === 1) this.zivy = false; // chytila ho
+    const tam = Math.min(this.t / TALIRKY.let, 1);
+    const zpet = Math.min(Math.max((this.t - this.casNavratu) / TALIRKY.let, 0), 1);
+    this.x = this.x0 + this.smer * this.vzdalenost * (tam - zpet);
+    // U zdi leží na sobě (každý o kus výš), pak se zvednou do výšky hlavy.
+    const nahore = Math.min(Math.max((this.t - this.casZvednuti) / TALIRKY.zvednuti, 0), 1);
+    const hladce = nahore * nahore * (3 - 2 * nahore);
+    const nizko = TALIRKY.vyskaTam + (tam === 1 ? this.poradi * 10 : 0);
+    this.y = UROVEN_PODLAHY - (nizko + (TALIRKY.vyskaZpet - nizko) * hladce);
+    if (zpet === 1) this.zivy = false; // chytila ho
   }
 
   vykresli(ctx) {
-    // Talířek se točí (kmitá) a za sebou nechává tenkou šmouhu.
-    ctx.save();
-    ctx.globalAlpha = 0.3;
-    const zpet = this.t / TALIRKY.doba > 0.5;
-    vykresliTalirek(ctx, this.x - (zpet ? -1 : 1) * this.smer * 18, this.y, Math.sin(this.t * 40) * 0.25);
-    ctx.restore();
-    vykresliTalirek(ctx, this.x, this.y, Math.sin(this.t * 40) * 0.25);
+    // Talířek se točí (kmitá) a v letu za sebou nechává tenkou šmouhu.
+    const kmit = Math.sin(this.t * 40) * 0.25;
+    if (this.pohyb !== 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      vykresliTalirek(ctx, this.x - this.pohyb * this.smer * 18, this.y, kmit);
+      ctx.restore();
+    }
+    vykresliTalirek(ctx, this.x, this.y, kmit);
   }
 }

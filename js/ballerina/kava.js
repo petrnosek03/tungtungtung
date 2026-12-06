@@ -65,6 +65,11 @@ export class Kava {
     }
     this.cas = odectiCas(this.cas, dt);
     this.nadnes(boss);
+    // Dolila → šálek se narovná.
+    if (this.faze !== 'naklon' && this.faze !== 'liti') {
+      const krok = Math.min(Math.abs(boss.naklonHlavy), KAVA.rychlostHlavy * dt);
+      boss.naklonHlavy -= Math.sign(boss.naklonHlavy) * krok;
+    }
 
     // Káva Sahura zasáhla → hned opadne (a mléko je pryč).
     if (this.hladina.zasahla && (this.faze === 'liti' || this.faze === 'drzeni')) {
@@ -76,6 +81,7 @@ export class Kava {
     if (this.faze === 'naklon') {
       const t = 1 - this.cas / KAVA.naklon;
       boss.naklon = boss.smer * KAVA.uhelNaklonu * t;
+      boss.naklonHlavy = boss.smer * KAVA.uhelHlavy * t * t * (3 - 2 * t);
       boss.kavaTon = t;
       if (this.cas === 0) {
         this.faze = 'liti';
@@ -155,7 +161,7 @@ export class Kava {
 
   /** Káva baletku nadnáší: okraj šálku drží kousek nad hladinou. */
   nadnes(boss) {
-    const okrajNaZemi = UROVEN_PODLAHY - 261; // y okraje nakloněného šálku, když stojí
+    const okrajNaZemi = UROVEN_PODLAHY - 207; // y okraje nakloněného šálku, když stojí
     const zdvih = Math.max(0, okrajNaZemi + KAVA.salekNadHladinou - this.hladina.y);
     boss.y = UROVEN_PODLAHY - boss.vyska - zdvih;
   }
@@ -167,13 +173,7 @@ export class Kava {
     boss.postavNa(boss.stredX);
     boss.kavaTon = 0;
     boss.naklon = 0;
-  }
-
-  /** Jak moc je káva uprostřed šálku vzedmutá, 0–1 (kresba hrudky). */
-  get vzedmuti() {
-    if (this.faze === 'naklon') return 1 - this.cas / KAVA.naklon;
-    if (this.faze === 'liti' || this.faze === 'drzeni') return 1;
-    return this.faze === 'mleko' ? this.cas / MLEKO.beleni : 0;
+    boss.naklonHlavy = 0;
   }
 
   /** Teče právě káva ze šálku? (kresba proudu) */
@@ -379,60 +379,88 @@ export class HladinaKavy {
   }
 
   /**
-   * Káva ze šálku: uprostřed hladiny se vzedme hrudka (varování) a z ní
-   * pak tryská proud – obloukem PŘES okraj šálku, nedotkne se ho.
+   * Proud kávy ze šálku: přeteče přes nejnižší místo okraje a padá
+   * volným pádem (parabola). Jako skutečný proud je u okraje široký
+   * a pádem se zužuje. (Kávu UVNITŘ šálku kreslí ballerina.js.)
    */
   vykresliProud(ctx) {
     const utok = this.boss.utok;
-    if (!(utok instanceof Kava)) return;
-    const vzedmuti = utok.vzedmuti; // 0–1
-    if (vzedmuti === 0) return;
+    if (!(utok instanceof Kava) || !utok.tece) return;
     const s = this.boss.smer;
-    const stred = bodSalku(this.boss, 0, -308);
-    ctx.save();
-    ctx.strokeStyle = BARVY.hracObrys;
-    if (utok.tece) {
-      const vrchol = stred.y - 62;
-      const konecX = bodSalku(this.boss, s * 62, -310).x + s * 44;
-      // Proud na začátku teprve padá dolů (ne hned celý).
-      const konecY = Math.min(this.y + 4, stred.y + 1100 * this.cas);
-      for (const [barva, sirka, posun] of [[BARVY.hracObrys, 22, 0], [BARVY.kava, 16, 0], [BARVY.kavaSvetla, 4, 3]]) {
-        ctx.strokeStyle = barva;
-        ctx.lineWidth = sirka;
-        ctx.beginPath();
-        ctx.moveTo(stred.x, stred.y - 6);
-        ctx.bezierCurveTo(stred.x + s * 8, vrchol, konecX + posun, vrchol, konecX + posun, konecY);
-        ctx.stroke();
-      }
-      // Kde proud dopadá, rozběhnou se dvě vlnky pěny.
-      if (konecY >= this.y) {
-        ctx.fillStyle = BARVY.pena;
-        for (const strana of [-1, 1]) {
-          const t = (this.t * 2.2 + (strana + 1) / 4) % 1;
-          ctx.globalAlpha = 1 - t;
-          ctx.beginPath();
-          ctx.ellipse(konecX + strana * (12 + 34 * t), this.y - 2, 11, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
+    const okraj = bodSalku(this.boss, s * 57, -310);
+    // Čelo proudu na začátku teprve padá – má stejné zrychlení jako proud.
+    const konecY = Math.min(this.y + 5, okraj.y + (PAD_KAVY * this.cas * this.cas) / 2);
+    const dobaPadu = Math.sqrt((2 * (konecY - okraj.y)) / PAD_KAVY);
+    // Body levého a pravého kraje proudu odshora dolů.
+    const vnejsi = [];
+    const vnitrni = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = (dobaPadu * i) / 16;
+      const y = okraj.y + (PAD_KAVY * t * t) / 2;
+      // Dole se proud maličko vlní (čím níž, tím víc).
+      const vlneni = Math.sin(y / 26 - this.t * 22) * Math.min(t * 5, 1.6);
+      const x = okraj.x + s * 70 * t + vlneni;
+      const pul = 5.5 + 7 * Math.exp(-t * 9);
+      vnejsi.push([x + s * pul, y - (i === 0 ? 7 : 0)]);
+      vnitrni.push([x - s * pul, y + (i === 0 ? 3 : 0)]);
     }
-    // Hrudka (zakryje začátek proudu): kopeček kávy, lehce pulzuje.
-    ctx.translate(stred.x, stred.y);
-    ctx.rotate(this.boss.naklon);
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
+    // Začátek leží uvnitř šálku, ať proud plynule naváže na kávu v něm.
+    const uvnitr = bodSalku(this.boss, s * 40, -310);
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.fillStyle = BARVY.kava;
     ctx.beginPath();
-    ctx.ellipse(0, 3, 24, (20 + Math.sin(this.t * 14) * 2) * vzedmuti, 0, Math.PI, Math.PI * 2);
+    ctx.moveTo(uvnitr.x, uvnitr.y + 4);
+    ctx.quadraticCurveTo(okraj.x, okraj.y - 14, ...vnejsi[0]);
+    for (const bod of vnejsi) ctx.lineTo(...bod);
+    for (const bod of vnitrni.slice().reverse()) ctx.lineTo(...bod);
+    ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+    // Obrys jen po stranách – nahoře navazuje na kávu, dole na hladinu.
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 2.5;
+    for (const strana of [vnejsi, vnitrni]) {
+      ctx.beginPath();
+      for (const bod of strana) ctx.lineTo(...bod);
+      ctx.stroke();
+    }
+    // Tenký odlesk, který se směrem dolů ztrácí.
+    const lesk = ctx.createLinearGradient(0, okraj.y, 0, okraj.y + 150);
+    lesk.addColorStop(0, 'rgba(214, 160, 104, 0.9)');
+    lesk.addColorStop(1, 'rgba(214, 160, 104, 0)');
+    ctx.strokeStyle = lesk;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 3, 24, 5, 0, 0, Math.PI);
-    ctx.fill();
+    for (let i = 1; i <= 16; i++) ctx.lineTo(vnejsi[i][0] - s * 5, vnejsi[i][1]);
+    ctx.stroke();
+    // Kde proud dopadá: kapky odskakují obloukem a po hladině se
+    // rozbíhají kruhy.
+    if (konecY >= this.y) {
+      const x = okraj.x + s * 70 * dobaPadu;
+      ctx.strokeStyle = BARVY.kavaSvetla;
+      for (let i = 0; i < 2; i++) {
+        const t = (this.t * 1.4 + i / 2) % 1;
+        ctx.globalAlpha = 1 - t;
+        ctx.beginPath();
+        ctx.ellipse(x, this.y, 12 + 46 * t, 3 + 5 * t, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) {
+        const t = (this.t * 2.3 + i * 0.37) % 1;
+        const smer = ((i * 7) % 5) - 2; // různě do stran
+        ctx.beginPath();
+        ctx.arc(x + smer * 15 * t + Math.sign(smer || 1) * 6, this.y - (14 + i * 4) * 4 * t * (1 - t), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 }
+
+/** Zrychlení padající kávy (px/s²) – pomalejší než Sahur, ať proud vynikne. */
+const PAD_KAVY = 1800;
 
 /** Barva kávy [r, g, b] smíchaná s mlékem (podil 0 = káva, 1 = bílá). */
 function smichej(kava, podil, pruhlednost) {
@@ -443,13 +471,17 @@ function smichej(kava, podil, pruhlednost) {
 
 /**
  * Bod šálku v souřadnicích světa. Místní souřadnice jsou jako v kresbě
- * baletky (počátek na špičce nohy, okraj šálku na ±62, -310); celá
- * kresba je otočená o úklon.
+ * baletky (počátek na špičce nohy, okraj šálku na ±62, -310). Nejdřív
+ * se otočí samotný šálek kolem krku (naklonHlavy), pak celé tělo kolem
+ * špičky nohy (naklon).
  */
 function bodSalku(boss, lx, ly) {
-  const a = boss.naklon;
-  return {
-    x: boss.stredX + lx * Math.cos(a) - ly * Math.sin(a),
-    y: boss.spodek + lx * Math.sin(a) + ly * Math.cos(a),
-  };
+  const krk = -214;
+  const hlava = otoc(lx, ly - krk, boss.naklonHlavy);
+  const telo = otoc(hlava.x, hlava.y + krk, boss.naklon);
+  return { x: boss.stredX + telo.x, y: boss.spodek + telo.y };
+}
+
+function otoc(x, y, uhel) {
+  return { x: x * Math.cos(uhel) - y * Math.sin(uhel), y: x * Math.sin(uhel) + y * Math.cos(uhel) };
 }

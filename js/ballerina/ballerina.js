@@ -18,7 +18,7 @@
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
 // =============================================================
 
-import { BALLERINA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { BALLERINA, KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { prekryvaji } from '../kolize.js';
 import { MlekoPredmet } from './mleko.js';
@@ -72,6 +72,7 @@ export class Ballerina extends Boss {
     this.uhelRuky = 0;      // ruka se stuhou: úhel (rad), kam míří
     this.toceni = 0;        // pirueta: úhel otočení (rad); 0 = čelem k nám
     this.naklon = 0;        // úklon kolem špičky (rad)
+    this.naklonHlavy = 0;   // o kolik víc je nakloněný samotný šálek (lití kávy)
     this.sedi = false;      // sedí na zemi (po porážce)
     this.bublina = null;    // znaky nad hlavou ("♪", "?!")
     this.omamena = false;   // hvězdičky kolem šálku
@@ -285,7 +286,9 @@ export class Ballerina extends Boss {
     // Šálek se při piruetě neztenčuje tolik (je kulatý) – jen trochu.
     ctx.save();
     ctx.scale(0.75 + 0.25 * Math.abs(sx), 1);
-    this.vykresliSalek(ctx, B, hrudY - 12, zepredu);
+    ctx.translate(0, hrudY - 12);
+    ctx.rotate(this.naklonHlavy); // šálek se naklání kolem krku
+    this.vykresliSalek(ctx, B, 0, zepredu);
     ctx.restore();
 
     ctx.restore();
@@ -450,9 +453,9 @@ export class Ballerina extends Boss {
   vykresliSalek(ctx, B, spodekY, zepredu) {
     const vrchY = spodekY - 96;
     const s = this.smer;
-    // Ucho (na straně, kam se kouká).
+    // Ucho vzadu (proti směru pohledu) – vpředu by přes něj tekla káva.
     ctx.beginPath();
-    ctx.ellipse(s * 62, vrchY + 40, 22, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse(-s * 62, vrchY + 40, 22, 26, 0, 0, Math.PI * 2);
     ctx.lineWidth = 10;
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.stroke();
@@ -490,6 +493,8 @@ export class Ballerina extends Boss {
     ctx.bezierCurveTo(-16, vrchY - 2, -8, vrchY - 8, 0, vrchY - 3);
     ctx.bezierCurveTo(8, vrchY - 8, 16, vrchY - 2, 0, vrchY + 6);
     ctx.fill();
+
+    if (this.naklonHlavy !== 0) this.vykresliHladinuVSalku(ctx, B, vrchY);
 
     if (!zepredu) return;
     // Obličej, mírně posunutý ke směru pohledu.
@@ -550,6 +555,36 @@ export class Ballerina extends Boss {
         hvezda(ctx, Math.cos(uhel) * 80, vrchY - 20 + Math.sin(uhel) * 12, 10);
       }
     }
+  }
+
+  /**
+   * Nakloněný šálek: je vidět vnitřek a hladina kávy v něm zůstává
+   * VODOROVNÁ (jako doopravdy) – káva se přelije k nižšímu okraji.
+   */
+  vykresliHladinuVSalku(ctx, B, vrchY) {
+    const mira = Math.min(Math.abs(this.naklonHlavy) / KAVA.uhelHlavy, 1);
+    const uhel = this.naklon + this.naklonHlavy;
+    ctx.save();
+    ctx.translate(0, vrchY);
+    // Otvor šálku se k nám trochu víc otevře.
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 62, 14 + 6 * mira, 0, 0, Math.PI * 2);
+    ctx.fillStyle = B.salek;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 55, 10 + 6 * mira, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.cukrStin; // vnitřní stěna ve stínu
+    ctx.fill();
+    ctx.clip();
+    // Zpátky do vodorovna: káva je všechno pod rovnou čárou hladiny.
+    ctx.rotate(-uhel);
+    const hladina = -60 * Math.abs(Math.sin(uhel)) * (1 - 0.65 * mira) - 12 * (1 - mira);
+    ctx.fillStyle = BARVY.kava;
+    ctx.fillRect(-90, hladina, 180, 160);
+    ctx.fillStyle = BARVY.kavaSvetla; // pěna u hladiny
+    ctx.fillRect(-90, hladina, 180, 5);
+    ctx.restore();
   }
 
   /** Vsedě na zemi (po porážce): tutu na zemi, nohy před sebou. */
