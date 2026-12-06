@@ -595,20 +595,12 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  // Jak dlouho je čas zpomalený: "zaklad" platí pro mezeru ve vzdálenosti
-  // "proVzdalenost". K vzdálenější mezeře se běží déle, proto je
-  // zpomalení delší, k bližší kratší – těžké je to pak skoro stejně.
-  zpomaleni: {
-    zaklad: [0.32, 0.22],   // s
-    proVzdalenost: [440, 390], // px
-    rychlost: 700,          // px/s – Sahurův běh s kotouly
-    nejmin: 0.12,           // s
-  },
+  zpomaleni: [0.42, 0.39],  // s – jak dlouho je čas zpomalený (vždy stejně)
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
   mezera: [74, 60],     // px – jediné bezpečné místo (Sahur má 40)
-  // Mezera je náhodně v okně širokém 70 % sálu. Sahur je uprostřed
-  // něj (35 % na každou stranu); u zdi je okno celé na druhé straně.
-  oknoMezery: SIRKA_PLATNA * 0.7,
+  // Jak daleko od Sahura mezera je (náhodně vlevo nebo vpravo). Času je
+  // vždy stejně, proto nesmí být jednou hned vedle a podruhé přes celý sál.
+  vzdalenostMezery: [320, 560], // px
   mezeraOdZdi: 70,          // px
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí

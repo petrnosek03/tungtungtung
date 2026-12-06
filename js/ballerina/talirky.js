@@ -168,7 +168,7 @@ export class Strepy {
     this.skodi = false;
     const mezera = TALIRKY.mezera[boss.vztek];
     this.mezeraX = vyberMezeru(boss, hrac);
-    this.zpomaleni = delkaZpomaleni(boss, hrac, this.mezeraX); // s, kolik ho ještě zbývá
+    this.zpomaleni = TALIRKY.zpomaleni[boss.vztek]; // s, kolik ho ještě zbývá
     this.kusy = [];
     const pocet = TALIRKY.strepu;
     for (let i = 0; i < pocet; i++) {
@@ -308,25 +308,28 @@ class Strep {
   }
 }
 
-/** Střed mezery: náhodně v okně kolem Sahura, ale ne u baletky ani za ní. */
+/**
+ * Střed mezery: vlevo nebo vpravo od Sahura ve vzdálenosti
+ * TALIRKY.vzdalenostMezery, ale ne u zdi, u baletky ani za ní.
+ */
 function vyberMezeru(boss, hrac) {
   const sahur = hrac.x + hrac.sirka / 2;
-  // Okno se vejde do sálu: u zdi se celé posune na druhou stranu.
-  const okno = TALIRKY.oknoMezery;
-  let od = Math.min(Math.max(sahur - okno / 2, 0), SIRKA_PLATNA - okno);
-  let do_ = od + okno;
-  od = Math.max(od, TALIRKY.mezeraOdZdi);
-  do_ = Math.min(do_, SIRKA_PLATNA - TALIRKY.mezeraOdZdi);
-  if (sahur > boss.stredX) od = Math.max(od, boss.stredX + TALIRKY.mezeraOdBaletky);
-  else do_ = Math.min(do_, boss.stredX - TALIRKY.mezeraOdBaletky);
-  if (od < do_) return od + boss.nahoda() * (do_ - od);
-  // Na jeho straně není místo → zůstane nad Sahurem.
-  return Math.min(Math.max(sahur, TALIRKY.mezeraOdZdi), SIRKA_PLATNA - TALIRKY.mezeraOdZdi);
-}
+  const [blizko, daleko] = TALIRKY.vzdalenostMezery;
+  // Kde v sále mezera smí být.
+  let nejmin = TALIRKY.mezeraOdZdi;
+  let nejvic = SIRKA_PLATNA - TALIRKY.mezeraOdZdi;
+  if (sahur > boss.stredX) nejmin = boss.stredX + TALIRKY.mezeraOdBaletky;
+  else nejvic = boss.stredX - TALIRKY.mezeraOdBaletky;
 
-/** Na jak dlouho se zpomalí čas: podle toho, jak daleko mezera je. */
-function delkaZpomaleni(boss, hrac, mezeraX) {
-  const { zaklad, proVzdalenost, rychlost, nejmin } = TALIRKY.zpomaleni;
-  const vzdalenost = Math.abs(mezeraX - (hrac.x + hrac.sirka / 2));
-  return Math.max(zaklad[boss.vztek] + (vzdalenost - proVzdalenost[boss.vztek]) / rychlost, nejmin);
+  // Úsek vlevo a úsek vpravo, oříznuté na povolené místo.
+  const useky = [
+    [Math.max(sahur - daleko, nejmin), Math.min(sahur - blizko, nejvic)],
+    [Math.max(sahur + blizko, nejmin), Math.min(sahur + daleko, nejvic)],
+  ].filter(([od, do_]) => od < do_);
+  // Nikde není místo → zůstane nad Sahurem.
+  if (useky.length === 0) {
+    return Math.min(Math.max(sahur, TALIRKY.mezeraOdZdi), SIRKA_PLATNA - TALIRKY.mezeraOdZdi);
+  }
+  const [od, do_] = useky[Math.floor(boss.nahoda() * useky.length)];
+  return od + boss.nahoda() * (do_ - od);
 }
