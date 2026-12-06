@@ -7,7 +7,8 @@
 //             "době" se rozsvítí všechna kromě jednoho; na konci doby
 //             rozsvícená prkna vzplanou. Jediné tmavé (bezpečné) prkno
 //             je náhodně jedno nebo dvě prkna od Sahura – ale nikdy
-//             u baletky (pak ho vede o dvě prkna zpátky od ní).
+//             u baletky (pak ho vede o dvě prkna zpátky od ní). Hned
+//             na začátku je nejvýš jedno prkno daleko.
 //   Baletka mezitím tančí piruety vzadu – dotek s ní nezraňuje.
 // =============================================================
 
@@ -101,9 +102,9 @@ export class ParketValciku {
     const krok = (this.boss.nahoda() < 0.5 ? 1 : 2) * (this.boss.nahoda() < 0.5 ? 1 : -1);
     const smer = Math.sign(krok);
     // Pořadí, v jakém kroky zkoušíme; platí první, který jde.
-    const kroky = this.jeUBaletky(prkno, prkno + krok)
-      ? [-smer * 2, -smer, smer, smer * 2]
-      : [krok, -krok, -smer, smer, smer * 2, -smer * 2];
+    let kroky = [krok, -krok, -smer, smer, smer * 2, -smer * 2];
+    if (doba === 0) kroky = [smer, -smer, 0]; // první doba: nejvýš jedno prkno
+    else if (this.jeUBaletky(prkno, prkno + krok)) kroky = [-smer * 2, -smer, smer, smer * 2];
     const jde = (k) => prkno + k >= 0 && prkno + k < this.pocetPrken && !this.jeUBaletky(prkno, prkno + k);
     this.bezpecne = prkno + kroky.find(jde);
   }

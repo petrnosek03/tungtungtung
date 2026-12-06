@@ -601,9 +601,9 @@ export const TALIRKY = {
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
   zpomaleni: [0.32, 0.28, 0.22], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
-  mezera: [82, 75, 68],     // px – jediné bezpečné místo (Sahur má 40)
+  mezera: [77, 70, 63],     // px – jediné bezpečné místo (Sahur má 40)
   // px – jak daleko od něj je (od, do). Pěšky se tam většinou nestihne, s kotoulem ano.
-  mezeraOdSahura: [[370, 410], [350, 390], [320, 360]],
+  mezeraOdSahura: [[385, 425], [365, 405], [335, 375]],
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí
 };
@@ -632,6 +632,13 @@ export const NOTY = {
   // Velká nota: dutý ovál od země až do výšky vysoké noty.
   velkaPulSirka: 26,        // px – polovina šířky zásahu
   velkaVyska: 68,           // px – od země nahoru (= vysoká nota + poloměr)
+  // V každé polovině melodie baletka jednou přeskočí letící míček.
+  skok: {
+    doba: 0.7,              // s
+    vyska: 190,             // px
+    predMickem: 0.2,        // s – jak dlouho předem se odrazí
+    preskociDo: 130,        // px – vyšší míček by nepřeskočila
+  },
 };
 
 // Útok "grand jeté": velký skok obloukem na místo, kde Sahur stál.
