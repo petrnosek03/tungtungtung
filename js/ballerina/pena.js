@@ -2,41 +2,51 @@
 // pena.js – útok "pěna": bubliny mléčné pěny ze šálku
 // =============================================================
 // Průběh:
+//   'odstup'   – odklouže na druhou půlku sálu, dál od Sahura,
 //   'poklona'  – hluboce se ukloní (šálek se nakloní k Sahurovi),
 //   'bubliny'  – ze šálku jedna po druhé vyletí bubliny pěny,
 //   'dotanec'  – chvilku se dotáčí, pak útok končí.
 // Bubliny plují za Sahurem a jedna po druhé na něj vyrazí: zachvějí
 // se a zrůžoví (zamíří), pak prudce vyletí tam, kde Sahur byl,
-// a na konci výpadu samy prasknou.
-// Uskočit, nebo kotoulem skrz bublinu (praskne neškodně).
-// Míček bublinu rozprskne (ale bosse pak netrefí). Když jedna bublina
-// Sahura zasáhne, prasknou všechny.
+// a prasknou, až když dopadnou na podlahu nebo do zdi.
+// Uskočit, nebo kotoulem skrz bublinu (praskne o něj neškodně).
+// Když jedna Sahura zasáhne, ostatní už ho nezraní.
 // =============================================================
 
-import { PENA, BARVY, UROVEN_PODLAHY } from '../config.js';
+import { PENA, BARVY, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { prekryvaji } from '../kolize.js';
 
 export class Pena {
   constructor() {
-    this.faze = 'poklona';
+    this.faze = 'odstup';
     this.cas = 0;
+    this.cilX = 0;
     this.zbyva = 0;
     this.vypusteno = 0;
-    // Společný stav bublin jednoho útoku: zasáhne-li jedna, prasknou všechny.
-    this.skupina = { praskla: false };
+    // Společný stav bublin jednoho útoku: zasáhne-li jedna, ostatní už nezraní.
+    this.skupina = { zasahla: false };
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = PENA.poklona;
     this.zbyva = PENA.pocet[boss.vztek];
-    boss.otocSeK(hrac);
+    const sahurVlevo = hrac.x + hrac.sirka / 2 < SIRKA_PLATNA / 2;
+    this.cilX = sahurVlevo ? SIRKA_PLATNA - PENA.odZdi : PENA.odZdi;
     boss.ruce = 'poklona';
     boss.noha = { typ: 'arabeska', mira: 0 };
   }
 
   aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'odstup') {
+      if (boss.klouzej(this.cilX, dt)) {
+        boss.toceni = 0;
+        boss.otocSeK(hrac);
+        this.faze = 'poklona';
+      }
+      return false;
+    }
     this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'poklona') {
@@ -75,7 +85,7 @@ export class Pena {
 
 /**
  * Bublina mléčné pěny: pluje za Sahurem, pak na něj jednou vyrazí
- * a na konci výpadu praskne. Stav pohybu:
+ * a o podlahu nebo zeď praskne. Stav pohybu:
  *   'plove'  – líně se stáčí za Sahurem,
  *   'miri'   – zastaví se, chvěje se a růžoví (varování),
  *   'vypad'  – letí rovně a rychle na místo, kde Sahur byl.
@@ -88,7 +98,7 @@ export class Bublina {
    * @param {number} rozptyl – odchylka směru výletu (rad)
    * @param {import('../hrac.js').Hrac} hrac – za kým pluje
    * @param {number} doVypadu – s do prvního výpadu
-   * @param {{praskla: boolean}} skupina – sdílená s ostatními bublinami útoku
+   * @param {{zasahla: boolean}} skupina – sdílená s ostatními bublinami útoku
    */
   constructor(x, y, smer, rozptyl, hrac, doVypadu, skupina) {
     this.x = x;
@@ -119,18 +129,18 @@ export class Bublina {
 
   /**
    * Dotkne-li se Sahura, zraní ho a praskne (i když je v kotoulu).
-   * Je-li to opravdový zásah (Sahur není v kotoulu), prasknou všechny.
+   * Po opravdovém zásahu (Sahur nebyl v kotoulu) už ostatní nezraní.
    * Praskne až v dalším kroku – svet.js po této funkci ještě kontroluje
    * "skodi", a ten musí v tomhle kroku zůstat true.
    */
   zasahuje(hrac) {
-    if (!this.skodi || !prekryvaji(this.hitbox, hrac)) return false;
+    if (!this.skodi || this.skupina.zasahla || !prekryvaji(this.hitbox, hrac)) return false;
     this.trefila = true;
-    if (!hrac.nezranitelny) this.skupina.praskla = true;
+    if (!hrac.nezranitelny) this.skupina.zasahla = true;
     return true;
   }
 
-  /** Praskne (dotek, míček, konec života). */
+  /** Praskne (o Sahura, podlahu nebo zeď). */
   praskni() {
     this.skodi = false;
     this.praskani = 0.2;
@@ -138,7 +148,7 @@ export class Bublina {
 
   aktualizuj(dt) {
     this.t += dt;
-    if ((this.trefila || this.skupina.praskla) && this.skodi) this.praskni();
+    if (this.trefila && this.skodi) this.praskni();
     if (!this.skodi) {
       this.praskani = odectiCas(this.praskani, dt);
       this.zivy = this.praskani > 0;
@@ -155,7 +165,6 @@ export class Bublina {
       // Stojí a chvěje se; pak vyrazí přímo na Sahura (směr se zamkne).
       if (this.casPohybu === 0) {
         this.pohyb = 'vypad';
-        this.casPohybu = PENA.delkaVypadu;
         this.vx = (dx / d) * PENA.rychlostVypadu;
         this.vy = (dy / d) * PENA.rychlostVypadu;
       }
@@ -164,7 +173,9 @@ export class Bublina {
     if (this.pohyb === 'vypad') {
       this.x += this.vx * dt;
       this.y += this.vy * dt;
-      if (this.casPohybu === 0 || this.y > UROVEN_PODLAHY) this.praskni();
+      const r = PENA.polomer;
+      const uZdi = this.x < r || this.x > SIRKA_PLATNA - r;
+      if (uZdi || this.y > UROVEN_PODLAHY - r || this.y < -r) this.praskni();
       return;
     }
     // 'plove' – po čase zamíří.

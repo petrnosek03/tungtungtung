@@ -164,11 +164,11 @@ export class Strepy {
    */
   constructor(x, boss, hrac) {
     this.t = 0;                                    // čas střepů
-    this.zpomaleni = TALIRKY.zpomaleni[boss.vztek]; // s, kolik ho ještě zbývá
     this.zivy = true;
     this.skodi = false;
     const mezera = TALIRKY.mezera[boss.vztek];
     this.mezeraX = vyberMezeru(boss, hrac);
+    this.zpomaleni = delkaZpomaleni(boss, hrac, this.mezeraX); // s, kolik ho ještě zbývá
     this.kusy = [];
     const pocet = TALIRKY.strepu;
     for (let i = 0; i < pocet; i++) {
@@ -308,18 +308,25 @@ class Strep {
   }
 }
 
-/** Střed mezery: daleko od Sahura (musí použít kotoul), ale ne u baletky. */
+/** Střed mezery: náhodně v okně kolem Sahura, ale ne u baletky ani za ní. */
 function vyberMezeru(boss, hrac) {
   const sahur = hrac.x + hrac.sirka / 2;
-  const [od, do_] = TALIRKY.mezeraOdSahura[boss.vztek];
-  const vzdalenost = od + boss.nahoda() * (do_ - od);
-  const smer = boss.nahoda() < 0.5 ? 1 : -1;
-  const jde = (x) => x > 70 && x < SIRKA_PLATNA - 70
-    && Math.abs(x - boss.stredX) > TALIRKY.mezeraOdBaletky
-    && Math.sign(x - boss.stredX) === Math.sign(sahur - boss.stredX);
-  for (const x of [sahur + smer * vzdalenost, sahur - smer * vzdalenost, sahur + smer * od, sahur - smer * od]) {
-    if (jde(x)) return x;
-  }
-  // Málo místa na obou stranách → zůstane nad Sahurem.
-  return Math.min(Math.max(sahur, 70), SIRKA_PLATNA - 70);
+  // Okno se vejde do sálu: u zdi se celé posune na druhou stranu.
+  const okno = TALIRKY.oknoMezery;
+  let od = Math.min(Math.max(sahur - okno / 2, 0), SIRKA_PLATNA - okno);
+  let do_ = od + okno;
+  od = Math.max(od, TALIRKY.mezeraOdZdi);
+  do_ = Math.min(do_, SIRKA_PLATNA - TALIRKY.mezeraOdZdi);
+  if (sahur > boss.stredX) od = Math.max(od, boss.stredX + TALIRKY.mezeraOdBaletky);
+  else do_ = Math.min(do_, boss.stredX - TALIRKY.mezeraOdBaletky);
+  if (od < do_) return od + boss.nahoda() * (do_ - od);
+  // Na jeho straně není místo → zůstane nad Sahurem.
+  return Math.min(Math.max(sahur, TALIRKY.mezeraOdZdi), SIRKA_PLATNA - TALIRKY.mezeraOdZdi);
+}
+
+/** Na jak dlouho se zpomalí čas: podle toho, jak daleko mezera je. */
+function delkaZpomaleni(boss, hrac, mezeraX) {
+  const { zaklad, proVzdalenost, rychlost, nejmin } = TALIRKY.zpomaleni;
+  const vzdalenost = Math.abs(mezeraX - (hrac.x + hrac.sirka / 2));
+  return Math.max(zaklad[boss.vztek] + (vzdalenost - proVzdalenost[boss.vztek]) / rychlost, nejmin);
 }

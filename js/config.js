@@ -592,11 +592,21 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [0.32, 0.22], // s – jak dlouho je čas zpomalený
+  // Jak dlouho je čas zpomalený: "zaklad" platí pro mezeru ve vzdálenosti
+  // "proVzdalenost". K vzdálenější mezeře se běží déle, proto je
+  // zpomalení delší, k bližší kratší – těžké je to pak skoro stejně.
+  zpomaleni: {
+    zaklad: [0.32, 0.22],   // s
+    proVzdalenost: [440, 390], // px
+    rychlost: 700,          // px/s – Sahurův běh s kotouly
+    nejmin: 0.12,           // s
+  },
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
   mezera: [74, 60],     // px – jediné bezpečné místo (Sahur má 40)
-  // px – jak daleko od něj je (od, do). Pěšky se tam většinou nestihne, s kotoulem ano.
-  mezeraOdSahura: [[420, 460], [370, 410]],
+  // Mezera je náhodně v okně širokém 70 % sálu. Sahur je uprostřed
+  // něj (35 % na každou stranu); u zdi je okno celé na druhé straně.
+  oknoMezery: SIRKA_PLATNA * 0.7,
+  mezeraOdZdi: 70,          // px
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí
 };
@@ -670,12 +680,12 @@ export const VALCIK = {
 
 // Útok "pěna": ukloní se a ze šálku vyletí bubliny mléčné pěny.
 // Plují za Sahurem a jedna po druhé na něj vyrazí (zamíří → výpad),
-// po výpadu samy prasknou. Uskočit nebo kotoulem skrz ni. Míček
-// bublinu rozprskne (ale nezraní bosse). Zasáhne-li jedna Sahura,
-// prasknou všechny.
+// prasknou až o podlahu nebo zeď. Uskočit nebo kotoulem skrz ni.
+// Zasáhne-li jedna Sahura, ostatní už nezraní.
 // Celý útok je krátký: baletka při něm stojí a dala by se moc dlouho
 // trefovat. Mezi výpady je ale čas na další kotoul (0,45 s).
 export const PENA = {
+  odZdi: SIRKA_PLATNA * 0.25, // px – kde stojí (vždy na opačné půlce než Sahur)
   poklona: 0.265,           // s
   pocet: [3, 4],
   mezi: 0.1,                // s mezi bublinami
@@ -684,7 +694,6 @@ export const PENA = {
   odstupVypadu: 0.4,        // s – o kolik později vyrazí každá další (+ mezi)
   zamireni: 0.27,           // s – zachvěje se a zrůžoví (varování)
   rychlostVypadu: 1880,     // px/s
-  delkaVypadu: 0.41,        // s – pak sama praskne
   polomer: 22,
   vyletRychlost: 600,       // px/s – vyletí ze šálku nahoru do stran
 };

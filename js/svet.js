@@ -121,16 +121,6 @@ export function aktualizujSvet(dt, svet, hrac) {
   // --- Míčky (a raketa): posunout a zkontrolovat zásah bosse ---
   for (const mic of svet.micky) {
     mic.aktualizuj(dt);
-    // Míček, který narazí do bubliny pěny (Ballerina), ji rozprskne
-    // a sám se o ni rozbije – na bosse už nedoletí.
-    if (mic.zivy && !mic.sestreli) {
-      const bublina = svet.strelyBosse.find((strela) => strela.praskni && strela.skodi
-        && prekryvaji(mic.hitbox, strela.hitbox));
-      if (bublina !== undefined) {
-        bublina.praskni();
-        mic.zivy = false;
-      }
-    }
     // Raketa se počítá jen s trupem letadla (boss.hitboxTela),
     // míček s tím, co boss určí (boss.hitboxMicku – obvykle celé tělo).
     const cil = mic.sestreli ? boss.hitboxTela : boss.hitboxMicku;
