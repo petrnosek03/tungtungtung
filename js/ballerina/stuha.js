@@ -66,11 +66,13 @@ export class Stuha {
     }
     // Hotovo, až dozní poslední pás.
     if (this.zbyva > 0 || this.posledniPas.zivy) return false;
-    const finta = this.noty === null && boss.vztek >= STUHA.fintaOdVzteku && boss.nahoda() < STUHA.sanceFinty;
-    if (!finta) return true;
+    if (this.noty !== null || boss.vztek < STUHA.fintaOdVzteku || boss.nahoda() >= STUHA.sanceFinty) return true;
+    const noty = new Noty();
+    if (Math.abs(noty.kamKlouze(boss, hrac) - boss.stredX) < STUHA.posunFinty) return true;
     boss.postoj();
-    this.noty = new Noty();
+    this.noty = noty;
     this.noty.zacni(boss, svet, hrac);
+    this.noty.cas = STUHA.gestoFinty;
     this.faze = this.noty.faze;
     return false;
   }

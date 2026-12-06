@@ -568,7 +568,11 @@ export const STUHA = {
   // Od vzteku 1 někdy přijde třetí švih mimo rytmus: baletka začne
   // jako na noty, ale místo not švihne.
   fintaOdVzteku: 1,
-  sanceFinty: 0.5,
+  sanceFinty: 0.6,
+  // Finta nesmí vypadat jako třetí švih v řadě: jen když má kam
+  // odklouzat, a gesto drží déle než u opravdových not.
+  posunFinty: 200,          // px – aspoň tak daleko odklouže
+  gestoFinty: 0.7,          // s
   varovani: 0.42,           // s – jak dlouho je pás vidět, než švihne
   // Švih zraňuje jen chvilku: kotoul (nezranitelnost 0,2 s) se pak dá
   // zmáčknout v okně ~0,1 s před švihem. Delší švih okno zužuje.
@@ -658,7 +662,7 @@ export const VALCIK = {
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
   // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [0.835, 0.835, 0.775],
+  doba: [0.873, 0.873, 0.81],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
