@@ -8,7 +8,7 @@
 //               stuha prudce švihne. Pás je široký a vysoký – vyjít
 //               z něj včas nejde a přeskočit taky ne. Je potřeba
 //               trefit KOTOUL (nezranitelnost) přesně do švihu.
-//   Finta (v zuřivosti, ne vždy) – pak odklouže ke zdi a začne jako
+//   Finta (v zuřivosti první stuha a pak každá druhá) – pak odklouže ke zdi a začne jako
 //               útok noty ('odstup', 'gesto'), ale místo první noty
 //               přijde ještě jeden švih.
 // Každý pás je samostatný objekt (PasStuhy) v svet.strelyBosse.
@@ -66,13 +66,14 @@ export class Stuha {
     }
     // Hotovo, až dozní poslední pás.
     if (this.zbyva > 0 || this.posledniPas.zivy) return false;
-    if (this.noty !== null || !boss.zurivy || boss.nahoda() >= STUHA.sanceFinty) return true;
-    const noty = new Noty();
-    if (Math.abs(noty.kamKlouze(boss, hrac) - boss.stredX) < STUHA.posunFinty) return true;
+    if (this.noty !== null || !boss.zurivy) return true;
+    boss.stuhVZurivosti += 1;
+    if (boss.stuhVZurivosti % 2 === 0) return true; // finta jen při 1., 3., 5.…
     boss.postoj();
-    this.noty = noty;
+    this.noty = new Noty();
     this.noty.zacni(boss, svet, hrac);
-    this.noty.cas = STUHA.gestoFinty;
+    const klouze = Math.abs(this.noty.cilX - boss.stredX) >= STUHA.posunFinty;
+    this.noty.cas = klouze ? STUHA.gestoFinty : STUHA.gestoFintyNaMiste;
     this.faze = this.noty.faze;
     return false;
   }

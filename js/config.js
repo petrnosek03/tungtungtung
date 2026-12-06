@@ -559,13 +559,15 @@ export const KAVA = {
 export const STUHA = {
   napriah: 0.3,             // s – zvedne ruku se stuhou (varování)
   pocet: 2,                 // kolik švihů za útok
-  // V zuřivosti někdy přijde třetí švih mimo rytmus: baletka začne
+  // V zuřivosti při první stuze (a pak při každé druhé) přijde třetí
+  // švih mimo rytmus: baletka začne
   // jako na noty, ale místo not švihne.
-  sanceFinty: 0.6,
-  // Finta nesmí vypadat jako třetí švih v řadě: jen když má kam
-  // odklouzat, a gesto drží déle než u opravdových not.
-  posunFinty: 200,          // px – aspoň tak daleko odklouže
+  // Finta nesmí vypadat jako třetí švih v řadě: gesto drží
+  // déle než u opravdových not – a ještě déle, když už stojí u zdi
+  // a nikam neklouže.
   gestoFinty: 0.7,          // s
+  gestoFintyNaMiste: 1.1,   // s
+  posunFinty: 200,          // px – kratší klouzání se nepočítá
   varovani: 0.42,           // s – jak dlouho je pás vidět, než švihne
   // Švih zraňuje jen chvilku: kotoul (nezranitelnost 0,2 s) se pak dá
   // zmáčknout v okně ~0,1 s před švihem. Delší švih okno zužuje.

@@ -36,7 +36,7 @@ export class Noty {
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = NOTY.gesto;
-    this.cilX = this.kamKlouze(boss, hrac);
+    this.cilX = boss.mistoUKraje(hrac, 420);
     boss.ruce = 'nahoru';
     // Druhy not předem: náhodně, ale aspoň jedna nízká a jedna vysoká.
     const pocet = NOTY.pocet[boss.vztek];
@@ -57,11 +57,6 @@ export class Noty {
     }
     this.osnova = new Osnova();
     svet.strelyBosse.push(this.osnova);
-  }
-
-  /** Odkud bude hrát: u zdi, dál od Sahura (x středu baletky). */
-  kamKlouze(boss, hrac) {
-    return boss.mistoUKraje(hrac, 420);
   }
 
   aktualizuj(dt, boss, svet, hrac) {

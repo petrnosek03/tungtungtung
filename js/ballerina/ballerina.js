@@ -57,6 +57,7 @@ export class Ballerina extends Boss {
     this.kavaTon = 0;            // jak moc je sál zhnědlý od kávy, 0–1
     this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
     this.bylValcik = false;      // v zuřivosti přijde jako první (viz dostupneUtoky)
+    this.stuhVZurivosti = 0;     // kolik stuh už v zuřivosti bylo (finta ob jednu)
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
