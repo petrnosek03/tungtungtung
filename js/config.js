@@ -368,7 +368,7 @@ export const KORENY = {
   dupnuti: 0.3,             // s
   pocet: [4, 5, 6],
   rozestup: [0.35, 0.35, 0.45], // s mezi kořeny (při 2 kořenech naráz víc)
-  varovani: 0.45,           // s – jak dlouho je vidět prasklina
+  varovani: 0.52,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
   nahore: 0.35,             // s – trčí nahoře
   zasunuti: 0.15,           // s – zajede zpátky
@@ -400,6 +400,7 @@ export const POVODEN = {
   pocetKmenu: [3, 3, 2],
   sirkaKmene: 100,
   tloustkaKmene: 24,
+  odPotoka: 300,         // px od pravé zdi (potok), kam kmeny nepadají
   rychlostCela: 1300,       // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne

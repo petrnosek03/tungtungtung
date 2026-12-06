@@ -31,11 +31,14 @@ export class Povoden {
     // Kmeny rovnoměrně po té části arény, kde obr nestojí.
     const pocet = POVODEN.pocetKmenu[boss.vztek];
     const sirka = POVODEN.sirkaKmene;
-    const [leve, prave] = boss.chodidla;
-    // Volné úseky podlahy (vlevo a vpravo od obra), bez krajů u zdí.
+    // Volné úseky podlahy: vlevo a vpravo od CELÉHO těla obra (ne jen
+    // od chodidel – jinak kmen padne za obra). Vpravo navíc vynecháme
+    // pás u potoka (POVODEN.odPotoka): tam voda dorazí hned a na kmen
+    // by se nedalo včas doskočit.
+    const pravyKraj = SIRKA_PLATNA - POVODEN.odPotoka;
     const useky = [
-      [40, leve.x - 40],
-      [prave.x + prave.sirka + 40, SIRKA_PLATNA - 40],
+      [40, Math.min(boss.x - 40, pravyKraj)],
+      [boss.x + boss.sirka + 40, pravyKraj],
     ].filter(([od, do_]) => do_ - od >= sirka);
     const celkem = useky.reduce((soucet, [od, do_]) => soucet + (do_ - od - sirka), 0);
     // Kmeny rozmístíme po "slepených" volných úsecích rovnoměrně.
