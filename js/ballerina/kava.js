@@ -356,7 +356,7 @@ export class HladinaKavy {
       const cilX = z.x + z.smer * 46;
       ctx.fillStyle = `rgba(255, 253, 246, ${0.8 * (1 - this.mleko)})`;
       ctx.beginPath();
-      ctx.ellipse(cilX, this.y + 6, 40 + 900 * this.mleko, Math.min(10 + 260 * this.mleko, hloubka - 6), 0, 0, Math.PI);
+      ctx.ellipse(cilX, this.y + 6, 40 + 900 * this.mleko, Math.min(10 + 260 * this.mleko, Math.max(hloubka - 6, 0)), 0, 0, Math.PI);
       ctx.fill();
       ctx.lineCap = 'round';
       for (const [barva, sirka] of [[BARVY.hracObrys, 14], [BARVY.mleko, 9]]) {
