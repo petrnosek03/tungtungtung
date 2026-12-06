@@ -12,7 +12,7 @@
 //              VYSOKÁ nota (ve výšce hlavy) → skrčit se,
 //              VELKÁ nota (celá nota přes obě výšky, od vzteku 2)
 //              → nedá se přeskočit ani podlézt, jen kotoul.
-//   V každé polovině melodie jednou vyskočí nad Sahurův míček.
+//   Asi každé dvě sekundy přeskočí Sahurův míček piruetou.
 //   V každé melodii je vždy aspoň jedna nízká i jedna vysoká nota.
 // Dostane-li se Sahur baletce za záda, melodie hned skončí.
 // =============================================================
@@ -30,7 +30,7 @@ export class Noty {
     this.smer = 1;
     this.osnova = null;
     this.casSkoku = 0;       // s do dopadu (0 = stojí)
-    this.zbyvaSkoku = [1, 1]; // v první a druhé polovině melodie
+    this.casDoSkoku = 0;     // s, než smí zase vyskočit
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
@@ -105,18 +105,18 @@ export class Noty {
     return hotovo;
   }
 
-  /** V každé polovině melodie jednou přeskočí letící míček. */
+  /** Přeskočí letící míček piruetou – nejvýš jednou za "rozestup". */
   skakej(dt, boss, svet) {
-    const { doba, vyska, predMickem, preskociDo } = NOTY.skok;
-    const polovina = this.vypusteno * 2 <= this.druhy.length ? 0 : 1;
-    if (this.casSkoku === 0 && this.zbyvaSkoku[polovina] > 0) {
+    const { rozestup, doba, vyska, predMickem, preskociDo } = NOTY.skok;
+    this.casDoSkoku = odectiCas(this.casDoSkoku, dt);
+    if (this.casDoSkoku === 0) {
       // Míček, který letí k ní, brzy doletí a není moc vysoko.
       const leti = svet.micky.some((mic) => {
         const kBaletce = (boss.stredX - mic.x) * Math.sign(mic.vx) - boss.sirka / 2;
         return kBaletce > 0 && kBaletce < MIC.rychlost * predMickem && mic.y > UROVEN_PODLAHY - preskociDo;
       });
       if (leti) {
-        this.zbyvaSkoku[polovina] -= 1;
+        this.casDoSkoku = rozestup;
         this.casSkoku = doba;
       }
     }
@@ -125,6 +125,7 @@ export class Noty {
     const t = 1 - this.casSkoku / doba; // 0 → 1
     boss.postavNa(boss.stredX);
     boss.y -= 4 * vyska * t * (1 - t); // parabola jako u grand jeté
+    boss.toceni = t < 1 ? t * Math.PI * 2 : 0;
   }
 
   /** Kterým směrem útočí (viz Boss.jeZaZady). */

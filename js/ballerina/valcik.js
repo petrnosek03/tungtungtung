@@ -8,7 +8,8 @@
 //             rozsvícená prkna vzplanou. Jediné tmavé (bezpečné) prkno
 //             je náhodně jedno nebo dvě prkna od Sahura – ale nikdy
 //             u baletky (pak ho vede o dvě prkna zpátky od ní). Hned
-//             na začátku je nejvýš jedno prkno daleko.
+//             na začátku je nejvýš jedno prkno daleko, ale aspoň
+//             jednou za valčík vyjde o dvě.
 //   Baletka mezitím tančí piruety vzadu – dotek s ní nezraňuje.
 // =============================================================
 
@@ -77,6 +78,7 @@ export class ParketValciku {
     this.delkaDoby = delkaDoby;
     this.pocetPrken = Math.ceil(SIRKA_PLATNA / VALCIK.sirkaPrkna);
     this.bezpecne = 0;   // index jediného bezpečného prkna
+    this.byloODve = false; // bylo už některé o dvě prkna dál?
     this.boss = boss;
     this.pocetDob = pocetDob;
     this.doba = -1;      // -1 = ještě nezačal (jen úvod)
@@ -105,8 +107,12 @@ export class ParketValciku {
     let kroky = [krok, -krok, -smer, smer, smer * 2, -smer * 2];
     if (doba === 0) kroky = [smer, -smer, 0]; // první doba: nejvýš jedno prkno
     else if (this.jeUBaletky(prkno, prkno + krok)) kroky = [-smer * 2, -smer, smer, smer * 2];
+    // V druhé půlce valčíku, pokud ještě žádné nebylo o dvě → teď (jde-li to).
+    if (!this.byloODve && doba >= this.pocetDob / 2) kroky = [smer * 2, -smer * 2, smer, -smer];
     const jde = (k) => prkno + k >= 0 && prkno + k < this.pocetPrken && !this.jeUBaletky(prkno, prkno + k);
-    this.bezpecne = prkno + kroky.find(jde);
+    const vybrany = kroky.find(jde);
+    if (Math.abs(vybrany) === 2) this.byloODve = true;
+    this.bezpecne = prkno + vybrany;
   }
 
   /**
