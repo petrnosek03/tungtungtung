@@ -519,8 +519,10 @@ export const BALLERINA = {
     ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena'],
     ['stuha', 'talirky', 'noty', 'jete', 'valcik', 'pena'],
   ],
-  // Finále (vztek 2): sál potemní, svítí jen reflektory na ni a na Sahura.
-  tmaFinale: 0.45,      // jak moc sál potemní (0 = vůbec, 1 = úplná tma)
+  // Sál je po celý souboj potemnělý a na baletku svítí reflektor;
+  // podle vzteku tmavne. Rozsvítí se jen, když sedí po zásahu deskou.
+  tma: [0.4, 0.45, 0.55], // jak moc sál potemní (0 = vůbec, 1 = úplná tma)
+  rychlostTmy: 1.5,       // za sekundu (rozsvícení po desce je rychlé)
 };
 
 // Útok "stuha": švihne gymnastickou stuhou přes pás podlahy.
@@ -532,8 +534,12 @@ export const STUHA = {
   napriah: 0.3,             // s – zvedne ruku se stuhou (varování)
   pocet: [3, 4, 5],         // kolik švihů za útok
   varovani: 0.42,           // s – jak dlouho je pás vidět, než švihne
-  svih: 0.12,               // s – jak dlouho švih zraňuje
-  mezi: [0.62, 0.58, 0.54], // s od švihu do ukázání dalšího pásu
+  // Švih zraňuje jen chvilku: kotoul (nezranitelnost 0,2 s) se pak dá
+  // zmáčknout v okně ~0,15 s před švihem. Delší švih okno zužoval.
+  svih: 0.05,               // s – jak dlouho švih zraňuje
+  dozvuk: 0.25,             // s – stuha je ještě vidět, už nezraňuje
+  bliknuti: 0.1,            // s před švihem pás bíle blikne (signál kotoulu)
+  mezi: [0.68, 0.64, 0.6],  // s od švihu do ukázání dalšího pásu
   sirkaPasu: 480,           // px – širší než kam Sahur za varování dojde
   vyskaPasu: 230,           // px – vyšší než skok
 };
@@ -552,31 +558,38 @@ export const TALIRKY = {
 };
 
 // Útok "noty": melodie letí sálem. Nízká nota → přeskočit,
-// vysoká nota → skrčit se. Od vzteku 2 i akord (obě naráz → kotoul).
+// vysoká nota → skrčit se. Od vzteku 2 i velká (celá) nota přes obě
+// výšky → jen kotoul.
 export const NOTY = {
   gesto: 0.4,               // s – rozmáchne rukama (varování)
   pocet: [6, 8, 10],
   // s mezi notami. Po vysoké notě krátce (skrčení se hned pustí),
-  // po nízké a po akordu dlouho – skok trvá 0,6 s a ve vzduchu se
-  // skrčit nedá. Krátké mezery se střídají (rytmus "melodie").
-  rytmus: [0.42, 0.5],
-  poSkoku: 0.8,
-  rychlost: 460,            // px/s
+  // po nízké dlouho – skok trvá 0,6 s a ve vzduchu se skrčit nedá.
+  // Po velké notě středně (kotoul + jeho prodleva 0,45 s).
+  // Krátké mezery se střídají (rytmus "melodie").
+  rytmus: [0.36, 0.42],
+  poSkoku: 0.72,
+  poKotoulu: 0.55,
+  rychlost: 600,            // px/s
   vyskaNizke: 16,           // px nad zemí (střed)
   vyskaVysoke: 57,          // px nad zemí (střed) – skrčený Sahur má 42 px
   polomer: 11,
-  akordOdVzteku: 2,
-  sanceAkordu: 0.2,
+  velkaOdVzteku: 2,
+  sanceVelke: 0.25,
+  // Velká nota: dutý ovál od země až do výšky vysoké noty.
+  velkaPulSirka: 26,        // px – polovina šířky zásahu
+  velkaVyska: 68,           // px – od země nahoru (= vysoká nota + poloměr)
 };
 
 // Útok "grand jeté": velký skok obloukem na místo, kde Sahur stál.
 // Po dopadu se po parketu rozběhnou dvě vlny (přeskočit).
 export const JETE = {
+  pocet: [1, 2, 3],         // kolik skoků za sebou (podle vzteku)
   plie: 0.35,               // s – podřep před skokem (varování)
   doba: 0.9,                // s – let
   vyska: 250,               // px – vrchol oblouku (šálek zůstane na obrazovce)
   odZdi: 120,               // px – nedopadne až ke zdi
-  rychlostVlny: 720,        // px/s
+  rychlostVlny: 820,        // px/s
   vyskaVlny: 34,            // px
   dobaVlny: 1.6,            // s – jak dlouho vlna běží (pak dojede ke zdi)
 };
@@ -586,19 +599,27 @@ export const JETE = {
 export const VALCIK = {
   uvod: 0.4,                // s – poklona (varování)
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
-  doba: 0.62,               // s – jedna doba: rozsvícení → vzplanutí
-  vzplanuti: 0.16,          // s – jak dlouho prkno pálí (na konci doby)
+  doba: [0.85, 0.85, 0.7],  // s – jedna doba: rozsvícení → vzplanutí (podle vzteku)
+  vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
 };
 
 // Útok "pěna": ukloní se a ze šálku vyletí bubliny mléčné pěny.
-// Pomalu plují za Sahurem; míček bublinu rozprskne (ale nezraní bosse).
+// Plují za Sahurem a jedna po druhé na něj vyrazí (zamíří → výpad):
+// uskočit nebo kotoulem skrz ni. Míček bublinu rozprskne (ale nezraní
+// bosse). Když jedna Sahura zasáhne, prasknou všechny.
 export const PENA = {
   poklona: 0.45,            // s
-  pocet: [0, 4, 6],
+  pocet: [0, 4, 5],
   mezi: 0.18,               // s mezi bublinami
-  rychlost: 150,            // px/s – jak rychle pluje za Sahurem
-  zivot: 4.5,               // s – pak sama praskne
+  rychlost: 190,            // px/s – jak rychle pluje za Sahurem
+  zivot: 4.6,               // s – pak sama praskne
+  prvniVypad: 1.0,          // s – kdy vyrazí první bublina
+  odstupVypadu: 0.4,        // s – o kolik později vyrazí každá další
+  mezivypady: 1.3,          // s – plutí mezi dvěma výpady jedné bubliny
+  zamireni: 0.3,            // s – zachvěje se a zrůžoví (varování)
+  rychlostVypadu: 950,      // px/s
+  delkaVypadu: 0.35,        // s – pak zase jen pluje
   polomer: 22,
   vyletRychlost: 380,       // px/s – vyletí ze šálku nahoru do stran
 };
@@ -612,7 +633,7 @@ export const DESKA = {
   vyska: 14,
   rychlost: 1300,           // px/s – letí rovně dopředu
   polomer: 22,
-  podilPoskozeni: 0.2,      // zakopnutí ubere pětinu životů
+  podilPoskozeni: 0.1,      // zakopnutí ubere desetinu životů
   pad: 0.35,                // s – padá
   lezi: 2.4,                // s – sedí na zemi (Sahur stihne víc míčků)
   poskozeniVLeze: 1.5,

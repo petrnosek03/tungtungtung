@@ -31,7 +31,7 @@ export class Valcik {
     // se směrem od bližší zdi (ať má kam jít).
     const prkno = Math.floor((hrac.x + hrac.sirka / 2) / VALCIK.sirkaPrkna);
     const smer = prkno < SIRKA_PLATNA / VALCIK.sirkaPrkna / 2 ? 1 : -1;
-    this.parket = new ParketValciku(prkno, smer, VALCIK.pocetDob[boss.vztek]);
+    this.parket = new ParketValciku(prkno, smer, VALCIK.pocetDob[boss.vztek], VALCIK.doba[boss.vztek]);
     svet.strelyBosse.push(this.parket);
   }
 
@@ -67,8 +67,10 @@ export class ParketValciku {
    * @param {number} bezpecne – index prvního bezpečného prkna
    * @param {number} smer – kam se bezpečné prkno posouvá (±1)
    * @param {number} pocetDob
+   * @param {number} delkaDoby – s, jedna doba (ve zuřivosti kratší)
    */
-  constructor(bezpecne, smer, pocetDob) {
+  constructor(bezpecne, smer, pocetDob, delkaDoby) {
+    this.delkaDoby = delkaDoby;
     this.pocetPrken = Math.ceil(SIRKA_PLATNA / VALCIK.sirkaPrkna);
     this.bezpecne = bezpecne;
     this.smer = smer;
@@ -83,12 +85,12 @@ export class ParketValciku {
   /** Začátek první doby. */
   zacni() {
     this.doba = 0;
-    this.cas = VALCIK.doba;
+    this.cas = this.delkaDoby;
   }
 
   /** 0 → 1 během právě běžící doby. */
   get postupDoby() {
-    return this.doba < 0 ? 0 : 1 - this.cas / VALCIK.doba;
+    return this.doba < 0 ? 0 : 1 - this.cas / this.delkaDoby;
   }
 
   /** Hoří právě rozsvícená prkna? (konec doby) */
@@ -131,7 +133,7 @@ export class ParketValciku {
     this.skodi = this.hori;
     if (this.cas === 0) {
       this.doba += 1;
-      this.cas = VALCIK.doba;
+      this.cas = this.delkaDoby;
       if (this.doba >= this.pocetDob) {
         this.zivy = false;
         this.skodi = false;
@@ -170,22 +172,23 @@ export class ParketValciku {
         continue;
       }
       if (this.hori) {
-        // Plameny: tři jazyky nad prknem, kmitají.
+        // Plameny: pět jazyků ohně (červený, oranžový, žlutý střed),
+        // rychle vyšlehnou, kmitají a špičky se kroutí do stran.
         const t = 1 - this.cas / VALCIK.vzplanuti;
-        ctx.fillStyle = BARVY.valcikPlamen;
-        ctx.strokeStyle = BARVY.hracObrys;
-        ctx.lineWidth = 2;
-        for (let j = 0; j < 3; j++) {
-          const cx = x + sirka * (0.22 + j * 0.28);
-          const vyska = 110 * (0.7 + 0.3 * Math.sin(t * 20 + j * 2));
-          ctx.beginPath();
-          ctx.moveTo(cx - 20, UROVEN_PODLAHY);
-          ctx.quadraticCurveTo(cx - 18, UROVEN_PODLAHY - vyska * 0.6, cx, UROVEN_PODLAHY - vyska);
-          ctx.quadraticCurveTo(cx + 18, UROVEN_PODLAHY - vyska * 0.6, cx + 20, UROVEN_PODLAHY);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
+        const vyrust = Math.min(1, t / 0.25);
+        ctx.save();
+        ctx.shadowColor = 'rgba(255, 140, 40, 0.9)';
+        ctx.shadowBlur = 18;
+        for (let j = 0; j < 5; j++) {
+          const cx = x + sirka * (0.12 + j * 0.19);
+          const kmit = Math.sin(this.cas * 40 + j * 1.7 + i);
+          const vyska = 110 * vyrust * (j % 2 === 0 ? 0.92 : 0.72) * (0.9 + 0.1 * kmit);
+          const sirkaJazyka = j % 2 === 0 ? 24 : 18;
+          for (const [mira, barva] of PLAMEN_VRSTVY) {
+            jazykOhne(ctx, cx, UROVEN_PODLAHY, sirkaJazyka * mira, vyska * mira, kmit * 8, barva);
+          }
         }
+        ctx.restore();
       } else {
         // Rozsvícené prkno: zlatá záře nad ním, sílí ke konci doby.
         const gradient = ctx.createLinearGradient(0, UROVEN_PODLAHY - 110, 0, UROVEN_PODLAHY);
@@ -208,4 +211,32 @@ export class ParketValciku {
     ctx.fillText(String((this.doba % 3) + 1), SIRKA_PLATNA / 2, UROVEN_PODLAHY + 70);
     ctx.restore();
   }
+}
+
+/** Vrstvy jazyka ohně: [poměr velikosti, barva] – zvenku dovnitř. */
+const PLAMEN_VRSTVY = [
+  [1, '#e5482b'],
+  [0.72, '#ff9b2f'],
+  [0.42, '#ffe680'],
+];
+
+/**
+ * Jeden jazyk ohně: široký u země, zúžený do špičky, která se
+ * vychyluje do strany (vypadá to, že plamen tančí).
+ * @param {number} cx – střed u země
+ * @param {number} zem – y podlahy
+ * @param {number} pul – polovina šířky u země
+ * @param {number} vyska
+ * @param {number} vychyleni – px, kam se špička nakloní
+ */
+function jazykOhne(ctx, cx, zem, pul, vyska, vychyleni, barva) {
+  const spickaX = cx + vychyleni;
+  const spickaY = zem - vyska;
+  ctx.fillStyle = barva;
+  ctx.beginPath();
+  ctx.moveTo(cx - pul, zem);
+  ctx.bezierCurveTo(cx - pul * 1.3, zem - vyska * 0.45, spickaX - pul * 0.6, zem - vyska * 0.6, spickaX, spickaY);
+  ctx.bezierCurveTo(spickaX + pul * 0.4, zem - vyska * 0.55, cx + pul * 1.3, zem - vyska * 0.4, cx + pul, zem);
+  ctx.closePath();
+  ctx.fill();
 }

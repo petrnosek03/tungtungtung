@@ -10,7 +10,8 @@
 //              celý sál. Rytmus se střídá (kratší a delší mezery).
 //              NÍZKÁ nota (dole u země) → přeskočit,
 //              VYSOKÁ nota (ve výšce hlavy) → skrčit se,
-//              AKORD (obě naráz, od vzteku 2) → kotoul.
+//              VELKÁ nota (celá nota přes obě výšky, od vzteku 2)
+//              → nedá se přeskočit ani podlézt, jen kotoul.
 //   V každé melodii je vždy aspoň jedna nízká i jedna vysoká nota.
 // =============================================================
 
@@ -22,7 +23,7 @@ export class Noty {
     this.faze = 'odstup';
     this.cas = 0;
     this.cilX = 0;
-    this.druhy = [];   // předem vybrané druhy not ('nizka'/'vysoka'/'akord')
+    this.druhy = [];   // předem vybrané druhy not ('nizka'/'vysoka'/'velka')
     this.vypusteno = 0;
     this.smer = 1;
     this.osnova = null;
@@ -36,8 +37,8 @@ export class Noty {
     // Druhy not předem: náhodně, ale aspoň jedna nízká a jedna vysoká.
     const pocet = NOTY.pocet[boss.vztek];
     for (let i = 0; i < pocet; i++) {
-      if (boss.vztek >= NOTY.akordOdVzteku && i > 0 && boss.nahoda() < NOTY.sanceAkordu) {
-        this.druhy.push('akord');
+      if (boss.vztek >= NOTY.velkaOdVzteku && i > 0 && boss.nahoda() < NOTY.sanceVelke) {
+        this.druhy.push('velka');
       } else {
         this.druhy.push(boss.nahoda() < 0.5 ? 'nizka' : 'vysoka');
       }
@@ -72,9 +73,14 @@ export class Noty {
     if (this.cas === 0 && this.vypusteno < this.druhy.length) {
       const druh = this.druhy[this.vypusteno];
       const x = boss.stredX + this.smer * 70;
-      if (druh !== 'vysoka') svet.strelyBosse.push(new Nota(x, NOTY.vyskaNizke, this.smer));
-      if (druh !== 'nizka') svet.strelyBosse.push(new Nota(x, NOTY.vyskaVysoke, this.smer));
-      this.cas = druh === 'vysoka' ? NOTY.rytmus[this.vypusteno % 2] : NOTY.poSkoku;
+      if (druh === 'velka') {
+        svet.strelyBosse.push(new VelkaNota(x, this.smer));
+        this.cas = NOTY.poKotoulu;
+      } else {
+        const vyska = druh === 'nizka' ? NOTY.vyskaNizke : NOTY.vyskaVysoke;
+        svet.strelyBosse.push(new Nota(x, vyska, this.smer));
+        this.cas = druh === 'vysoka' ? NOTY.rytmus[this.vypusteno % 2] : NOTY.poSkoku;
+      }
       this.vypusteno += 1;
     }
     // Hotovo, až dolétne poslední nota; pak zmizí i osnova.
@@ -164,6 +170,45 @@ export class Nota {
     ctx.moveTo(r - 1, 0);
     ctx.lineTo(r - 1, -30);
     ctx.quadraticCurveTo(r + 11, -20, r + 7, -8);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Velká (celá) nota: dutý ovál od země až do výšky hlavy.
+ * Přeskočit ani podlézt nejde – jen kotoul skrz ni.
+ */
+export class VelkaNota extends Nota {
+  constructor(x, smer) {
+    super(x, NOTY.velkaVyska / 2, smer);
+  }
+
+  get hitbox() {
+    return {
+      x: this.x - NOTY.velkaPulSirka,
+      y: UROVEN_PODLAHY - NOTY.velkaVyska,
+      sirka: 2 * NOTY.velkaPulSirka,
+      vyska: NOTY.velkaVyska,
+    };
+  }
+
+  vykresli(ctx) {
+    const ry = NOTY.velkaVyska / 2;
+    const rx = NOTY.velkaPulSirka + 8;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    // Celá nota: silný šikmý ovál s dutým středem.
+    ctx.fillStyle = BARVY.nota;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, rx * 0.45, ry * 0.7, 0.6, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+    // Zlatý lem – ať je hned vidět, že je jiná než malé noty.
+    ctx.strokeStyle = BARVY.zlato;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx + 2, ry + 2, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }

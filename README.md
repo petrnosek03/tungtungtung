@@ -88,10 +88,10 @@ js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   ballerina.js    boss: kresba z dílů (šálek místo hlavy), pózy, klouzání, finále (tma + reflektor)
   stuha.js        útok stuha – třpytivý pás, pak švih přes celý pás (jen kotoul)
   talirky.js      útok talířky – bumerang: tam nízko (skok), zpět vysoko (skrčení)
-  noty.js         útok noty – melodie po osnově: nízká (skok), vysoká (skrčení), akord (kotoul)
-  jete.js         útok grand jeté – skok obloukem na Sahura, vlny po parketu (skok)
+  noty.js         útok noty – melodie po osnově: nízká (skok), vysoká (skrčení), velká (kotoul)
+  jete.js         útok grand jeté – 1–3 skoky obloukem na Sahura, vlny po parketu (skok)
   valcik.js       útok valčík – prkna se rozsvěcují v rytmu, tmavé prkno se posouvá
-  pena.js         útok pěna – bubliny ze šálku plují za Sahurem, míček je rozprskne
+  pena.js         útok pěna – bubliny ze šálku plují za Sahurem a vyrážejí na něj, míček je rozprskne
   deska.js        gramofonová deska: předmět, hozená deska a její kreslení
   zakopnuti.js    trefená deskou – zakolísá, sedí na zemi (1,5× poškození)
   kresba.js       sdílené drobné kresby (talířek)
@@ -111,8 +111,8 @@ Bossové nejdou trefit kdykoli – každý má „okna“:
 - **Patapim** je na zemi a trefit jde skoro pořád (kromě seskoku – to je mimo
   obrazovku), má proto víc životů. Větší poškození bere, když trčí zaseknutý
   po seskoku, je omámený po nárazu do zdi nebo leží.
-- **Ballerina** tančí na zemi, ale často klouže a skáče. Ve finále (pod
-  třetinou životů) sál potemní a svítí na ni reflektor.
+- **Ballerina** tančí na zemi, ale často klouže a skáče. Sál je potemnělý
+  a svítí na ni reflektor; rozsvítí se, jen když sedí po zásahu deskou.
 
 Každý boss má své zařízení, které padá do arény při ztrátě životů:
 - **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro

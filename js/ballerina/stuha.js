@@ -108,7 +108,7 @@ export class PasStuhy {
       this.skodi = true;
     } else if (this.faze === 'svih') {
       this.faze = 'dozvuk';
-      this.cas = 0.18;
+      this.cas = STUHA.dozvuk;
       this.skodi = false;
     } else {
       this.zivy = false;
@@ -151,11 +151,22 @@ export class PasStuhy {
         ctx.globalAlpha = postup;
         jiskra(ctx, x, y, 4 + 4 * postup);
       }
+      // Těsně před švihem pás bílým bliknutím řekne "TEĎ kotoul".
+      if (this.cas < STUHA.bliknuti) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(levy + 3, UROVEN_PODLAHY - STUHA.vyskaPasu + 3, pravy - levy - 6, STUHA.vyskaPasu - 3);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(levy, UROVEN_PODLAHY - STUHA.vyskaPasu, pravy - levy, STUHA.vyskaPasu);
+      }
       ctx.restore();
       return;
     }
     // Švih: tlustá stuha ve vlnách přes celý pás + tenká ke dlani.
-    const mizeni = this.faze === 'dozvuk' ? this.cas / 0.18 : 1;
+    // Stuha zraní jen v krátkém okamžiku švihu, ale vidět je ještě
+    // chvíli po něm (dozvuk) – švih tak vypadá plynule.
+    const mizeni = this.faze === 'dozvuk' ? Math.min(1, this.cas / (STUHA.dozvuk * 0.5)) : 1;
     ctx.globalAlpha = mizeni;
     const dlan = this.boss.dlanSeStuhou;
     const vyskaStredu = UROVEN_PODLAHY - STUHA.vyskaPasu / 2;

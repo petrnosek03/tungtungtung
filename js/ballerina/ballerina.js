@@ -51,7 +51,7 @@ export class Ballerina extends Boss {
     this.prostredi = 'sal';
     this.prahyZarizeni = DESKA.prahy;
     this.tovarna = TOVARNA_UTOKU;
-    this.tma = 0; // jak moc je sál potemnělý (finále), 0–1
+    this.tma = BALLERINA.tma[0]; // jak moc je sál potemnělý, 0–1 (už v úvodu)
     this.postavNa(BALLERINA.startX);
     this.postoj();
   }
@@ -187,11 +187,15 @@ export class Ballerina extends Boss {
     return new PorazkaBalleriny(this, hrac);
   }
 
-  /** Jeden krok: útoky (zděděné z Boss) + plynulé potemnění ve finále. */
+  /**
+   * Jeden krok: útoky (zděděné z Boss) + světla v sále. Tma podle
+   * vzteku; když po desce sedí na zemi, sál se rozsvítí.
+   */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
-    const cil = this.vztek === 2 ? BALLERINA.tmaFinale : 0;
-    this.tma += Math.sign(cil - this.tma) * Math.min(Math.abs(cil - this.tma), dt * 0.5);
+    const cil = this.utok instanceof Zakopnuti ? 0 : BALLERINA.tma[this.vztek];
+    const krok = dt * BALLERINA.rychlostTmy;
+    this.tma += Math.sign(cil - this.tma) * Math.min(Math.abs(cil - this.tma), krok);
   }
 
   // ------------------------------------------------------------

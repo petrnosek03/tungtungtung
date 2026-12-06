@@ -4,7 +4,7 @@
 //   'letiste' – Bombardiro: obloha, věž, hangár, ranvej,
 //   'les'     – Patapim: stromy, koruny nahoře, potok vpravo,
 //   'sal'     – Ballerina: bálový sál – okna s nocí, sloupy, závěsy,
-//               lustry se svíčkami a parket. Ve finále potemní
+//               lustry se svíčkami a parket. Sál je potemnělý
 //               a na baletku svítí reflektor.
 // Zatím jednoduché tvary – skutečná grafika přijde ve fázi 3.
 // Všechna čísla jsou pevná (žádná náhoda), aby se les při každém
@@ -188,7 +188,7 @@ const LUSTRY = [450, 830];       // lustry visí nad sloupy
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('./ballerina/ballerina.js').Ballerina} boss – kvůli
- *   času (houpání lustrů) a finále (tma, reflektor)
+ *   času (houpání lustrů) a tmy s reflektorem
  */
 function vykresliSal(ctx, boss) {
   const cas = boss.cas;
@@ -382,7 +382,7 @@ function vykresliSal(ctx, boss) {
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 3;
 
-  // Finále: sál potemní, na baletku svítí kužel reflektoru.
+  // Sál je potemnělý, na baletku svítí kužel reflektoru (viz BALLERINA.tma).
   if (boss.tma > 0) {
     const x = boss.x + boss.sirka / 2;
     ctx.save();

@@ -8,6 +8,8 @@
 //   'let'   – ladný skok obloukem v roznožce (arabeska),
 //   'dopad' – dopadne na špičku a po parketu se rozběhnou dvě
 //             vlny do obou stran (přeskočit). Pak se narovná.
+// Podle vzteku skočí 1–3× za sebou; každý další skok míří tam,
+// kde Sahur stojí teď (kam uhnul).
 // =============================================================
 
 import { JETE, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
@@ -20,10 +22,18 @@ export class Jete {
     this.startX = 0;
     this.cilX = 0;
     this.znacka = null;
+    this.zbyva = 0; // kolik skoků ještě po tomhle
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
+    this.zbyva = JETE.pocet[boss.vztek] - 1;
+    this.naplanujSkok(boss, svet, hrac);
+  }
+
+  /** Plié před skokem: vybere cíl a ukáže stín dopadu. */
+  naplanujSkok(boss, svet, hrac) {
+    this.faze = 'plie';
     this.cas = JETE.plie;
     this.startX = boss.stredX;
     const sahur = hrac.x + hrac.sirka / 2;
@@ -42,7 +52,7 @@ export class Jete {
     svet.strelyBosse.push(this.znacka);
   }
 
-  aktualizuj(dt, boss, svet) {
+  aktualizuj(dt, boss, svet, hrac) {
     this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'plie') {
@@ -81,7 +91,13 @@ export class Jete {
 
     // faze === 'dopad': krátké plié po dopadu a narovnání.
     boss.drep = this.cas / 0.3;
-    return this.cas === 0;
+    if (this.cas > 0) return false;
+    if (this.zbyva > 0) {
+      this.zbyva -= 1;
+      this.naplanujSkok(boss, svet, hrac);
+      return false;
+    }
+    return true;
   }
 }
 
@@ -145,13 +161,16 @@ export class VlnaParketu {
   }
 
   vykresli(ctx) {
-    // Zlatá vlnka – oblouk, za ním dvě slábnoucí kopie.
+    // Zářivá vlnka – světlý oblouk se zlatou září, za ním dvě
+    // slábnoucí kopie. V potemnělém sále je dobře vidět.
     ctx.save();
     ctx.lineCap = 'round';
+    ctx.shadowColor = BARVY.svicka;
+    ctx.shadowBlur = 14;
     for (let i = 0; i < 3; i++) {
       ctx.globalAlpha = 1 - i * 0.35;
-      ctx.strokeStyle = i === 0 ? BARVY.zlato : BARVY.stuhaSvetla;
-      ctx.lineWidth = 5 - i;
+      ctx.strokeStyle = i === 0 ? '#fff6d8' : BARVY.zlato;
+      ctx.lineWidth = 7 - i * 2;
       const x = this.x - this.smer * i * 16;
       ctx.beginPath();
       ctx.moveTo(x - this.smer * 18, UROVEN_PODLAHY);
