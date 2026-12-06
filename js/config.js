@@ -528,7 +528,7 @@ export const BALLERINA = {
 // Útok "káva": z nakloněného šálku teče káva a sál se zaplní skoro
 // ke stropu. Zachránit se dá jen na nejvyšší kostce cukru – je potřeba
 // po úzkých kostkách vyskákat nahoru. Za souboj nejvýš 2×: jednou nad
-// polovinou životů, podruhé jen když Sahur sebere mléko.
+// 60 % životů (než spadne mléko), podruhé jen když Sahur mléko sebere.
 export const KAVA = {
   odZdi: 100,               // px – kam ke zdi odklouže (střed baletky)
   volnoUBaletky: 330,       // px od její zdi, kam kostky nedáváme (proud kávy)
@@ -568,19 +568,22 @@ export const STUHA = {
   vyskaPasu: 230,           // px – vyšší než skok
 };
 
-// Útok "talířky": nejdřív všechny letí NÍZKO ke zdi (každý přeskočit),
-// u zdi na sebe počkají a vrátí se za sebou – VYSOKO (skrčit se),
-// jen POSLEDNÍ zůstane u země (vstát a přeskočit).
+// Útok "talířky": tři talířky letí jeden po druhém ke zdi – náhodně dva
+// nahoře a jeden dole, nebo naopak. Nahoře → skrčit se, dole → přeskočit.
+// U zdi na sebe počkají, PROHODÍ si výšky (kdo letěl nahoře, vrátí se
+// dole) a ve stejném pořadí letí zpátky.
 export const TALIRKY = {
-  pocet: [2, 3, 3],
+  pocet: 3,
   napriah: 0.35,            // s – talířek se zaleskne v ruce (varování)
   mezi: [0.78, 0.74, 0.7],  // s mezi hody (skok trvá 0,6 s)
   let: 0.8,                 // s – let přes sál (jedním směrem)
-  zvednuti: 0.38,           // s – u zdi se zvednou (varování: teď se vrátí)
-  meziZpet: 0.22,           // s mezi vracejícími se talířky
-  predPoslednim: 0.36,      // s – mezera před posledním (nízkým)
-  vyskaTam: 20,             // px nad zemí (střed) – letí tam (skok)
-  vyskaZpet: 62,            // px nad zemí (střed) – letí zpátky (skrčení)
+  prohozeni: 0.45,          // s – u zdi si prohodí výšky (varování)
+  // Mezery při návratu podle toho, co hráč zrovna dělá:
+  zpetPoSkoku: 0.68,        // s – po nízkém (skok trvá 0,6 s)
+  zpetSkrceny: 0.22,        // s – vysoký po vysokém (zůstat dole)
+  zpetVstat: 0.36,          // s – nízký po vysokém (vstát a skočit)
+  vyskaDole: 20,            // px nad zemí (střed) – přeskočit
+  vyskaNahore: 62,          // px nad zemí (střed) – skrčit se
   polomer: 18,
 };
 
@@ -624,11 +627,13 @@ export const JETE = {
 };
 
 // Útok "valčík": parket se rozsvěcuje v rytmu raz-dva-tři.
-// Rozsvícená prkna za chvíli vzplanou – je potřeba tančit na tmavá.
+// Rozsvícená prkna za chvíli vzplanou – je potřeba doběhnout na jediné tmavé.
 export const VALCIK = {
   uvod: 0.4,                // s – poklona (varování)
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
-  doba: [0.85, 0.85, 0.78], // s – jedna doba: rozsvícení → vzplanutí (podle vzteku)
+  // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
+  // daleko se dá doběhnout, v nejhorším případě s kotoulem.
+  doba: [1.0, 1.0, 0.92],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
@@ -656,7 +661,7 @@ export const PENA = {
 // Zařízení: konvička mléka. Na nejvyšší kostce ji Sahur pravým
 // tlačítkem vylije do kávy – káva zbělá a baletce se krátce zamotá hlava.
 export const MLEKO = {
-  prahy: [0.5],             // na polovině životů spadne do sálu
+  prahy: [0.6],             // na 60 % životů spadne do sálu (do té doby může přijít první káva)
   sirka: 48,
   vyska: 40,
   podilPoskozeni: 0.1,      // ubere desetinu životů

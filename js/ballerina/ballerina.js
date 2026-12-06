@@ -88,18 +88,18 @@ export class Ballerina extends Boss {
 
   /**
    * Které útoky umí – s rostoucím vztekem přibývají. Káva sama od sebe
-   * jen jednou a nad polovinou životů; podruhé ji vyvolá mléko.
+   * jen jednou a dřív, než spadne mléko (60 %); podruhé ji vyvolá mléko.
    */
   dostupneUtoky() {
-    if (this.bylaKava || this.jePodPolovinou) {
+    if (this.bylaKava || this.uzJeMleko) {
       return BALLERINA.utoky[this.vztek].filter((nazev) => nazev !== 'kava');
     }
     return BALLERINA.utoky[this.vztek];
   }
 
-  /** Má pod polovinou životů? */
-  get jePodPolovinou() {
-    return this.zivoty < this.maxZivoty / 2;
+  /** Klesly už životy na práh, kdy padá mléko? */
+  get uzJeMleko() {
+    return this.zivoty <= this.maxZivoty * MLEKO.prahy[0];
   }
 
   /** Střed (vodorovně) – pod ním je špička stojné nohy. */

@@ -1,7 +1,7 @@
 // =============================================================
 // mleko.js – konvička mléka: zařízení proti Ballerině
 // =============================================================
-//   1) Na polovině životů baletky spadne do sálu konvička (viz predmety.js).
+//   1) Na 60 % životů baletky spadne do sálu konvička (viz predmety.js).
 //   2) Sahur ji sebere (hrac.zarizeni = 'mleko'). Baletka na to hned
 //      odpoví druhou kávou (Ballerina.utokKvuliZarizeni).
 //   3) Na nejvyšší kostce ho Sahur pravým tlačítkem vylije: káva
