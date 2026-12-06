@@ -592,9 +592,9 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [0.63, 0.54, 0.45], // s – jak dlouho je čas zpomalený
+  zpomaleni: [0.57, 0.49, 0.4], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
-  mezera: [100, 90, 80],    // px – jediné bezpečné místo (Sahur má 40)
+  mezera: [88, 80, 72],     // px – jediné bezpečné místo (Sahur má 40)
   mezeraOdSahura: [130, 330], // px – jak daleko od něj je
   mezeraOdBaletky: 130,     // px
   mizeni: 0.3,              // s – střep na podlaze zmizí
