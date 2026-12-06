@@ -333,13 +333,13 @@ export const PATAPIM = {
 // jeho stín na zemi sleduje Sahura, pak se zastaví (zámek) a obr
 // dopadne s chodidly u sebe. Po dopadu se zasekne v zemi.
 export const SESKOK = {
-  drep: 0.15,              // s – krátký podřep před výskokem (varování)
-  rychlostVyskoku: 5000,   // px/s
-  casMireni: [0.15, 0.3],  // s – náhodně, ať se nedá odpočítat
+  drep: 0.12,              // s – krátký podřep před výskokem (varování)
+  rychlostVyskoku: 6500,   // px/s
+  casMireni: [0.1, 0.22],  // s – náhodně, ať se nedá odpočítat
   rychlostSledovani: 2500, // px/s – jak rychle stín dohání Sahura (drží se přímo na něm)
   predstih: 0,             // s – míří přesně na Sahura (žádný předstih)
-  casZamku: 0.22,          // s – stín ztmavne: teď spadne!
-  rychlostPadu: 7500,      // px/s – pád trvá asi 0,09 s; od zámku po dopad asi 0,31 s
+  casZamku: 0.21,          // s – stín ztmavne: teď spadne!
+  rychlostPadu: 9000,      // px/s – pád trvá asi 0,08 s; od zámku po dopad asi 0,29 s
   otres: 0.35,             // s – třesení obrazu po dopadu
   zaseknuti: [0.7, 0.6, 0.5], // s – jak dlouho trčí v zemi (podle vzteku)
   poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi

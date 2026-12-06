@@ -5,7 +5,7 @@
 //   'naprah' – otočí se k Sahurovi a zvedne nohu dozadu,
 //   'kop'    – kopne; balvan se rozjede k Sahurovi,
 //   'cekani' – chvilka do dalšího kopu.
-// Dva druhy balvanů (náhodně):
+// Dva druhy balvanů (náhodně, ale v každé sérii aspoň jeden od každého):
 //   'kutali' – kutálí se po zemi → PŘESKOČIT,
 //   'skace'  – skáče v obloucích různé délky; kde dopadne příště,
 //              ukazuje stín → stát MIMO místo dopadu (pod obloukem
@@ -26,6 +26,16 @@ export class Kamen {
   /** @param {import('./patapim.js').Patapim} boss */
   zacni(boss, svet, hrac) {
     this.zbyva = KAMEN.pocet[boss.vztek];
+    // Druhy předem: náhodně, ale vždy aspoň jeden kutálející
+    // a aspoň jeden skákající – ať série není jednotvárná.
+    this.druhy = [];
+    for (let i = 0; i < this.zbyva; i++) {
+      this.druhy.push(boss.nahoda() < 0.5 ? 'kutali' : 'skace');
+    }
+    const a = Math.floor(boss.nahoda() * this.zbyva);
+    const b = (a + 1 + Math.floor(boss.nahoda() * (this.zbyva - 1))) % this.zbyva;
+    this.druhy[a] = 'kutali';
+    this.druhy[b] = 'skace';
     this.zacniNaprah(boss, hrac);
   }
 
@@ -49,7 +59,7 @@ export class Kamen {
         const x = this.strana === 1
           ? chodidlo.x + chodidlo.sirka + KAMEN.polomer
           : chodidlo.x - KAMEN.polomer;
-        const druh = boss.nahoda() < 0.5 ? 'kutali' : 'skace';
+        const druh = this.druhy[this.druhy.length - this.zbyva];
         svet.strelyBosse.push(new Balvan(x, this.strana, KAMEN.rychlost[boss.vztek], druh, boss.nahoda));
         this.zbyva -= 1;
         this.faze = 'kop';
