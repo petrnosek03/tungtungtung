@@ -585,7 +585,7 @@ export const TALIRKY = {
   let: [1.1, 1.3],          // s – let střepu od zdi na podlahu
   gravitace: 2400,          // px/s²
   zacatekZpomaleni: 0.62,   // s po roztříštění (střepy jsou pod stropem)
-  zpomaleni: [0.78, 0.67, 0.55], // s – jak dlouho je čas zpomalený
+  zpomaleni: [0.7, 0.6, 0.5], // s – jak dlouho je čas zpomalený
   tempo: 0.08,              // jak rychle mezitím běží střepům čas
   mezera: [100, 90, 80],    // px – jediné bezpečné místo (Sahur má 40)
   mezeraOdSahura: [130, 330], // px – jak daleko od něj je
@@ -643,7 +643,7 @@ export const VALCIK = {
   pocetDob: [0, 6, 8],      // kolik "dob" valčíku (vztek 0 ho neumí)
   // s – jedna doba: rozsvícení → vzplanutí (podle vzteku). Dvě prkna
   // daleko se dá doběhnout, v nejhorším případě s kotoulem.
-  doba: [0.835, 0.835, 0.775],
+  doba: [0.795, 0.795, 0.735],
   vzplanuti: 0.18,          // s – jak dlouho prkno pálí (na konci doby)
   sirkaPrkna: 160,          // px – 8 prken přes sál
   vyskaPlamene: 230,        // px – vyšší než skok: plameny nejdou přeskočit
@@ -657,15 +657,15 @@ export const VALCIK = {
 // Celý útok je krátký: baletka při něm stojí a dala by se moc dlouho
 // trefovat. Mezi výpady je ale čas na další kotoul (0,45 s).
 export const PENA = {
-  poklona: 0.28,            // s
+  poklona: 0.265,           // s
   pocet: [0, 3, 4],
   mezi: 0.1,                // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
-  prvniVypad: 0.47,         // s – kdy vyrazí první bublina
-  odstupVypadu: 0.43,       // s – o kolik později vyrazí každá další (+ mezi)
-  zamireni: 0.285,          // s – zachvěje se a zrůžoví (varování)
-  rychlostVypadu: 1790,     // px/s
-  delkaVypadu: 0.43,        // s – pak sama praskne
+  prvniVypad: 0.45,         // s – kdy vyrazí první bublina
+  odstupVypadu: 0.4,        // s – o kolik později vyrazí každá další (+ mezi)
+  zamireni: 0.27,           // s – zachvěje se a zrůžoví (varování)
+  rychlostVypadu: 1880,     // px/s
+  delkaVypadu: 0.41,        // s – pak sama praskne
   polomer: 22,
   vyletRychlost: 600,       // px/s – vyletí ze šálku nahoru do stran
 };
