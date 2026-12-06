@@ -74,6 +74,7 @@ export class Ballerina extends Boss {
     this.stuhVZurivosti = 0;     // kolik stuh už v zuřivosti bylo (finta ob jednu)
     this.houpani = 0;            // jak moc jsou rozhoupané lustry, 0–1
     this.opona = 0;              // 0 = otevřená, 1 = zavřená
+    this.vitez = null;           // po porážce Sahur – opona se zavře až ZA baletkou
     this.pohled = { x: -1, y: 0 }; // kam kouká (-1 až 1)
     this.casGrimasy = 0;         // s – po zásahu zmáčkne oči
     this.pohyb = null;           // plynulé ruce, noha a sukně (viz dotahni)
@@ -239,6 +240,7 @@ export class Ballerina extends Boss {
   }
 
   vytvorPorazku(hrac) {
+    this.vitez = hrac;
     this.kavaTon = 0; // kdyby prohrála uprostřed kávy
     return new PorazkaBalleriny(this, hrac);
   }
@@ -279,9 +281,13 @@ export class Ballerina extends Boss {
    */
   vykresli(ctx) {
     this.posunPohyb();
-    if (this.kaluz > 0) this.vykresliKaluz(ctx); // vyteče i pod oponou
+    // Po porážce se opona zavře za ní: zůstane ležet na předscéně.
+    if (this.vitez !== null) {
+      vykresliOponu(ctx, this.opona, this.cas, this.vitez.x + this.vitez.sirka / 2);
+    }
+    if (this.kaluz > 0) this.vykresliKaluz(ctx);
     ctx.save();
-    if (this.opona > 0) {
+    if (this.opona > 0 && this.vitez === null) {
       // Jen mezerou mezi půlkami opony – pod jejím lemem by čouhala ruka.
       const zakryto = (SIRKA_PLATNA / 2) * this.opona;
       ctx.beginPath();
@@ -305,8 +311,9 @@ export class Ballerina extends Boss {
     this.vykresliBublinu(ctx);
   }
 
-  /** Opona mezi baletkou a Sahurem (úvod a konec). */
+  /** V úvodu je opona PŘED baletkou – otevře se a ukáže ji. */
   vykresliZaHracem(ctx, hrac) {
+    if (this.vitez !== null) return;
     vykresliOponu(ctx, this.opona, this.cas, hrac.x + hrac.sirka / 2);
   }
 

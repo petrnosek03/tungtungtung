@@ -459,7 +459,7 @@ function vykresliOdrazy(ctx, boss) {
 
 /**
  * Opona přes jeviště: dvě půlky se sjíždějí ke středu. Sahur stojí
- * před ní – kreslí se tedy za ním (viz Boss.vykresliZaHracem).
+ * vždy před ní; baletka je v úvodu za ní a po porážce leží před ní.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} mira – 0 = otevřená, 1 = zavřená
  * @param {number} cas – kvůli vlnění
