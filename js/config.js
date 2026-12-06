@@ -369,9 +369,9 @@ export const OTREPANI = {
   chveni: 0.45,               // s – třese se (varování)
   pocetVln: [3, 3, 4],
   rozestup: [222, 205, 187],  // px mezi místy dopadu kapek (zhruba)
-  // ± px – každá kapka se náhodně hne. Nejužší mezera je pak
-  // 160 − 2·25 − 2·11 = 88 px; Sahur (40 px) se do ní vejde.
-  rozptyl: 25,
+  // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
+  // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
+  rozptyl: 10,
   vyskaVystriku: 150,         // px od temene – odkud (z ramen) kapky vystříknou
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
@@ -404,7 +404,7 @@ export const KORENY = {
   dupnuti: 0.3,             // s
   pocet: [4, 5, 6],
   rozestup: [0.35, 0.35, 0.45], // s mezi kořeny (při 2 kořenech naráz víc)
-  varovani: 0.52,           // s – jak dlouho je vidět prasklina
+  varovani: 0.56,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
   nahore: 0.15,             // s – trčí nahoře; pak hned zajede – za Sahurem je rychle volno
   zasunuti: 0.12,           // s – zajede zpátky (už nezraňuje – dá se jít zpět)

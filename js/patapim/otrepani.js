@@ -69,7 +69,14 @@ export class Otrepani {
     for (const x of vlna.mista) {
       if (x > leve.x - 20 && x < prave.x + prave.sirka + 20) continue;
       const odX = x < boss.stredX ? boss.x + 40 : boss.x + boss.sirka - 40;
-      svet.strelyBosse.push(new Kapka(odX, odY, x));
+      // Pravidelná mřížka platí pro STŘEDY ZNAČEK (ne pro místa dopadu):
+      // značky vzdálených kapek jsou protáhlejší, takže kdyby se rovnala
+      // místa dopadu, mezery mezi značkami by byly hodně nestejné.
+      // Zkusmo spočítáme kapku, zjistíme, o kolik je střed její značky
+      // vedle, a místo dopadu o tolik posuneme.
+      const zkouska = new Kapka(odX, odY, x);
+      const posun = x - (zkouska.znackaOd + zkouska.znackaDo) / 2;
+      svet.strelyBosse.push(new Kapka(odX, odY, x + posun));
     }
   }
 }
