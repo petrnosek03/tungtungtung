@@ -145,6 +145,7 @@ export class PorazkaPatapima {
     }
     hrac.casSwihu = 0;
     hrac.nastavSkrceni(false);
+    hrac.vx = 0; // zastaví se – jinak by nohy zůstaly v půlce kroku
     hrac.casNezranitelnosti = 0;
     hrac.zarizeni = null;
   }

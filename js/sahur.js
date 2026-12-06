@@ -1,16 +1,17 @@
 // ============================================================
 // sahur.js – kresba Sahura (jen vzhled, žádná pravidla hry)
 //
-// Sahur je dřevěný špalek: hlava a tělo v jednom, nahoře světlý řez,
-// velké zírající oči, dlouhý nos, široký zavřený úsměv, tenké ruce
-// a nohy, bosá chodidla a baseballová pálka.
+// Sahur je vysoký dřevěný špalek: hlava a tělo v jednom, nahoře světlý
+// řez. Má lidský obličej jako vyřezaný do dřeva (zírající oči, dlouhý
+// nos, rty, bradu), lidské ruce a nohy a baseballovou pálku. Kresba je
+// o kus vyšší než oblast zásahu (40 × 70 px) – temeno se nepočítá.
 //
 // Kreslíme v "místních" souřadnicích: bod 0,0 je na zemi mezi chodidly,
 // x míří dopředu (kam se Sahur kouká) a záporné y nahoru. Díky tomu
 // stačí jedna kresba – doleva ji jen zrcadlově překlopíme.
 // ============================================================
 
-import { BARVY, HRAC, KOTOUL } from './config.js';
+import { BARVY, HRAC, KOTOUL, UROVEN_PODLAHY } from './config.js';
 
 const OBRYS = 2.5; // tloušťka obrysu v px
 
@@ -38,26 +39,29 @@ export function vykresliSahura(ctx, hrac) {
 
 /** Stojící, běžící, skákající nebo skrčený Sahur. */
 function vykresliPostavu(ctx, hrac) {
-  const bezi = hrac.naZemi && hrac.vx !== 0;
+  // Ve scénkách se hrac.naZemi nepočítá, proto se díváme i na výšku nohou.
+  const naZemi = hrac.naZemi || hrac.y + hrac.vyska >= UROVEN_PODLAHY;
+  const bezi = naZemi && hrac.vx !== 0;
   // Fáze kroku podle ujeté dráhy – nohy tak po zemi nekloužou.
-  const krok = hrac.x * 0.045 * hrac.smer;
+  const krok = hrac.x * 0.042 * hrac.smer;
 
-  // Špalek: spodní hrana, výška a šířka. Skrčený je nižší a širší.
+  // Špalek: spodní hrana, výška a šířka. Stojící je vysoký a štíhlý,
+  // skrčený nižší a širší.
   const telo = hrac.skrceny
-    ? { spodek: -8, vyska: 37, sirka: 42 }
-    : { spodek: -20, vyska: 58, sirka: 34 };
+    ? { spodek: -10, vyska: 38, sirka: 35 }
+    : { spodek: -26, vyska: 66, sirka: 28 };
   if (bezi) {
-    telo.spodek -= Math.abs(Math.sin(krok)) * 3; // při běhu poskakuje
-  } else if (hrac.naZemi) {
-    telo.vyska += Math.sin(hrac.cas * 4);        // v klidu dýchá
+    telo.spodek -= Math.abs(Math.sin(krok)) * 3;   // při běhu poskakuje
+  } else if (naZemi) {
+    telo.vyska += Math.sin(hrac.cas * 3) * 0.8;    // v klidu dýchá
   }
 
   // Při běhu se naklání dopředu, ve skoku maličko dozadu.
   let naklon = 0;
   if (bezi) naklon = 0.1;
-  else if (!hrac.naZemi) naklon = hrac.vy < 0 ? -0.06 : 0.06;
+  else if (!naZemi) naklon = hrac.vy < 0 ? -0.06 : 0.06;
 
-  vykresliNohy(ctx, hrac, telo, bezi, krok);
+  vykresliNohy(ctx, hrac, telo, naZemi, bezi, krok);
 
   ctx.save();
   ctx.rotate(naklon);
@@ -66,7 +70,7 @@ function vykresliPostavu(ctx, hrac) {
   if (vpredu < 0.2) vykresliPalku(ctx, hrac, telo, vpredu);
   vykresliSpalek(ctx, telo, BARVY.hrac);
   vykresliOblicej(ctx, telo, vyrazSahura(hrac), hrac);
-  vykresliVolnouRuku(ctx, hrac, telo, bezi, krok);
+  vykresliVolnouRuku(ctx, hrac, telo, naZemi, bezi, krok);
   if (vpredu >= 0.2) vykresliPalku(ctx, hrac, telo, vpredu);
   ctx.restore();
 }
@@ -90,7 +94,7 @@ function vykresliKotoul(ctx, hrac) {
 
   ctx.translate(0, stred);
   ctx.rotate(postup * Math.PI * 2);
-  const telo = { spodek: 20, vyska: 38, sirka: 38 };
+  const telo = { spodek: 20, vyska: 40, sirka: 34 };
   vykresliSpalek(ctx, telo, BARVY.hracKotoul);
   vykresliOblicej(ctx, telo, 'usmev', hrac);
 }
@@ -99,55 +103,57 @@ function vykresliKotoul(ctx, hrac) {
 // Tělo
 // ------------------------------------------------------------
 
-/** Dřevěný špalek: válec se světlým řezem nahoře a léty dřeva. */
+/** Dřevěný špalek: nahoře světlý řez, u obličeje širší, v pase užší. */
 function vykresliSpalek(ctx, telo, barva) {
   const r = telo.sirka / 2;
   const nahore = telo.spodek - telo.vyska;
+  const pas = telo.spodek - telo.vyska * 0.3;
   const obrysTela = () => {
     ctx.beginPath();
     ctx.moveTo(-r, nahore);
-    ctx.lineTo(-r, telo.spodek - 4);
-    ctx.quadraticCurveTo(0, telo.spodek + 5, r, telo.spodek - 4);
-    ctx.lineTo(r, nahore);
+    ctx.quadraticCurveTo(-r + 3, pas, -r + 1, telo.spodek - 2);
+    ctx.quadraticCurveTo(0, telo.spodek + 4, r - 1, telo.spodek - 2);
+    ctx.quadraticCurveTo(r - 3, pas, r, nahore);
     ctx.closePath();
   };
   obrysTela();
   ctx.fillStyle = barva;
   ctx.fill();
 
-  // Stín na zadní straně a svislá léta dřeva (jen uvnitř špalku).
+  // Stín na zadní straně a léta dřeva pod bradou (jen uvnitř špalku).
   ctx.save();
   ctx.clip();
   ctx.fillStyle = BARVY.hracStin;
-  ctx.globalAlpha = 0.45;
-  ctx.fillRect(-r, nahore, 7, telo.vyska + 5);
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = 0.4;
+  ctx.fillRect(-r, nahore, 6, telo.vyska + 5);
+  ctx.globalAlpha = 0.75;
   ctx.strokeStyle = BARVY.hracStin;
-  ctx.lineWidth = 1.5;
-  usecka(ctx, -r + 10, telo.spodek - 12, -r + 10, telo.spodek);
-  usecka(ctx, -2, telo.spodek - 5, -2, telo.spodek + 2);
-  usecka(ctx, r - 6, telo.spodek - 13, r - 6, telo.spodek);
-  usecka(ctx, -r + 4, nahore + 12, -r + 4, nahore + 26);
+  ctx.lineWidth = 1.2;
+  const leta = telo.vyska * 0.3; // jak vysoko léta sahají
+  oblouk(ctx, -r + 8, telo.spodek + 2, -r + 10, telo.spodek - leta * 0.5, -r + 7, telo.spodek - leta);
+  oblouk(ctx, -1, telo.spodek + 3, -3, telo.spodek - leta * 0.4, 0, telo.spodek - leta * 0.75);
+  oblouk(ctx, r - 9, telo.spodek + 2, r - 12, telo.spodek - leta * 0.5, r - 8, telo.spodek - leta);
+  oblouk(ctx, r - 4, telo.spodek, r - 6, telo.spodek - leta * 0.6, r - 4, telo.spodek - leta * 1.3);
   ctx.restore();
 
   obrysTela();
   ctx.stroke();
 
   // Řez nahoře s letokruhem.
-  elipsa(ctx, 0, nahore, r, 5.5);
+  elipsa(ctx, 0, nahore, r, 4.5);
   ctx.fillStyle = BARVY.hracRez;
   ctx.fill();
   ctx.stroke();
   ctx.save();
   ctx.strokeStyle = BARVY.hracStin;
-  ctx.lineWidth = 1.5;
-  elipsa(ctx, 0, nahore, r * 0.5, 2.2);
+  ctx.lineWidth = 1.2;
+  elipsa(ctx, 0, nahore, r * 0.5, 1.8);
   ctx.stroke();
   ctx.restore();
 }
 
 // ------------------------------------------------------------
-// Obličej
+// Obličej – lidský, jako vyřezaný do dřeva
 // ------------------------------------------------------------
 
 /** Jak se Sahur právě tváří: 'usmev', 'zasah' nebo 'mrtvy'. */
@@ -158,126 +164,175 @@ function vyrazSahura(hrac) {
   return 'usmev';
 }
 
-/** Oči, obočí, nos a pusa. Kouká trochu dopředu (posunuté o 2 px). */
+/** Bod 0,0 obličeje je mezi očima. Kouká trochu dopředu (o 1 px). */
 function vykresliOblicej(ctx, telo, vyraz, hrac) {
   const nahore = telo.spodek - telo.vyska;
-  // Na nízkém špalku (skrčení, kotoul) je obličej sražený k sobě.
-  const s = telo.vyska < 45 ? 0.74 : 1;
+  // Na nízkém špalku (skrčení, kotoul) je obličej širší a sražený.
+  const nizky = telo.vyska < 45;
+  const sy = nizky ? 0.8 : 1;
   ctx.save();
-  ctx.translate(2, nahore + 20 * s + (s < 1 ? 2 : 0));
-  ctx.scale(1, s);
+  ctx.translate(1, nahore + (nizky ? 14 : 19));
+  ctx.scale(telo.sirka / 31, sy);
+
+  vykresliRysy(ctx);
 
   const zavrene = hrac.cas % 6 < 0.1; // mrkne jen málokdy – pořád zírá
-  for (const x of [-8, 8]) {
+  for (const x of [-6.5, 6.5]) {
     vykresliOko(ctx, x, vyraz, zavrene);
   }
 
-  // Husté obočí; při leknutí vyletí nahoru.
-  const oboci = vyraz === 'zasah' ? -12.5 : -10;
-  ctx.save();
-  ctx.lineWidth = 3.5;
+  // Klenuté obočí; při leknutí vyletí nahoru.
+  const oboci = vyraz === 'zasah' ? -11.5 : -9.3;
   ctx.strokeStyle = BARVY.hracOboci;
-  oblouk(ctx, -14, oboci + 2, -9, oboci - 3, -3, oboci + 1);
-  oblouk(ctx, 3, oboci + 1, 9, oboci - 3, 14, oboci + 2);
-  ctx.restore();
+  ctx.lineWidth = 2.4;
+  oblouk(ctx, -12.5, oboci + 2.5, -8, oboci - 3.5, -2.5, oboci + 1.5);
+  oblouk(ctx, 2.5, oboci + 1.5, 8, oboci - 3.5, 12, oboci + 2.5);
+  ctx.strokeStyle = BARVY.hracObrys;
 
   vykresliPusu(ctx, vyraz);
+  vykresliNos(ctx);
+  ctx.restore();
+}
 
-  // Dlouhý nos mezi očima.
-  ctx.beginPath();
-  ctx.moveTo(-1.5, 1);
-  ctx.quadraticCurveTo(-4.5, 12, 1, 12.5);
-  ctx.quadraticCurveTo(7.5, 12.5, 2.5, 1);
+/** Světlé líce a brada a rýhy od nosu ke koutkům – dělají lidskou tvář. */
+function vykresliRysy(ctx) {
+  ctx.save();
   ctx.fillStyle = BARVY.hracNos;
+  ctx.globalAlpha = 0.7;
+  elipsa(ctx, -8, 10.5, 2.8, 2.2);
   ctx.fill();
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
+  elipsa(ctx, 9, 10.5, 2.6, 2.2);
+  ctx.fill();
+  elipsa(ctx, 1, 25.5, 4.5, 2.4);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = BARVY.hracStin;
+  ctx.lineWidth = 1.3;
+  oblouk(ctx, -4.5, 9.5, -10, 10.5, -12, 15.5);
+  oblouk(ctx, 6, 9.5, 10, 9.5, 11.5, 12.5);
+  oblouk(ctx, -7, 25, 1, 33, 9, 25); // brada
   ctx.restore();
 }
 
 function vykresliOko(ctx, x, vyraz, zavrene) {
+  ctx.save();
   if (vyraz === 'mrtvy') {
-    usecka(ctx, x - 4, -4, x + 4, 4);
-    usecka(ctx, x + 4, -4, x - 4, 4);
-    return;
-  }
-  if (zavrene) {
+    ctx.lineWidth = 2.2;
+    usecka(ctx, x - 3.5, -3.5, x + 3.5, 3.5);
+    usecka(ctx, x + 3.5, -3.5, x - 3.5, 3.5);
+  } else if (zavrene) {
+    ctx.lineWidth = 2;
     oblouk(ctx, x - 5, 0, x, 4, x + 5, 0);
-    return;
+  } else {
+    elipsa(ctx, x, 0, 5.8, 5.8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    // Upřený pohled: hnědá duhovka, kolem které je vidět bělmo.
+    // Leknutý má jen tečky.
+    const zornickaX = x + (vyraz === 'zasah' ? 0 : 0.8);
+    if (vyraz !== 'zasah') {
+      elipsa(ctx, zornickaX, 0, 3.1, 3.1);
+      ctx.fillStyle = BARVY.hracDuhovka;
+      ctx.fill();
+    }
+    elipsa(ctx, zornickaX, 0, 1.6, 1.6);
+    ctx.fillStyle = BARVY.hracObrys;
+    ctx.fill();
+    elipsa(ctx, zornickaX + 1.1, -1.2, 0.8, 0.8); // lesk
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    // Horní víčko (silnější linka) a váček pod okem.
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(x, 0, 5.8, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    ctx.strokeStyle = BARVY.hracStin;
+    ctx.lineWidth = 1.1;
+    oblouk(ctx, x - 3, 7.3, x, 8.5, x + 3, 7.3);
   }
-  elipsa(ctx, x, 0, 7.2, 7.6);
-  ctx.fillStyle = '#ffffff';
+  ctx.restore();
+}
+
+/** Dlouhý nos: hřbet vychází z čela, dole chřípí a nosní dírka. */
+function vykresliNos(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(-0.8, -4);
+  ctx.quadraticCurveTo(-0.5, 5, -3, 8.5);
+  ctx.quadraticCurveTo(-4, 11.5, -0.5, 11.3);
+  ctx.quadraticCurveTo(2, 13.5, 4.2, 11.2);
+  ctx.quadraticCurveTo(6.6, 10.5, 4.8, 8);
+  ctx.quadraticCurveTo(2.2, 4, 1.6, -4);
+  ctx.fillStyle = BARVY.hracNos;
   ctx.fill();
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
-  // Upřený pohled: malá hnědá duhovka, kolem které je vidět bělmo.
-  // Leknutý má jen tečky.
-  const r = vyraz === 'zasah' ? 0 : 3.6;
-  const zornickaX = x + (vyraz === 'zasah' ? 0 : 1.2);
-  elipsa(ctx, zornickaX, 0.3, r, r);
-  ctx.fillStyle = BARVY.hracDuhovka;
-  ctx.fill();
-  elipsa(ctx, zornickaX, 0.3, 1.8, 1.8);
-  ctx.fillStyle = BARVY.hracObrys;
-  ctx.fill();
-  ctx.lineWidth = OBRYS;
 }
 
 function vykresliPusu(ctx, vyraz) {
-  ctx.lineWidth = 1.8;
   if (vyraz === 'zasah' || vyraz === 'mrtvy') {
-    elipsa(ctx, 1, 20, 4.5, 4.5); // "ó!"
+    elipsa(ctx, 1, 18.5, 3.6, 4); // "ó!"
     ctx.fillStyle = BARVY.hracPusa;
     ctx.fill();
+    ctx.lineWidth = 1.6;
     ctx.stroke();
     return;
   }
-  // Zavřený, až moc široký úsměv: skoro rovná čára, která se zvedá až
-  // v koutcích. Pod ní krátký stín spodního rtu.
-  ctx.lineWidth = 2.4;
+  // Rty: tmavší dřevo, horní s prohnutím uprostřed, spodní plnější.
   ctx.beginPath();
-  ctx.moveTo(-13, 15.5);
-  ctx.bezierCurveTo(-8, 21.5, 9, 21.5, 14, 14.5);
+  ctx.moveTo(-9.5, 14.5);
+  ctx.quadraticCurveTo(-3, 16.5, -0.5, 15.8);
+  ctx.lineTo(1, 16.4);
+  ctx.lineTo(2.5, 15.8);
+  ctx.quadraticCurveTo(5, 16.5, 11, 14);
+  ctx.quadraticCurveTo(7, 22.5, 1, 22.5);
+  ctx.quadraticCurveTo(-6, 22.5, -9.5, 14.5);
+  ctx.closePath();
+  ctx.fillStyle = BARVY.hracRty;
+  ctx.fill();
+  // Zavřený, až moc široký úsměv; přední koutek je o kousek výš.
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-11, 13);
+  ctx.bezierCurveTo(-7, 20.5, 7.5, 21, 12, 11.5);
   ctx.stroke();
-  ctx.lineWidth = 1.6;
-  oblouk(ctx, -14.5, 17, -14, 15, -12, 14); // koutky
-  oblouk(ctx, 12.5, 13, 14.5, 13.5, 15.5, 16);
-  ctx.save();
-  ctx.strokeStyle = BARVY.hracStin;
-  oblouk(ctx, -3, 24.5, 1, 26, 5, 24.5);
-  ctx.restore();
 }
 
 // ------------------------------------------------------------
 // Nohy, ruce a pálka
 // ------------------------------------------------------------
 
-/** Dvě tenké nohy s koleny a velkými bosými chodidly. */
-function vykresliNohy(ctx, hrac, telo, bezi, krok) {
+/** Dvě lidské nohy s koleny a velkými bosými chodidly. */
+function vykresliNohy(ctx, hrac, telo, naZemi, bezi, krok) {
   // strana -1 = zadní noha, 1 = přední noha
   for (const strana of [-1, 1]) {
-    const kycelX = strana * 8;
-    let x = strana * 9; // kde je kotník
+    const kycelX = strana * 6.5;
+    let x = strana * 8 - 2; // kde je kotník
     let y = -4;
     let natoceni = 0;
+    let koleno = 2;         // o kolik je koleno vysunuté dopředu
     if (hrac.skrceny) {
-      x = strana * 14;
+      x = strana * 12 - 2;
+      koleno = strana * 6;
     } else if (bezi) {
       // Nohy se střídají: jedna jde vpřed, druhá je o půl kroku jinde.
       const faze = krok + (strana === 1 ? 0 : Math.PI);
-      x = Math.sin(faze) * 17;
+      x = Math.sin(faze) * 18 - 2;
       const zdvih = Math.max(Math.cos(faze), 0); // noha jdoucí vpřed je nad zemí
-      y = -4 - zdvih * 9;
+      y = -4 - zdvih * 10;
       natoceni = zdvih * 0.5;
-    } else if (!hrac.naZemi) {
+      koleno = 3 + zdvih * 6;
+    } else if (!naZemi) {
       // Nahoru: nohy pokrčené pod tělem. Dolů: natažené k zemi.
-      x = hrac.vy < 0 ? strana * 10 - 5 : strana * 11;
-      y = hrac.vy < 0 ? -10 - strana * 3 : -4;
+      x = hrac.vy < 0 ? strana * 9 - 6 : strana * 10 - 2;
+      y = hrac.vy < 0 ? -11 - strana * 3 : -4;
       natoceni = hrac.vy < 0 ? 0.35 : 0.15;
+      koleno = hrac.vy < 0 ? 8 : 3;
     }
-    const kolenoX = (kycelX + x) / 2 + 4;
+    const kolenoX = (kycelX + x) / 2 + koleno;
     const kolenoY = (telo.spodek + y) / 2;
-    koncetina(ctx, kycelX, telo.spodek, kolenoX, kolenoY, x, y);
+    koncetina(ctx, [kycelX, telo.spodek, 2.6], [kolenoX, kolenoY, 2.2], [x, y, 1.5]);
     vykresliChodidlo(ctx, x, y, natoceni);
   }
 }
@@ -287,101 +342,164 @@ function vykresliChodidlo(ctx, x, y, natoceni) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(natoceni);
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
   ctx.fillStyle = BARVY.hrac;
   ctx.beginPath();
-  ctx.moveTo(-5, 3);
-  ctx.quadraticCurveTo(-5, -3, 1, -3);
-  ctx.quadraticCurveTo(12, -2, 13, 1.5);
-  ctx.quadraticCurveTo(13, 3.5, 11, 3.5);
+  ctx.moveTo(-4, 3.5);
+  ctx.quadraticCurveTo(-5, -1, -1.8, -2.5);
+  ctx.lineTo(1.8, -2.5);
+  ctx.quadraticCurveTo(5, -0.5, 11, 0);
+  ctx.lineTo(11, 3.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.lineWidth = 1.2; // čárky mezi prsty
-  usecka(ctx, 10, -0.5, 9.5, 1.5);
-  usecka(ctx, 7, -1, 6.5, 1);
-  ctx.restore();
-}
-
-/** Přední ruka bez pálky: v klidu visí, při běhu se kývá. */
-function vykresliVolnouRuku(ctx, hrac, telo, bezi, krok) {
-  const ramenoX = telo.sirka / 2 - 1;
-  const ramenoY = telo.spodek - telo.vyska * 0.36;
-  let x = ramenoX + 6;
-  let y = ramenoY + 16;
-  if (hrac.skrceny) {
-    y = ramenoY + 9;
-  } else if (bezi) {
-    x += Math.sin(krok) * 6;
-    y -= 5 + Math.sin(krok) * 4;
-  } else if (!hrac.naZemi) {
-    x += 5;
-    y = ramenoY + (hrac.vy < 0 ? 6 : -10); // při pádu ruka vyletí nahoru
-  }
-  koncetina(ctx, ramenoX, ramenoY, ramenoX + 7, (ramenoY + y) / 2 + 1, x, y);
-  vykresliRuku(ctx, x, y);
-}
-
-/**
- * Ruka s pálkou. V klidu ji drží za zády, při úderu (a ťuknutí o zem)
- * ji přetáhne dopředu. Úhel pálky počítá hrac.uhelPalky.
- * @param {number} vpredu – 0 = ruka vzadu, 1 = ruka vpředu
- */
-function vykresliPalku(ctx, hrac, telo, vpredu) {
-  const ramenoX = -telo.sirka / 2 + 1;
-  const ramenoY = telo.spodek - telo.vyska * 0.36;
-  const x = -telo.sirka / 2 - 7 + vpredu * (telo.sirka + 8);
-  // Při ťuknutí jde ruka níž, aby konec pálky došel až na zem.
-  const y = ramenoY + 4 + hrac.tuknuti * 12;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(hrac.uhelPalky);
-  ctx.fillStyle = BARVY.palka;
-  ctx.beginPath();
-  // Pálka míří nahoru: tenká rukojeť, široký zakulacený konec.
-  ctx.moveTo(-2.5, 6);
-  ctx.lineTo(-2.5, -10);
-  ctx.quadraticCurveTo(-6.5, -26, -6.5, -42);
-  ctx.quadraticCurveTo(-6, -49, 0, -49);
-  ctx.quadraticCurveTo(6, -49, 6.5, -42);
-  ctx.quadraticCurveTo(6.5, -26, 2.5, -10);
-  ctx.lineTo(2.5, 6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.lineWidth = 4; // knoflík na konci rukojeti
-  usecka(ctx, -2.5, 7, 2.5, 7);
-  ctx.restore();
-
-  koncetina(ctx, ramenoX, ramenoY, (ramenoX + x) / 2 - 3, y + 5, x, y);
-  vykresliRuku(ctx, x, y);
-}
-
-/** Dlaň – malé kolečko. */
-function vykresliRuku(ctx, x, y) {
-  elipsa(ctx, x, y, 4.2, 4.2);
-  ctx.fillStyle = BARVY.hrac;
-  ctx.fill();
-  ctx.save();
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Tenká končetina přes kloub: tmavá silná čára a v ní světlejší tenčí. */
-function koncetina(ctx, x1, y1, kloubX, kloubY, x2, y2) {
-  ctx.save();
-  for (const [barva, sirka] of [[BARVY.hracObrys, 7], [BARVY.hrac, 3.2]]) {
-    ctx.strokeStyle = barva;
-    ctx.lineWidth = sirka;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(kloubX, kloubY);
-    ctx.lineTo(x2, y2);
+  // Čtyři kulaté prsty od nejmenšího po palec.
+  ctx.lineWidth = 1.2;
+  for (const [prstX, r] of [[5, 1.3], [7.3, 1.5], [9.8, 1.7], [12.8, 2.3]]) {
+    elipsa(ctx, prstX, 4 - r, r, r);
+    ctx.fill();
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** Přední ruka bez pálky: v klidu visí až pod špalek, při běhu se kývá. */
+function vykresliVolnouRuku(ctx, hrac, telo, naZemi, bezi, krok) {
+  const rameno = [telo.sirka / 2 - 2, telo.spodek - telo.vyska * 0.38];
+  let x = rameno[0] + 5;
+  let y = rameno[1] + 25;
+  let loketX = rameno[0] + 6;
+  let natoceni = 0.1; // kam míří prsty (0 = dolů, záporné = dopředu)
+  if (hrac.skrceny) {
+    y = rameno[1] + 12;
+  } else if (bezi) {
+    // Pokrčený loket, ruka se kývá dopředu a dozadu.
+    x += 5 + Math.sin(krok) * 7;
+    y = rameno[1] + 13 - Math.sin(krok) * 5;
+    loketX = rameno[0] + 1 + Math.sin(krok) * 4;
+    natoceni = -1.6;
+  } else if (!naZemi) {
+    x += 7;
+    y = rameno[1] + (hrac.vy < 0 ? 12 : -8); // při pádu ruka vyletí nahoru
+    natoceni = hrac.vy < 0 ? -0.9 : -2.6;
+  }
+  const loketY = Math.max((rameno[1] + y) / 2, rameno[1] + 8);
+  koncetina(ctx, [...rameno, 2.6], [loketX, loketY, 2], [x, y, 1.6]);
+  vykresliDlan(ctx, x, y, natoceni);
+}
+
+/** Otevřená lidská dlaň s palcem a čtyřmi prsty; 0,0 je zápěstí. */
+function vykresliDlan(ctx, x, y, natoceni) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(natoceni);
+  // Nejdřív všechno tmavě a silněji (obrys), pak dřevem a tenčeji.
+  for (const [barva, okraj] of [[BARVY.hracObrys, 1.4], [BARVY.hrac, 0]]) {
+    ctx.fillStyle = ctx.strokeStyle = barva;
+    elipsa(ctx, 0, 3, 3 + okraj, 3.2 + okraj);
+    ctx.fill();
+    ctx.lineWidth = 1.5 + okraj * 2;
+    usecka(ctx, 2.2, 2.5, 4.8, 5.5); // palec
+    for (const [odX, doX, doY] of [[-2.3, -3.8, 8.5], [-0.8, -1.4, 10], [0.8, 0.9, 10], [2, 3, 8.8]]) {
+      usecka(ctx, odX, 4.5, doX, doY);
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * Ruka s pálkou. Před soubojem ji má opřenou o zem. V souboji ji drží
+ * za zády a při úderu (a ťuknutí o zem) ji přetáhne dopředu. Úhel pálky
+ * počítá hrac.uhelPalky.
+ * @param {number} vpredu – 0 = ruka vzadu, 1 = ruka vpředu
+ */
+function vykresliPalku(ctx, hrac, telo, vpredu) {
+  const rameno = [-telo.sirka / 2 + 2, telo.spodek - telo.vyska * 0.38];
+  let x = -telo.sirka / 2 - 7 + vpredu * (telo.sirka + 8);
+  // Při ťuknutí jde ruka níž, aby konec pálky došel až na zem.
+  let y = rameno[1] + (hrac.skrceny ? 5 : 12) + hrac.tuknuti * 16;
+  let uhel = hrac.uhelPalky;
+  if (hrac.odpociva) {
+    x = -telo.sirka / 2 - 4;
+    y = -33;
+    uhel = -2.2; // šikmo dolů za sebe
+  }
+  const loket = hrac.odpociva
+    ? [x - 2, (rameno[1] + y) / 2]
+    : [(rameno[0] + x) / 2 - 3, Math.max(y + 2, rameno[1] + 9)];
+  koncetina(ctx, [...rameno, 2.6], [...loket, 2], [x, y, 1.6]);
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(uhel);
+  ctx.fillStyle = BARVY.palka;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  // Pálka míří nahoru: tenká rukojeť, široký zakulacený konec.
+  ctx.moveTo(-2, 7);
+  ctx.lineTo(-2, -10);
+  ctx.quadraticCurveTo(-6, -26, -6, -42);
+  ctx.quadraticCurveTo(-5.5, -49, 0, -49);
+  ctx.quadraticCurveTo(5.5, -49, 6, -42);
+  ctx.quadraticCurveTo(6, -26, 2, -10);
+  ctx.lineTo(2, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 3.5; // knoflík na konci rukojeti
+  usecka(ctx, -2.2, 8, 2.2, 8);
+  ctx.strokeStyle = BARVY.hracStin; // léta dřeva
+  ctx.lineWidth = 1.1;
+  usecka(ctx, -1.5, -20, -2.5, -38);
+  usecka(ctx, 2, -28, 2.5, -42);
+
+  // Pěst kolem rukojeti: čtyři sevřené prsty nad sebou.
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.fillStyle = BARVY.hrac;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-4.2, -4.8, 8.4, 9.6, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  for (const prst of [-2.4, 0, 2.4]) {
+    usecka(ctx, -0.5, prst, 4, prst);
+  }
+  ctx.restore();
+}
+
+/**
+ * Lidská ruka nebo noha ze dvou článků (rameno–loket–zápěstí).
+ * Každý bod je [x, y, poloměr] – článek se tak může zužovat.
+ */
+function koncetina(ctx, zacatek, kloub, konec) {
+  // Nejdřív celá tmavá a o kousek silnější (obrys), pak dřevem přes ni.
+  for (const [barva, okraj] of [[BARVY.hracObrys, 1.8], [BARVY.hrac, 0]]) {
+    ctx.fillStyle = barva;
+    clanek(ctx, zacatek, kloub, okraj);
+    clanek(ctx, kloub, konec, okraj);
+  }
+}
+
+/** Jeden zužující se článek: dva kruhy a mezi nimi výplň. */
+function clanek(ctx, [x1, y1, r1], [x2, y2, r2], okraj) {
+  const a = r1 + okraj;
+  const b = r2 + okraj;
+  // Kolmý směr k článku (jednotkový vektor otočený o 90°).
+  const delka = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const kx = -(y2 - y1) / delka;
+  const ky = (x2 - x1) / delka;
+  ctx.beginPath();
+  ctx.moveTo(x1 + kx * a, y1 + ky * a);
+  ctx.lineTo(x2 + kx * b, y2 + ky * b);
+  ctx.lineTo(x2 - kx * b, y2 - ky * b);
+  ctx.lineTo(x1 - kx * a, y1 - ky * a);
+  ctx.closePath();
+  ctx.fill();
+  elipsa(ctx, x1, y1, a, a);
+  ctx.fill();
+  elipsa(ctx, x2, y2, b, b);
+  ctx.fill();
 }
 
 // ------------------------------------------------------------

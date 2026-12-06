@@ -365,6 +365,11 @@ export class Hrac {
     return this.casSwihu > 0 ? 1 - this.casSwihu / MIC.trvaniSwihu : 0;
   }
 
+  /** Souboj ještě nezačal (menu, úvod): pálku má opřenou o zem. */
+  get odpociva() {
+    return !this.odpalil && this.casSwihu === 0 && this.casDoVystrelu === 0 && this.tuknuti === 0;
+  }
+
   /**
    * Úhel pálky v radiánech: 0 = svisle nahoru, kladný = dopředu
    * (ve směru pohledu), záporný = dozadu.
@@ -460,7 +465,8 @@ export class Hrac {
     // Blikání po zásahu: čas rozdělíme na úseky po 0,1 s a v každém
     // druhém úseku Sahura nenakreslíme. Math.floor zaokrouhluje dolů,
     // "% 2" je zbytek po dělení dvěma (střídá se 0 a 1).
-    if (this.casNezranitelnosti > 0 && Math.floor(this.casNezranitelnosti * 10) % 2 === 1) {
+    // Po prohře neblikáme – hra stojí a Sahur by mohl zůstat neviditelný.
+    if (!this.mrtvy && this.casNezranitelnosti > 0 && Math.floor(this.casNezranitelnosti * 10) % 2 === 1) {
       return;
     }
 
@@ -471,18 +477,18 @@ export class Hrac {
 
     // Má mléko? Nad hlavou malá konvička jako připomínka.
     if (this.zarizeni === 'mleko') {
-      vykresliKonvicku(ctx, this.x + this.sirka / 2, this.y - 30, 0.6);
+      vykresliKonvicku(ctx, this.x + this.sirka / 2, this.y - 40, 0.6);
     }
 
     // Má mýdlo? Nad hlavou malé mýdlo jako připomínka.
     if (this.zarizeni === 'mydlo') {
-      vykresliMydlo(ctx, this.x + this.sirka / 2, this.y - 26, 0.6);
+      vykresliMydlo(ctx, this.x + this.sirka / 2, this.y - 36, 0.6);
     }
 
     // Má raketu? Nad hlavou malá raketka jako připomínka.
     if (this.zarizeni === 'raketa') {
       const stredX = this.x + this.sirka / 2;
-      const y = this.y - 34;
+      const y = this.y - 44;
       ctx.fillStyle = BARVY.plamen;
       ctx.beginPath();
       ctx.moveTo(stredX - 6, y + 10);

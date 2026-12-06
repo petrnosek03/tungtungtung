@@ -822,10 +822,11 @@ export const BARVY = {
   rpg: '#556b2f',                // raketomet (olivový)
   raketa: '#3b3b3b',
   plamen: '#e8892b',            // varování, kam dopadne bomba
-  hrac: '#cf8a45',               // dřevo Sahura
-  hracStin: '#9c5f2a',           // léta a stín na dřevě
+  hrac: '#c57f3f',               // dřevo Sahura
+  hracStin: '#8a4f24',           // léta a stín na dřevě
   hracRez: '#f0c88f',            // světlý řez nahoře
-  hracNos: '#dd9c58',
+  hracNos: '#dc9d5a',            // světlá místa: nos, líce, brada
+  hracRty: '#a65a30',
   hracOboci: '#5a3216',
   hracPusa: '#5c1a17',
   hracDuhovka: '#8a4f22',

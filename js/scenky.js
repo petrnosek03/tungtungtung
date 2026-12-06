@@ -193,6 +193,7 @@ export class PorazkaBosse {
     }
     hrac.casSwihu = 0;
     hrac.nastavSkrceni(false);
+    hrac.vx = 0; // zastaví se – jinak by nohy zůstaly v půlce kroku
     hrac.casNezranitelnosti = 0;
     hrac.zarizeni = null;
   }
@@ -372,7 +373,7 @@ export function vykresliTung(ctx, hrac, cas) {
     ctx.font = `bold ${28 + i * 6}px Georgia, serif`; // každé TUNG větší
     // Nápis nesmí vylézt z obrazovky (Sahur může stát u zdi).
     const x = Math.min(Math.max(hrac.x + hrac.sirka / 2 + (i - 1) * 50, 70), SIRKA_PLATNA - 70);
-    ctx.fillText('TUNG!', x, hrac.y - 20 - t * 60);
+    ctx.fillText('TUNG!', x, hrac.y - 38 - t * 60);
     ctx.restore();
   });
 }
