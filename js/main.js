@@ -8,10 +8,12 @@
 //   'hra'     – normálně se hraje,
 //   'porazka' – scénka porážky bosse (čas už neběží; přeskočit jde až doběh),
 //   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
+//   'pauza'   – Esc během souboje nebo úvodu: svět i čas stojí,
 //   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu
 //               TENTÝŽ boss, čas běží dál) nebo Esc (menu),
 //   'vyhra'   – poslední boss je poražen; čas se zapíše do žebříčku,
 //               svět stojí a čeká na W (nový běh) nebo Esc.
+// Při pauze, prohře a výhře visí přes plátno dřevěná deska (deska.js).
 //
 // Hra je "boss rush": bossové jdou po sobě (BOSSOVE ve svet.js).
 // Čas běhu se počítá celý – i pokusy, které skončily prohrou.
@@ -25,7 +27,8 @@ import { Hrac } from './hrac.js';
 import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from './svet.js';
-import { vykresliZivoty, vykresliZivotyBosse, vykresliKonec, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
+import { vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
+import { pripravDesku, ukazDesku, schovejDesku } from './deska.js';
 import { vykresliProstredi } from './prostredi.js';
 import { nactiZebricek, zapisBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
@@ -58,9 +61,9 @@ let casPrechodu = 0;
 let prechodPrepnut = false;
 let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo null)
 // Životy Sahura se mezi bossy NEDOPLŇUJÍ – po poraženém bossovi
-// dostane jen +1 (nejvýš do plna). Nový pokus po prohře začne
-// s tolika životy, s kolika začal souboj s tímto bossem.
-let zivotyNaZacatkuBosse = HRAC.zivoty;
+// dostane jen +1 (nejvýš do plna). Restart u prvního bosse začne
+// s plnými životy, u dalších bossů jen s HRAC.zivotyPoRestartu.
+let stavPredPauzou = 'hra';  // kam se vrátit po pauze ('hra' nebo 'uvod')
 const DELKA_UZDRAVENI = 1.0; // s – animace "+1" nad Sahurem
 let uzdraveni = null;        // čas animace "+1", nebo null (neběží)
 // Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
@@ -113,7 +116,6 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
   }
   casKonce = 0;
   uzdraveni = null;
-  zivotyNaZacatkuBosse = zivotyHrace;
   if (sUvodem) {
     // Sahur stojí rovnou na zemi; boss předvede úvod.
     hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
@@ -130,6 +132,17 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
 
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
+  if (stav === 'pauza') {
+    // Všechno stojí, jen Esc vrátí hráče do hry.
+    if (vstup.stiskl(OVLADANI.menu)) pokracuj();
+    vstup.konecKroku();
+    return;
+  }
+  if ((stav === 'hra' || stav === 'uvod') && vstup.stiskl(OVLADANI.menu)) {
+    pozastav();
+    vstup.konecKroku();
+    return;
+  }
   hrac.cas += dt; // hodiny pro animace Sahura (dýchá a mrká i ve scénkách)
   if (stav === 'menu') {
     // V menu se jen houpe boss v pozadí (ovládá se myší v HTML menu).
@@ -160,6 +173,7 @@ function aktualizuj(dt) {
       stav = 'porazka';
     } else if (hrac.mrtvy) {
       stav = 'prohra';
+      ukazProhru();
     }
   } else if (stav === 'porazka') {
     // Scénka porážky – hlavní část NEJDE přeskočit: hráč v zápalu boje
@@ -190,6 +204,7 @@ function aktualizuj(dt) {
         if (!TESTOVACI_BEH) {
           vysledek = zapisBeh(nactiJmeno() || 'Anonym', svet.cas);
         }
+        ukazVyhru();
       }
     }
   } else if (stav === 'prechod') {
@@ -207,15 +222,10 @@ function aktualizuj(dt) {
   } else {
     // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W / Esc.
     casKonce += dt;
-    if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.skok)) {
-      if (stav === 'prohra') {
-        // Nový pokus na TOHO SAMÉHO bosse; čas běží dál od prohry.
-        zacniBosse(svet.poradi, svet.cas, Math.random, true, zivotyNaZacatkuBosse);
-      } else {
-        novaHra();
-      }
-    } else if (casKonce >= PAUZA_PO_KONCI && vstup.stiskl(OVLADANI.menu)) {
-      ukazMenu();
+    if (vstup.stiskl(OVLADANI.skok)) {
+      hrajZnovu();
+    } else if (vstup.stiskl(OVLADANI.menu)) {
+      zpetDoMenu();
     }
   }
 
@@ -228,6 +238,91 @@ function zacniSouboj() {
   scenka = null;
   stav = 'hra';
 }
+
+// --- Dřevěná deska: pauza, prohra, výhra ---
+
+/** S kolika životy začne restart právě hraného bosse. */
+function zivotyPoRestartu() {
+  return svet.poradi === 0 ? HRAC.zivoty : HRAC.zivotyPoRestartu;
+}
+
+/** Esc v souboji: zastaví hru a ukáže desku. */
+function pozastav() {
+  stavPredPauzou = stav;
+  stav = 'pauza';
+  ukazDesku({
+    nadpis: 'Pauza',
+    text: `Čas: ${formatujCas(svet.cas)}`,
+    pauza: true,
+    znovu: 'Restart bosse',
+    zivoty: zivotyPoRestartu(),
+    napoveda: 'Esc = pokračovat',
+  });
+}
+
+/** Konec pauzy: hra běží dál přesně tam, kde přestala. */
+function pokracuj() {
+  if (stav !== 'pauza') return;
+  stav = stavPredPauzou;
+  schovejDesku();
+  vstup.konecKroku(); // klávesa, která pauzu ukončila, nemá nic udělat ve hře
+}
+
+function ukazProhru() {
+  ukazDesku({
+    nadpis: 'Sahur padl!',
+    text: `Čas běží dál: ${formatujCas(svet.cas)}`,
+    znovu: 'Restart bosse',
+    zivoty: zivotyPoRestartu(),
+    napoveda: 'W = restart bosse   ·   Esc = menu',
+  });
+}
+
+function ukazVyhru() {
+  let text = `Čas: ${formatujCas(svet.cas)}`;
+  if (vysledek !== null && vysledek.rekord) {
+    text += '   ·   Nový rekord!';
+  } else if (vysledek !== null && vysledek.poradi > 0) {
+    text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
+  }
+  // Ballerina je žena → "poražena".
+  const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
+  ukazDesku({
+    nadpis: `${svet.boss.plneJmeno} ${porazen}!`,
+    text,
+    znovu: 'Hrát znovu',
+    napoveda: 'W = hrát znovu   ·   Esc = menu',
+  });
+}
+
+/**
+ * Smí už deska reagovat? Po prohře a výhře až za PAUZA_PO_KONCI –
+ * hráč v zápalu boje ještě kliká a mačká W.
+ */
+function deskaReaguje() {
+  return stav === 'pauza' || casKonce >= PAUZA_PO_KONCI;
+}
+
+/** Restart bosse (z pauzy i po prohře), po výhře nový běh. */
+function hrajZnovu() {
+  if (!deskaReaguje()) return;
+  schovejDesku();
+  if (stav === 'vyhra') {
+    novaHra();
+  } else {
+    // Znovu TENTÝŽ boss; čas běhu pokračuje.
+    zacniBosse(svet.poradi, svet.cas, Math.random, true, zivotyPoRestartu());
+  }
+  vstup.konecKroku(); // ať stejná klávesa hned nepřeskočí úvod
+}
+
+function zpetDoMenu() {
+  if (!deskaReaguje()) return;
+  schovejDesku();
+  ukazMenu();
+}
+
+pripravDesku({ pokracovat: pokracuj, znovu: hrajZnovu, menu: zpetDoMenu });
 
 // --- Vykreslení jednoho snímku ---
 // Kreslíme jako malíř: nejdřív pozadí, pak věci vpředu.
@@ -250,7 +345,8 @@ function vykresli() {
   // Otřes (dopad obra…): celý svět se o pár px náhodně posune.
   // Otřes může přijít ze světa (útok) nebo ze scénky.
   const otres = Math.max(svet.otres, kamera !== undefined && kamera.otres ? kamera.otres : 0);
-  if (otres > 0) {
+  // Když svět stojí (pauza, prohra), obraz se netřese.
+  if (otres > 0 && stav !== 'pauza' && stav !== 'prohra') {
     const sila = Math.min(otres, 0.3) * 40; // slábne, jak otřes doznívá
     ctx.translate((Math.random() - 0.5) * sila, (Math.random() - 0.5) * sila);
   }
@@ -297,22 +393,6 @@ function vykresli() {
     ctx.fillStyle = `rgba(0, 0, 0, ${1 - Math.abs(t * 2 - 1)})`;
     ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
   }
-
-  // 6) Konec hry: přes vše ztmavení a nápis.
-  if (stav === 'prohra') {
-    vykresliKonec(ctx, 'Sahur padl!', `Čas běží dál: ${formatujCas(svet.cas)}`,
-      'W = zkusit znovu tohoto bosse   ·   Esc = menu');
-  } else if (stav === 'vyhra') {
-    let text = `Čas: ${formatujCas(svet.cas)}`;
-    if (vysledek !== null && vysledek.rekord) {
-      text += '   ·   Nový rekord!';
-    } else if (vysledek !== null && vysledek.poradi > 0) {
-      text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
-    }
-    // Ballerina je žena → "poražena".
-    const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
-    vykresliKonec(ctx, `${svet.boss.plneJmeno} ${porazen}!`, text, 'W = hrát znovu   ·   Esc = menu');
-  }
 }
 
 // --- Ladění ---
@@ -357,6 +437,7 @@ formularHry.addEventListener('submit', (udalost) => {
   udalost.preventDefault(); // jinak by prohlížeč stránku znovu načetl
   ulozJmeno(poleJmena.value);
   menu.hidden = true;
+  vstup.konecKroku(); // Enter na tlačítku nemá přeskočit úvod bosse
   // Fokus pryč z formuláře, ať klávesy patří hře.
   document.activeElement.blur();
   novaHra();

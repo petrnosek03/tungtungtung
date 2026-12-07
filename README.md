@@ -61,7 +61,8 @@ js/prostredi.js pozadí arén: letiště a les
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
-js/rozhrani.js  životy (míčky), životy bosse, obrazovky konce, formát času
+js/rozhrani.js  životy (míčky), životy bosse, formát času, prkno s nápisem
+js/deska.js     dřevěná deska: pauza (Esc), prohra, výhra
 js/rpg.js       RPG: předmět v aréně, raketa (zařízení na Bombardira)
 js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porážka
 js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)

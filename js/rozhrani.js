@@ -1,11 +1,11 @@
 // =============================================================
-// rozhrani.js – herní rozhraní (HUD): životy, obrazovka konce
+// rozhrani.js – herní rozhraní (HUD): životy, čas, prkno s nápisem
 // =============================================================
 // "HUD" (heads-up display) = informace nakreslené přes hru,
 // které se nehýbou se světem – životy, později třeba čas.
 // =============================================================
 
-import { HRAC, SIRKA_PLATNA, VYSKA_PLATNA, BARVY } from './config.js';
+import { HRAC, SIRKA_PLATNA, BARVY } from './config.js';
 
 /**
  * Životy vlevo nahoře jako baseballové míčky (stejné, jaké Sahur
@@ -106,28 +106,37 @@ export function formatujCas(sekundy) {
 }
 
 /**
- * Ztmaví celou obrazovku a napíše velký nadpis a menší řádek pod něj.
- * Používá se pro prohru i výhru.
+ * Dřevěné prkno s vyřezaným nápisem (jmenovka bosse). Stejné dřevo
+ * jako desky menu v css/styl.css: obrys, jedna barva, světlá hrana.
  * @param {CanvasRenderingContext2D} ctx
- * @param {string} nadpis
- * @param {string} podnadpis
- * @param {string} [napoveda] – menší řádek dole (co stisknout)
+ * @param {number} stredX
+ * @param {number} y – horní hrana
+ * @param {number} sirka
+ * @param {number} vyska
+ * @param {string} text
+ * @param {number} velikost – velikost písma v px
  */
-export function vykresliKonec(ctx, nadpis, podnadpis, napoveda = '') {
-  // Poloprůhledný tmavý obdélník přes celé plátno.
-  // Čtvrté číslo v rgba() je průhlednost: 0 = nevidět, 1 = plné.
-  ctx.fillStyle = 'rgba(29, 20, 12, 0.7)';
-  ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
-
-  ctx.fillStyle = BARVY.pozadi;
+export function vykresliPrkno(ctx, stredX, y, sirka, vyska, text, velikost) {
+  const x = stredX - sirka / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, sirka, vyska, 10);
+  ctx.fillStyle = '#b87d45';
+  ctx.fill();
+  ctx.fillStyle = '#dba968';
+  ctx.fillRect(x + 8, y + 4, sirka - 16, 4); // světlá horní hrana
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  // Vyřezaný text: nejdřív světlá hrana o kousek níž, přes ni tmavá písmena.
+  ctx.font = `bold ${velikost}px Georgia, serif`;
   ctx.textAlign = 'center';
-  ctx.font = 'bold 64px Georgia, serif';
-  ctx.fillText(nadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 - 20);
-  ctx.font = '28px Georgia, serif';
-  ctx.fillText(podnadpis, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 40);
-  ctx.font = '22px Georgia, serif';
-  ctx.fillText(napoveda, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 90);
-  ctx.textAlign = 'left'; // vrátíme výchozí zarovnání
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255, 226, 173, 0.55)';
+  ctx.fillText(text, stredX, y + vyska / 2 + 4);
+  ctx.fillStyle = BARVY.hracObrys;
+  ctx.fillText(text, stredX, y + vyska / 2 + 2);
+  ctx.restore();
 }
 
 /**

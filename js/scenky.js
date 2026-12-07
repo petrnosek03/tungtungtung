@@ -14,6 +14,7 @@
 // hra má zůstat svižná i při desátém pokusu.
 // =============================================================
 
+import { vykresliPrkno } from './rozhrani.js';
 import { SCENKY, BOMBARDIRO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
 import { Bomba } from './bombardiro/bomba.js';
 import { Rozpad } from './bombardiro/rozpad.js';
@@ -121,11 +122,11 @@ export class UvodBosse {
 }
 
 /**
- * Pruh přes obrazovku se jménem bosse.
+ * Dřevěná cedule se jménem bosse.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} postup – 0 = ještě mimo obrazovku, 1 = na místě
  * @param {string} jmeno – jméno bosse (velkými písmeny)
- * @param {number|null} [vyzva] – čas pro blikání výzvy "stiskni klávesu";
+ * @param {number|null} [vyzva] – čas pro pohupování výzvy "stiskni klávesu";
  *   null = výzvu nekreslit
  */
 export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
@@ -133,22 +134,16 @@ export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
   const stredY = VYSKA_PLATNA / 2 - 40;
   ctx.save();
   ctx.translate(posun, 0);
-  ctx.fillStyle = 'rgba(29, 20, 12, 0.75)';
-  ctx.fillRect(0, stredY - 60, SIRKA_PLATNA, 110);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = BARVY.pozadi;
+  // Šířka cedule podle délky jména (dlouhé jméno = delší prkno).
   ctx.font = 'bold 56px Georgia, serif';
-  ctx.fillText(jmeno, SIRKA_PLATNA / 2, stredY + 15);
+  const sirka = ctx.measureText(jmeno).width + 100;
+  vykresliPrkno(ctx, SIRKA_PLATNA / 2, stredY - 55, sirka, 105, jmeno, 56);
   if (vyzva !== null) {
-    // Výzva pod jménem: tmavý pruh a pomalu pulzující text.
-    ctx.fillStyle = 'rgba(29, 20, 12, 0.75)';
-    ctx.fillRect(SIRKA_PLATNA / 2 - 300, stredY + 66, 600, 46);
-    ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(vyzva * 3));
-    ctx.fillStyle = BARVY.pozadi;
-    ctx.font = '26px Georgia, serif';
-    ctx.fillText('Stiskni libovolnou klávesu pro začátek souboje', SIRKA_PLATNA / 2, stredY + 98);
+    // Výzva na menším prkně pod jménem, zlehka se pohupuje.
+    vykresliPrkno(ctx, SIRKA_PLATNA / 2, stredY + 66 + Math.sin(vyzva * 3) * 4, 640, 48,
+      'Stiskni libovolnou klávesu pro začátek souboje', 24);
   }
-  ctx.restore(); // vrátí posun, zarovnání textu i průhlednost
+  ctx.restore(); // vrátí posun
 }
 
 // -------------------------------------------------------------

@@ -27,25 +27,36 @@
 
     <!-- Úvodní menu. Atribut "hidden" ho schová (dělá to main.js). -->
     <section id="menu" aria-labelledby="menu-nadpis">
-      <h2 id="menu-nadpis">Dobrodružství <span>Tung Tung Tung Sahura</span></h2>
+      <!-- Dvě dřevěné desky pod sebou: cedule s názvem a pod ní menu. -->
+      <h2 id="menu-nadpis" class="deska visi">Dobrodružství <span>Tung Tung Tung Sahura</span></h2>
 
       <!-- Formulář: Enter v políčku jména = Hrát. Odeslání stránku
            nepřenačte, to zařídí main.js (preventDefault). -->
-      <form id="formular-hry">
+      <form id="formular-hry" class="deska visi">
         <label for="jmeno">Tvoje jméno do žebříčku</label>
         <input id="jmeno" name="jmeno" type="text" maxlength="16" autocomplete="nickname" placeholder="Sahur">
-        <button type="submit" class="tlacitko-hrat">Hrát</button>
+        <button type="submit" class="prkno tlacitko-hrat">Hrát</button>
+        <button type="button" id="tlacitko-zebricek" class="prkno">Žebříček</button>
+        <button type="button" id="tlacitko-ovladani" class="prkno">Ovládání</button>
       </form>
+    </section>
 
-      <div class="vedlejsi-tlacitka">
-        <button type="button" id="tlacitko-ovladani">Ovládání</button>
-        <button type="button" id="tlacitko-zebricek">Žebříček</button>
+    <!-- Deska během hry: pauza (Esc), prohra i výhra. Texty a to,
+         která tlačítka jsou vidět, nastavuje js/deska.js. -->
+    <section id="deska-hry" aria-labelledby="deska-nadpis" hidden>
+      <div class="deska visi">
+        <h2 id="deska-nadpis"></h2>
+        <p id="deska-text"></p>
+        <button type="button" id="deska-pokracovat" class="prkno">Pokračovat</button>
+        <button type="button" id="deska-znovu" class="prkno"></button>
+        <button type="button" id="deska-menu" class="prkno">Zpět do menu</button>
+        <p id="deska-napoveda"></p>
       </div>
     </section>
   </div>
 
   <!-- Vyskakovací okna. <dialog> umí prohlížeč sám: zavírá se i klávesou Esc. -->
-  <dialog id="okno-ovladani" aria-labelledby="nadpis-ovladani">
+  <dialog id="okno-ovladani" class="deska" aria-labelledby="nadpis-ovladani">
     <div class="hlavicka-okna">
       <h2 id="nadpis-ovladani">Ovládání</h2>
       <button type="button" class="zavrit" aria-label="Zavřít">✕</button>
@@ -58,12 +69,12 @@
         <tr><th scope="row">S</th><td>skrčení</td></tr>
         <tr><th scope="row">levé tlačítko myši</th><td>kotoul</td></tr>
         <tr><th scope="row">pravé tlačítko myši</th><td>použití zařízení</td></tr>
-        <tr><th scope="row">Esc</th><td>menu</td></tr>
+        <tr><th scope="row">Esc</th><td>pauza (restart bosse, menu)</td></tr>
       </tbody>
     </table>
   </dialog>
 
-  <dialog id="okno-zebricek" aria-labelledby="nadpis-zebricku">
+  <dialog id="okno-zebricek" class="deska" aria-labelledby="nadpis-zebricku">
     <div class="hlavicka-okna">
       <h2 id="nadpis-zebricku">Žebříček</h2>
       <button type="button" class="zavrit" aria-label="Zavřít">✕</button>

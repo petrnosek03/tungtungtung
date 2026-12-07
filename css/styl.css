@@ -62,105 +62,212 @@ h1 {
   background: #e8d9b5;
 }
 
-/* --- Úvodní menu: leží přes celé plátno (inset: 0 = všechny okraje 0) --- */
-#menu {
+/* --- Menu a deska během hry: leží přes celé plátno
+   (inset: 0 = všechny okraje 0) --- */
+#menu,
+#deska-hry {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: calc(var(--j) * 2);
-  /* Poloprůhledný závoj – pod ním je vidět aréna s bossem. */
-  background: rgba(29, 20, 12, 0.55);
+  /* Poloprůhledný závoj – pod ním je vidět aréna. */
+  background: rgba(29, 20, 12, 0.45);
   text-align: center;
+  overflow: hidden; /* provazy nahoře nevylezou z plátna */
 }
 
 /* Atribut hidden musí vyhrát nad display: flex výše. */
-#menu[hidden] {
+#menu[hidden],
+#deska-hry[hidden] {
   display: none;
 }
 
+/* --- Dřevo ---
+   Stejný vzorec jako všechno ve hře: tmavý obrys, jedna barva, jeden
+   detail. U desky jsou detailem spáry mezi prkny, u tlačítka světlá
+   horní hrana. */
+.deska {
+  position: relative;
+  color: #2b1a0e;
+  /* Opakovaný přechod: 7 dílků nic, pak tenká tmavší spára. Spáry jsou
+     jen kousek od krajů (šířka --spara), ať nejdou přes text. */
+  --spara: calc(var(--j) * 2.5);
+  --spary: repeating-linear-gradient(
+    transparent 0 calc(var(--j) * 7),
+    #8f5b2e calc(var(--j) * 7) calc(var(--j) * 7.25)
+  );
+  background:
+    var(--spary) left / var(--spara) 100% no-repeat,
+    var(--spary) right / var(--spara) 100% no-repeat,
+    #b87d45;
+  border: calc(var(--j) * 0.4) solid #2b1a0e;
+  border-radius: calc(var(--j) * 1);
+}
+
+/* Text "vyřezaný" do dřeva: tmavá písmena se světlou hranou dole. */
+.deska h2,
+h2.deska,
+.prkno {
+  font-weight: bold;
+  text-shadow: 0 calc(var(--j) * 0.12) 0 rgba(255, 226, 173, 0.55);
+}
+
+/* Dva provazy nad deskou. Jeden prvek, jehož levý a pravý okraj
+   pozadí jsou provazy (tmavý obrys, světlý střed). */
+.visi::before {
+  --provaz: linear-gradient(90deg, #2b1a0e 25%, #d9b77c 25% 75%, #2b1a0e 75%);
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 14%;
+  right: 14%;
+  height: calc(var(--j) * 40);
+  background:
+    var(--provaz) left / calc(var(--j) * 0.9) 100% no-repeat,
+    var(--provaz) right / calc(var(--j) * 0.9) 100% no-repeat;
+}
+
+/* Tlačítko = světlejší prkno. */
+.prkno {
+  width: calc(var(--j) * 26);
+  padding: calc(var(--j) * 0.7) calc(var(--j) * 1);
+  font-family: inherit;
+  font-size: calc(var(--j) * 2.3);
+  color: #2b1a0e;
+  background: #dba968;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.6);
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #f0cc94;
+  cursor: pointer;
+}
+
+.prkno:hover,
+.prkno:focus-visible {
+  background: #f6d365;
+  outline: none;
+}
+
+.prkno:active {
+  transform: translateY(calc(var(--j) * 0.2));
+}
+
+/* Míčky na tlačítku restartu: s kolika životy se začne. */
+.prkno img {
+  height: 1em;
+  margin-left: 0.25em;
+  vertical-align: -0.12em;
+}
+
+/* --- Úvodní menu --- */
 #menu h2 {
-  margin: 0;
-  font-size: calc(var(--j) * 2.6);
-  font-weight: normal;
-  font-style: italic;
+  margin: calc(var(--j) * 4.5) 0 0;
+  padding: calc(var(--j) * 0.8) calc(var(--j) * 4) calc(var(--j) * 1.2);
+  font-size: calc(var(--j) * 2.2);
 }
 
 #menu h2 span {
   display: block;
-  font-size: calc(var(--j) * 5.5);
-  font-weight: bold;
-  font-style: normal;
-  letter-spacing: 0.05em;
+  font-size: calc(var(--j) * 4.6);
+  line-height: 1.1;
 }
 
 #formular-hry {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--j) * 0.8);
+  gap: calc(var(--j) * 1);
+  margin-top: calc(var(--j) * 2.5);
+  padding: calc(var(--j) * 1.5) calc(var(--j) * 4) calc(var(--j) * 2);
+}
+
+/* Provazy spodní desky vedou jen k ceduli nad ní. */
+#formular-hry::before {
+  height: calc(var(--j) * 3.3);
 }
 
 #formular-hry label {
-  font-size: calc(var(--j) * 1.4);
+  font-size: calc(var(--j) * 1.5);
+  font-weight: bold;
 }
 
 #jmeno {
-  width: calc(var(--j) * 22);
-  padding: calc(var(--j) * 0.6) calc(var(--j) * 1);
+  width: calc(var(--j) * 26);
+  padding: calc(var(--j) * 0.5) calc(var(--j) * 1);
   font: inherit;
   font-size: calc(var(--j) * 1.8);
   text-align: center;
   color: #2b1a0e;
   background: #f3e8cc;
-  border: calc(var(--j) * 0.25) solid #2b1a0e;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
   border-radius: calc(var(--j) * 0.6);
-}
-
-/* Společný vzhled tlačítek. */
-button {
-  font: inherit;
-  color: #2b1a0e;
-  background: #e8d9b5;
-  border: calc(var(--j) * 0.25) solid #2b1a0e;
-  border-radius: calc(var(--j) * 0.8);
-  cursor: pointer;
-}
-
-button:hover,
-button:focus-visible {
-  background: #f6d365;
 }
 
 /* Velké hlavní tlačítko. */
 .tlacitko-hrat {
-  margin-top: calc(var(--j) * 1);
-  padding: calc(var(--j) * 1) calc(var(--j) * 6);
-  font-size: calc(var(--j) * 3.4);
-  font-weight: bold;
-  background: #e8892b;
+  margin-top: calc(var(--j) * 0.5);
+  font-size: calc(var(--j) * 3.6);
 }
 
-.vedlejsi-tlacitka {
+/* --- Deska během hry (pauza, prohra, výhra) --- */
+#deska-hry {
+  justify-content: center;
+}
+
+#deska-hry .deska {
   display: flex;
-  gap: calc(var(--j) * 1.5);
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--j) * 1.2);
+  min-width: calc(var(--j) * 42);
+  padding: calc(var(--j) * 2) calc(var(--j) * 4);
+  animation: spusteni 0.35s ease-out;
 }
 
-.vedlejsi-tlacitka button {
-  padding: calc(var(--j) * 0.6) calc(var(--j) * 2);
-  font-size: calc(var(--j) * 1.8);
+/* Deska se spustí shora na provazech. */
+@keyframes spusteni {
+  from { transform: translateY(calc(var(--j) * -50)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #deska-hry .deska { animation: none; }
+}
+
+/* Širší prkna, ať se vedle nápisu vejdou i tři míčky. */
+#deska-hry .prkno {
+  width: calc(var(--j) * 33);
+}
+
+#deska-hry h2,
+#deska-hry p {
+  margin: 0;
+}
+
+#deska-hry h2 {
+  font-size: calc(var(--j) * 4.2);
+  line-height: 1.1;
+}
+
+#deska-text {
+  font-size: calc(var(--j) * 2);
+  font-weight: bold;
+}
+
+#deska-napoveda {
+  font-size: calc(var(--j) * 1.4);
+}
+
+/* Schovaná tlačítka. */
+.prkno[hidden] {
+  display: none;
 }
 
 /* --- Vyskakovací okna (<dialog>) --- */
-dialog {
+dialog.deska {
+  --spara: 1rem;
+  position: fixed; /* .deska má relative, okno má být uprostřed obrazovky */
   min-width: min(90vw, 480px);
   padding: 1.2rem 1.5rem 1.5rem;
-  color: #2b1a0e;
-  background: #f3e8cc;
-  border: 4px solid #2b1a0e;
-  border-radius: 12px;
 }
 
 /* ::backdrop = ztmavení stránky za otevřeným oknem. */
@@ -181,12 +288,22 @@ dialog::backdrop {
 }
 
 .zavrit {
+  color: #2b1a0e;
+  background: #dba968;
+  border: solid #2b1a0e;
+  cursor: pointer;
   width: 2.2rem;
   height: 2.2rem;
   font-size: 1.2rem;
   line-height: 1;
   border-width: 3px;
   border-radius: 50%;
+}
+
+.zavrit:hover,
+.zavrit:focus-visible {
+  background: #f6d365;
+  outline: none;
 }
 
 .poznamka-nahore {
@@ -201,7 +318,7 @@ dialog th,
 dialog td {
   padding: 0.4rem 0.6rem;
   text-align: left;
-  border-bottom: 1px solid #c9b48a;
+  border-bottom: 1px solid #8f5b2e;
 }
 
 #seznam-zebricku {
@@ -211,7 +328,7 @@ dialog td {
 
 #seznam-zebricku li {
   padding: 0.3rem 0;
-  border-bottom: 1px solid #c9b48a;
+  border-bottom: 1px solid #8f5b2e;
 }
 
 /* Čas zarovnaný doprava na stejném řádku jako jméno. */
