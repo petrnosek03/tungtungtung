@@ -1,5 +1,5 @@
 // =============================================================
-// bombardiro.js – boss Bombardiro Crocodilo
+// bombardiro.js – boss Bombardiro Crocodilo (útoky jsou v souborech vedle)
 // =============================================================
 // Boss je krokodýl-bombardér. Mezi útoky se nikam nevrací: krátce
 // se vznáší tam, kde poslední útok skončil, a další útok začne odtud.
