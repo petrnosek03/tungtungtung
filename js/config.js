@@ -51,7 +51,7 @@ export const HRAC = {
   rychlostChuze: 530, // vodorovná rychlost v px/s
   silaSkoku: 1260,    // počáteční rychlost nahoru → skok ≈ 180 px, let ≈ 0,6 s
   zivoty: 3,
-  zivotyPoRestartu: 1,         // restart u 2. a 3. bosse (u prvního je plný počet)
+  zivotyPoRestartu: 2,         // restart u 2. a 3. bosse (u prvního je plný počet)
   nezranitelnostPoZasahu: 1.5, // s – ochranná doba po zásahu (bliká)
   odskokPoZasahu: 650,         // px/s – malý poskok nahoru po zásahu
 };

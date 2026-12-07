@@ -8,7 +8,7 @@ Hra je „boss rush“: bossové jdou za sebou (Bombardiro Crocodilo →
 Brr Brr Patapim → Ballerina Cappuccina), čas běží přes celý běh. Životy
 se mezi bossy nedoplňují – po poraženém bossovi +1. Po prohře jde
 zkusit znovu toho samého bosse. U prvního je to nový běh (3 životy, čas
-od nuly), u dalších začne Sahur jen s jedním životem a čas běží dál.
+od nuly), u dalších začne Sahur jen se dvěma životy a čas běží dál.
 
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
