@@ -182,7 +182,7 @@ export class Kapka {
     // všechny značky na zemi patří k ní.
     ctx.beginPath();
     ctx.ellipse((this.znackaOd + this.znackaDo) / 2, UROVEN_PODLAHY,
-      (this.znackaDo - this.znackaOd) / 2, 6, 0, 0, Math.PI * 2);
+      (this.znackaDo - this.znackaOd) / 2, 6.3, 0, 0, Math.PI * 2);
     ctx.globalAlpha = 0.65;
     ctx.fill();
     ctx.globalAlpha = 0.8;

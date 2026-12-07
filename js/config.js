@@ -356,10 +356,10 @@ export const SESKOK = {
 // je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
 export const PREBEH = {
   priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
-  rychlost: [780, 936], // px/s (zuřivý o 20 % rychlejší); Sahur běží 530 – neuteče
+  rychlost: [1076, 1076], // px/s (v obou fázích stejně); Sahur běží 530 – neuteče
   mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
   pocet: [1, 1],          // kolik přeběhů za útok (1 – ať se útoky víc střídají)
-  naraz: [0.525, 0.525], // s – omámený po nárazu do zdi (v obou fázích stejně)
+  naraz: [0.525, 0],     // s – omámený po nárazu do zdi (zuřivý vůbec)
   otres: 0.25,
 };
 
@@ -387,7 +387,7 @@ export const OTREPANI = {
   // pauza) – ve vzduchu je vždy jen jedna vlna a značky na zemi
   // patří přesně k ní.
   mezivlna: 0.12,             // s po dopadu vlny, než vystříkne další
-  polomer: 14,
+  polomer: 14.7,
 };
 
 // Útok "šišky": praští do stromu a z korun padají šišky. Na zemi
@@ -441,7 +441,7 @@ export const KAMEN = {
   rychlostPosunu: 1500,     // px/s – není-li u zdi, nejdřív k ní doběhne
   naprah: 0.3,              // s – zvedne nohu k nápřahu
   pocet: [3, 5],
-  rychlost: [1100, 1260], // px/s
+  rychlost: [1240, 1240], // px/s (v obou fázích stejně)
   mezi: [0.1, 0.45],        // s mezi kopy – náhodně, ať se nedá chytit rytmus
   polomer: 38,
   delkaSkoku: [280, 460],   // px – délka oblouku skákajícího kamene (náhodně od–do)

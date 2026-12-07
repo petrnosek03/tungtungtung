@@ -80,7 +80,7 @@ export class Prebeh {
         this.faze = 'naraz';
         this.cas = PREBEH.naraz[boss.vztek];
         svet.otres = PREBEH.otres;
-        boss.omameny = true;
+        boss.omameny = this.cas > 0;
       }
       return false;
     }
