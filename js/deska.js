@@ -13,15 +13,20 @@ const napoveda = document.getElementById('deska-napoveda');
 const pokracovat = document.getElementById('deska-pokracovat');
 const znovu = document.getElementById('deska-znovu');
 const menu = document.getElementById('deska-menu');
+const ano = document.getElementById('deska-ano');
+const ne = document.getElementById('deska-ne');
+let posledni = null; // co na desce visí (vrátí se po "Ne")
 
 /**
  * Řekne desce, co mají tlačítka dělat. Volá se jednou při startu.
- * @param {{pokracovat: function, znovu: function, menu: function}} akce
+ * @param {{pokracovat: function, znovu: function, menu: function, ne: function}} akce
  */
 export function pripravDesku(akce) {
   pokracovat.addEventListener('click', akce.pokracovat);
   znovu.addEventListener('click', akce.znovu);
   menu.addEventListener('click', akce.menu);
+  ano.addEventListener('click', akce.menu);
+  ne.addEventListener('click', akce.ne);
   // Pravé tlačítko hráč v boji používá – ať mu na desce nevyskočí
   // nabídka prohlížeče.
   deska.addEventListener('contextmenu', (udalost) => udalost.preventDefault());
@@ -35,9 +40,11 @@ export function pripravDesku(akce) {
  * @param {string} obsah.znovu – nápis na tlačítku restartu
  * @param {number} [obsah.zivoty] – kolik míčků na něm nakreslit
  * @param {boolean} [obsah.pauza] – ukázat i tlačítko Pokračovat?
- * @param {string} [obsah.napoveda] – jaká klávesa funguje (jen pauza)
+ * @param {string} [obsah.napoveda] – jaké klávesy fungují (pod deskou)
  */
 export function ukazDesku(obsah) {
+  posledni = obsah;
+  ukazTlacitkaOtazky(false);
   nadpis.textContent = obsah.nadpis;
   text.textContent = obsah.text;
   napoveda.textContent = obsah.napoveda ?? '';
@@ -52,6 +59,33 @@ export function ukazDesku(obsah) {
     znovu.append(micek);
   }
   deska.hidden = false;
+}
+
+/** Otázka "Opravdu do menu?" místo normálních tlačítek. */
+export function zeptejSeNaMenu() {
+  nadpis.textContent = 'Zpět do menu?';
+  text.textContent = 'Rozehraný běh skončí';
+  napoveda.textContent = 'Enter = ano   ·   Esc = ne';
+  pokracovat.hidden = true;
+  ukazTlacitkaOtazky(true);
+}
+
+/** "Ne" – na desku se vrátí, co tam bylo. */
+export function zrusOtazku() {
+  ukazDesku(posledni);
+}
+
+/** Právě se deska ptá? */
+export function ptaSe() {
+  return !ano.hidden;
+}
+
+/** Přepne mezi Ano/Ne a normálními tlačítky. */
+function ukazTlacitkaOtazky(otazka) {
+  ano.hidden = !otazka;
+  ne.hidden = !otazka;
+  znovu.hidden = otazka;
+  menu.hidden = otazka;
 }
 
 /** Přepíše řádek pod nadpisem (když dorazí odpověď ze žebříčku). */

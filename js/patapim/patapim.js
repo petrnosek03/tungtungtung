@@ -130,6 +130,20 @@ export class Patapim extends Boss {
     this.y = UROVEN_PODLAHY - this.vyska;
   }
 
+  /**
+   * Jeden krok běhu ke zdi (před kameny a kořeny).
+   * @param {number} cilX – kde má stát jeho střed
+   * @returns {boolean} true = už je tam
+   */
+  dobehniKeZdi(cilX, dt) {
+    const zbyva = cilX - this.stredX;
+    const krok = Math.min(Math.abs(zbyva), PATAPIM.rychlostPosunu * dt);
+    this.postavNa(this.stredX + Math.sign(zbyva) * krok);
+    const jeTam = krok === Math.abs(zbyva);
+    this.kolebani = jeTam ? 0 : Math.sin(this.cas * 25);
+    return jeTam;
+  }
+
   /** Jak široko sahají chodidla (od levého kraje levého po pravý kraj pravého). */
   get rozpetiChodidel() {
     return 2 * PATAPIM.sirkaChodidla + this.mezera;
@@ -160,7 +174,7 @@ export class Patapim extends Boss {
    * leží (naklon), jsou chodidla ve vzduchu a nezraňují.
    * Při povodni taky ne – Sahur musí doběhnout ke kmeni, i když
    * obr stojí blízko (jinak by do něj cestou vběhl). Ani když před
-   * kameny běží ke zdi (bezDoteku) – dokud se se Sahurem nerozejdou.
+   * kameny nebo kořeny běží ke zdi (bezDoteku) – dokud se se Sahurem nerozejdou.
    */
   get hitboxyDotyku() {
     if (this.lezi || this.naklon !== 0 || this.bezDoteku || this.nazevUtoku === 'povoden') return [];
@@ -224,9 +238,9 @@ export class Patapim extends Boss {
     this.casOdrazu = odectiCas(this.casOdrazu, dt);
     const zmena = this.nazevUtoku === 'povoden' ? dt : -dt;
     this.bublinaVody = Math.min(Math.max(this.bublinaVody + zmena * 5, 0), 1);
-    // Běží-li ke zdi kvůli kamenům, nebo je povodeň (kmen Sahura klidně
+    // Běží-li ke zdi (před kameny a kořeny), nebo je povodeň (kmen Sahura klidně
     // donese až k němu), nezraní, dokud se nerozejdou.
-    if (this.nazevUtoku === 'povoden' || (this.nazevUtoku === 'kamen' && this.utok.faze === 'posun')) this.bezDoteku = true;
+    if (this.nazevUtoku === 'povoden' || this.utok?.faze === 'posun') this.bezDoteku = true;
     else if (!this.chodidla.some((chodidlo) => prekryvaji(chodidlo, hrac))) this.bezDoteku = false;
 
     const mydlo = svet.mydlo;

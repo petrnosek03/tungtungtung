@@ -2,6 +2,8 @@
 // koreny.js – útok "kořeny": ze země pod Sahurem vyrážejí kořeny
 // =============================================================
 // Průběh:
+//   'posun'   – není-li u zdi, doběhne k ní (nezraňuje). Uprostřed by
+//               Sahurovi zabíral místo a některým kořenům by nešlo uhnout,
 //   'dupnuti' – zvedne nohu a dupne (otřes),
 //   'koreny'  – postupně pod Sahurem praskne zem; po chvilce z praskliny
 //               vyrazí vysoký kořen. Přeskočit nejde (je vyšší než
@@ -26,17 +28,29 @@ export class Koreny {
     this.cas = 0;
     this.zbyva = 0;
     this.strana = 1; // kterou nohou dupne
+    this.cilX = 0;   // kam ke zdi doběhne
   }
 
   /** @param {import('./patapim.js').Patapim} boss */
   zacni(boss, svet, hrac) {
-    this.cas = KORENY.dupnuti;
     this.zbyva = KORENY.pocet[boss.vztek];
+    this.cilX = boss.mistoUKraje(hrac, KORENY.odstup);
+    if (this.cilX === boss.stredX) this.zacniDupnuti(boss, hrac);
+    else this.faze = 'posun';
+  }
+
+  zacniDupnuti(boss, hrac) {
+    this.faze = 'dupnuti';
+    this.cas = KORENY.dupnuti;
     boss.otocSeK(hrac);
     this.strana = boss.smer;
   }
 
   aktualizuj(dt, boss, svet, hrac) {
+    if (this.faze === 'posun') {
+      if (boss.dobehniKeZdi(this.cilX, dt)) this.zacniDupnuti(boss, hrac);
+      return false;
+    }
     this.cas = odectiCas(this.cas, dt);
 
     if (this.faze === 'dupnuti') {

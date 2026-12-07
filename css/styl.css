@@ -275,9 +275,19 @@ h2.deska,
   font-weight: bold;
 }
 
+/* Klávesy visí pod deskou, bez pozadí. */
 #deska-napoveda {
+  position: absolute;
+  top: calc(100% + var(--j) * 1.2);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: pre; /* zachová mezery kolem tečky */
   font-size: calc(var(--j) * 1.5);
   font-weight: bold;
+  /* Tenký světlý obrys, ať je tmavé písmo vidět i v sále Balleriny.
+     paint-order: obrys se nakreslí pod písmeno, ne přes něj. */
+  -webkit-text-stroke: calc(var(--j) * 0.3) #e3b778;
+  paint-order: stroke fill;
 }
 
 /* Schovaná tlačítka a prázdná nápověda. */

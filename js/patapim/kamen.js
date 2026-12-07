@@ -53,14 +53,7 @@ export class Kamen {
 
   aktualizuj(dt, boss, svet, hrac) {
     if (this.faze === 'posun') {
-      const zbyva = this.cilX - boss.stredX;
-      const krok = Math.min(Math.abs(zbyva), KAMEN.rychlostPosunu * dt);
-      boss.postavNa(boss.stredX + Math.sign(zbyva) * krok);
-      boss.kolebani = Math.sin(boss.cas * 25);
-      if (krok === Math.abs(zbyva)) {
-        boss.kolebani = 0;
-        this.zacniNaprah(boss, hrac);
-      }
+      if (boss.dobehniKeZdi(this.cilX, dt)) this.zacniNaprah(boss, hrac);
       return false;
     }
     this.cas = odectiCas(this.cas, dt);

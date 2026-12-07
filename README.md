@@ -19,7 +19,9 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 |---|---|
 | A / D | pohyb doleva / doprava |
 | W | skok |
-| Esc | pauza |
+| Esc | pauza; na desce zpět do menu (zeptá se) |
+| R | na desce: restart bosse |
+| mezerník | na desce: konec pauzy |
 | S | skrčení |
 | S + W | seskok z plošiny |
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |

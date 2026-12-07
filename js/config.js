@@ -317,6 +317,7 @@ export const BOMBA = {
 export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
+  rychlostPosunu: 1500, // px/s – před kameny a kořeny doběhne ke zdi
   zivoty: 220,          // souboj asi 50 s (stojí na zemi, míčky ho skoro vždy trefí)
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
@@ -406,6 +407,7 @@ export const SISKY = {
 // Útok "kořeny": dupne a ze země pod Sahurem vyrážejí kořeny.
 // Předem se ukáže prasklina. Kořen je vyšší než skok → uhnout.
 export const KORENY = {
+  odstup: 300,              // px – nejmíň tak daleko od Sahura stojí (středy)
   dupnuti: 0.3,             // s
   pocet: [4, 6],
   rozestup: 0.42,           // s mezi kořeny – stálý rytmus
@@ -438,7 +440,6 @@ export const KORENY = {
 //   skáče ve velkých obloucích → zůstat mimo místa dopadu (ukáže se stín).
 export const KAMEN = {
   odstup: 300,              // px – nejmíň tak daleko od Sahura (středy)
-  rychlostPosunu: 1500,     // px/s – není-li u zdi, nejdřív k ní doběhne
   naprah: 0.3,              // s – zvedne nohu k nápřahu
   pocet: [3, 5],
   rychlost: [1240, 1240], // px/s (v obou fázích stejně)
@@ -756,7 +757,16 @@ export const OVLADANI = {
   // střílet se nic nestojí, takže by hráč stejně pořád držel tlačítko.
   kotoul: 'MysLeva',    // kotoul s nezranitelností
   zarizeni: 'MysPrava', // použití zařízení (raketa z RPG, mýdlo)
-  menu: 'Escape',       // pauza v souboji (a zpět do hry)
+  menu: 'Escape',       // pauza v souboji
+};
+
+// Klávesy na dřevěné desce (pauza, prohra) – viz klavesaNaDesce v main.js.
+export const OVLADANI_DESKY = {
+  pokracovat: 'Space',  // konec pauzy
+  restart: 'KeyR',      // restart bosse
+  menu: 'Escape',       // zpět do menu – nejdřív se zeptá
+  ano: 'Enter',
+  ne: 'Escape',
 };
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---

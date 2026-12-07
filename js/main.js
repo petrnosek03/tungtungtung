@@ -21,7 +21,7 @@
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
-import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, HRAC, BARVY } from './config.js';
+import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, OVLADANI_DESKY, HRAC, BARVY } from './config.js';
 import { spustSmycku } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
@@ -29,7 +29,9 @@ import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from './svet.js';
 import { vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
-import { pripravDesku, ukazDesku, prepisTextDesky, schovejDesku } from './deska.js';
+import {
+  pripravDesku, ukazDesku, prepisTextDesky, schovejDesku, zeptejSeNaMenu, zrusOtazku, ptaSe,
+} from './deska.js';
 import { nakresliMenu } from './menu.js';
 import { vykresliProstredi } from './prostredi.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
@@ -140,8 +142,7 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
 // --- Jeden herní krok ---
 function aktualizuj(dt) {
   if (stav === 'pauza') {
-    // Všechno stojí, jen Esc vrátí hráče do hry.
-    if (vstup.stiskl(OVLADANI.menu)) pokracuj();
+    // Všechno stojí; klávesy na desce řeší klavesaNaDesce.
     vstup.konecKroku();
     return;
   }
@@ -271,7 +272,7 @@ function pozastav() {
     pauza: true,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
-    napoveda: 'Esc = pokračovat',
+    napoveda: 'Mezerník = pokračovat   ·   R = restart   ·   Esc = menu',
   });
 }
 
@@ -289,6 +290,7 @@ function ukazProhru() {
     text: svet.poradi === 0 ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(svet.cas)}`,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
+    napoveda: 'R = restart   ·   Esc = menu',
   });
 }
 
@@ -343,7 +345,31 @@ function zpetDoMenu() {
   ukazMenu();
 }
 
-pripravDesku({ pokracovat: pokracuj, znovu: hrajZnovu, menu: zpetDoMenu });
+pripravDesku({ pokracovat: pokracuj, znovu: hrajZnovu, menu: zpetDoMenu, ne: zrusOtazku });
+
+/**
+ * Klávesy na desce při pauze a prohře. Esc se nejdřív zeptá, ať hráč
+ * omylem nepřijde o rozehraný běh.
+ */
+function klavesaNaDesce(udalost) {
+  if ((stav !== 'pauza' && stav !== 'prohra') || !deskaReaguje() || udalost.repeat) return;
+  // Ctrl+R (nové načtení stránky) a podobné zkratky necháme prohlížeči.
+  if (udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
+  const klavesa = udalost.code;
+  // Je-li tlačítko vybrané Tabem, Enter a mezerník ho zmáčknou samy.
+  const naTlacitku = udalost.target instanceof HTMLButtonElement;
+  if (ptaSe()) {
+    if (klavesa === OVLADANI_DESKY.ne) zrusOtazku();
+    else if (klavesa === OVLADANI_DESKY.ano && !naTlacitku) zpetDoMenu();
+  } else if (klavesa === OVLADANI_DESKY.menu) {
+    zeptejSeNaMenu();
+  } else if (klavesa === OVLADANI_DESKY.restart) {
+    hrajZnovu();
+  } else if (klavesa === OVLADANI_DESKY.pokracovat && stav === 'pauza' && !naTlacitku) {
+    pokracuj();
+  }
+}
+window.addEventListener('keydown', klavesaNaDesce);
 
 // --- Vykreslení jednoho snímku ---
 // Kreslíme jako malíř: nejdřív pozadí, pak věci vpředu.
