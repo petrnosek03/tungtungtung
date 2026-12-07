@@ -85,6 +85,7 @@ export class Patapim extends Boss {
     this.lezi = false;      // leží na zádech (po uklouznutí, po porážce)
     this.ruka = null;       // zvednutá ruka: {strana: -1|1, zvednuti: 0–1}
     this.zvednutiNohy = null; // zvednutá noha: {strana: -1|1, vyska: px, posun: px}
+    this.propadnuti = 0;    // px – jak hluboko se po porážce propadl do země
     this.zaseknuti = 0;     // px – jak hluboko trčí chodidla v zemi
     this.chveni = 0;        // px – třesení (otřepání)
     this.kolebani = 0;      // -1 až 1 – kolébání při běhu

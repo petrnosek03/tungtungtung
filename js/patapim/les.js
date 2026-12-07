@@ -1,7 +1,7 @@
 // =============================================================
 // patapim/les.js – les Brr Brr Patapima (kulisy arény)
 // =============================================================
-// Odzadu dopředu: obloha se sluncem, tři řady stromů v mlze,
+// Odzadu dopředu: obloha se sluncem, dvě řady stromů v mlze,
 // vodopád s tůní a potokem (odtud přijde povodeň), paprsky světla,
 // keře a houby, dva velké stromy po krajích (v jednom sova,
 // v druhém něčí oči), koruny nahoře, světlušky, lesní půda.
@@ -19,11 +19,10 @@ import { vykresliListek } from './kresba.js';
 
 const P = UROVEN_PODLAHY;
 const L = BARVY.les;
-// Řady stromů odzadu: barva, [x, šířka kmene], výška korun, jak moc se kývou.
+// Dvě řady stromů odzadu: barva, [x, šířka kmene], výška korun.
 const RADY = [
-  { barva: L.daleko, koruny: 215, kyv: 2, stromy: [[70, 22], [165, 18], [270, 24], [350, 16], [465, 22], [560, 18], [650, 22], [880, 20], [960, 24], [1050, 18], [1150, 22], [1230, 18]] },
-  { barva: L.stred, koruny: 165, kyv: 4, stromy: [[130, 36], [315, 30], [520, 38], [930, 34], [1110, 38]] },
-  { barva: L.blizko, koruny: 115, kyv: 6, stromy: [[225, 50], [420, 44], [1010, 50]] },
+  { barva: L.daleko, koruny: 205, stromy: [[130, 30], [320, 34], [500, 28], [900, 30], [1110, 34]] },
+  { barva: L.blizko, koruny: 130, stromy: [[225, 50], [420, 44], [1010, 50]] },
 ];
 // Předkreslené vrstvy (vzniknou při prvním kreslení lesa).
 let pozadi = null;
@@ -48,20 +47,17 @@ export function vykresliLes(ctx, svet) {
   pozadi ??= predkresli((c) => {
     obloha(c);
     kmeny(c, RADY[0]);
-    korunyRady(c, RADY[0], 0);
-    mlha(c, 0.5);
-    kmeny(c, RADY[1]);
-    korunyRady(c, RADY[1], 0);
+    korunyRady(c, RADY[0]);
+    mlha(c, 0.4);
     skala(c);
-    mlha(c, 0.3);
-    kmeny(c, RADY[2]);
+    kmeny(c, RADY[1]);
+    korunyRady(c, RADY[1]);
     louka(c);
   });
   predniPuda ??= predkresli(puda);
   ctx.drawImage(pozadi, 0, 0);
-  korunyRady(ctx, RADY[2], cas);
   vodopad(ctx, cas, prival);
-  paprsky(ctx, cas, zare);
+  paprsky(ctx, zare);
   potok(ctx, cas, prival);
   pena(ctx, cas, prival);
   podrost(ctx);
@@ -77,7 +73,7 @@ export function vykresliLes(ctx, svet) {
   }
   velkeStromy(ctx, cas, zare, otres);
   koruny(ctx, cas, otres);
-  padajiciListi(ctx, cas, otres);
+  if (otres > 0) padajiciListi(ctx, cas, otres);
   svetlusky(ctx, cas, zare);
   ctx.drawImage(predniPuda, 0, 0);
   ctx.restore();
@@ -115,7 +111,7 @@ function obloha(ctx) {
   kruhy(ctx, '#fffbe0', [[590, 250, 55]]);
 }
 
-/** Kmeny jedné řady stromů (dole rozšířené, s větví). */
+/** Kmeny jedné řady stromů (dole rozšířené). */
 function kmeny(ctx, { barva, koruny: y, stromy }) {
   ctx.fillStyle = barva;
   for (const [x, s] of stromy) {
@@ -126,27 +122,17 @@ function kmeny(ctx, { barva, koruny: y, stromy }) {
     ctx.lineTo(x - s * 1.1, P);
     ctx.quadraticCurveTo(x - s / 2, P - 90, x - s / 2, 0);
     ctx.fill();
-    // Větev.
-    ctx.save();
-    ctx.strokeStyle = barva;
-    ctx.lineWidth = s * 0.3;
-    ctx.beginPath();
-    ctx.moveTo(x, y + 130);
-    ctx.quadraticCurveTo(x + s, y + 110, x + s * 1.8, y + 70);
-    ctx.stroke();
-    ctx.restore();
   }
 }
 
-/** Koruny jedné řady; kývou se ve větru (nejbližší řada). */
-function korunyRady(ctx, { barva, koruny: y, kyv }, cas) {
+/** Koruny jedné řady. */
+function korunyRady(ctx, { barva, koruny: y }) {
   const chumle = [];
-  for (let x = -20, i = 0; x < SIRKA_PLATNA + 60; x += 62, i++) {
-    const posun = Math.sin(cas * 1.1 + i * 0.9) * kyv;
-    chumle.push([x + posun, y - 40 + ((i * 37) % 50), 52 + ((i * 23) % 22)]);
+  for (let x = -20, i = 0; x < SIRKA_PLATNA + 80; x += 96, i++) {
+    chumle.push([x, y - 50 + ((i * 37) % 40), 76 + ((i * 23) % 16)]);
   }
   kruhy(ctx, barva, chumle);
-  ctx.fillRect(0, 0, SIRKA_PLATNA, y - 30);
+  ctx.fillRect(0, 0, SIRKA_PLATNA, y - 40);
 }
 
 function mlha(ctx, sila) {
@@ -172,7 +158,7 @@ function skala(ctx) {
     for (let i = 0; i < b.length; i += 2) ctx.lineTo(b[i], b[i + 1]);
     ctx.fill();
   }
-  kruhy(ctx, L.mechSkaly, [[x - 98, P - 272, 16], [x - 78, P - 290, 13], [x - 134, P - 136, 15], [x - 116, P - 150, 12], [x + 110, P - 254, 15], [x + 128, P - 236, 11], [x + 154, P - 122, 15], [x - 58, nahore - 14, 14], [x + 66, nahore - 8, 14]]);
+  kruhy(ctx, L.mechSkaly, [[x - 98, P - 272, 18], [x - 76, P - 288, 14], [x + 110, P - 252, 17], [x + 128, P - 236, 12]]);
 }
 
 /** Proud vody a v něm padající světlé pruhy. Při povodni je širší a rychlejší. */
@@ -192,7 +178,7 @@ function vodopad(ctx, cas, prival) {
   ctx.lineWidth = 5;
   ctx.beginPath();
   const delka = dole - nahore + 120;
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 8; i++) {
     const px = x - pul + ((i * 41) % 100) / 100 * pul * 2;
     const py = nahore - 80 + ((i * 97 + cas * (340 + prival * 380)) % delka);
     ctx.moveTo(px, py);
@@ -202,7 +188,7 @@ function vodopad(ctx, cas, prival) {
   ctx.restore();
 }
 
-/** Pěna a vodní tříšť tam, kde vodopád dopadá do tůně. */
+/** Pěna tam, kde vodopád dopadá do tůně. */
 function pena(ctx, cas, prival) {
   const { x } = VODOPAD;
   const dole = VODOPAD.dole + 6;
@@ -212,12 +198,6 @@ function pena(ctx, cas, prival) {
     bubliny.push([x - pul - 8 + i * (pul * 2 + 16) / 8, dole + Math.sin(cas * 7 + i * 2) * 4, 11 + Math.sin(cas * 5 + i) * 3 + prival * 7]);
   }
   kruhy(ctx, L.vodaSvetla, bubliny);
-  for (let i = 0; i < 5; i++) {
-    const t = (cas * 0.35 + i / 5) % 1;
-    ctx.globalAlpha = 0.28 * (1 - t);
-    kruhy(ctx, '#ffffff', [[x - 60 + i * 30 + Math.sin(i) * 20 * t, dole - t * 70, 18 + t * 34]]);
-  }
-  ctx.globalAlpha = 1;
 }
 
 /** Mlžná louka mezi stromy a arénou. */
@@ -266,43 +246,36 @@ function potok(ctx, cas, prival) {
   ctx.strokeStyle = L.vodaSvetla;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  for (let i = 0; i < 18; i++) {
-    const x = 590 + ((i * 131 + cas * (45 + prival * 260)) % 720);
+  for (let i = 0; i < 9; i++) {
+    const x = 590 + ((i * 157 + cas * (45 + prival * 260)) % 720);
     const py = P - 68 + (i % 4) * 8 + Math.max(x - 1000, 0) * 0.06 * (i % 4);
     ctx.moveTo(x, py);
     ctx.quadraticCurveTo(x + 12, py - 4 + Math.sin(cas * 3 + i) * 2, x + 26, py);
   }
   ctx.stroke();
   ctx.restore();
-  // Kameny v potoce a leknín.
-  for (const [x, yy, r] of [[925, P - 52, 13], [1075, P - 40, 17], [1182, P - 22, 15]]) {
+  // Kameny v potoce.
+  for (const [x, yy, r] of [[925, P - 52, 13], [1075, P - 40, 17]]) {
     ctx.fillStyle = L.skala;
     ctx.beginPath();
     ctx.ellipse(x, yy, r, r * 0.65, 0, Math.PI, Math.PI * 2);
     ctx.fill();
   }
-  const lx = 668 + Math.sin(cas * 0.8) * 4;
-  ctx.fillStyle = L.mechSkaly;
-  ctx.beginPath();
-  ctx.ellipse(lx, P - 58, 18, 6, 0, 0.3, Math.PI * 2);
-  ctx.lineTo(lx, P - 58);
-  ctx.fill();
-  kruhy(ctx, '#f6c9d0', [[lx - 6, P - 64, 5], [lx + 4, P - 64, 5], [lx - 1, P - 68, 5]]);
 }
 
-/** Šikmé paprsky slunce, pomalu se přelévají. */
-function paprsky(ctx, cas, zare) {
+/** Dva šikmé paprsky slunce; když obr zuří, pohasnou. */
+function paprsky(ctx, zare) {
   ctx.save();
   ctx.fillStyle = '#fffbd6';
-  [[330, 60], [480, 95], [640, 55], [860, 80], [1080, 60]].forEach(([x, s], i) => {
-    ctx.globalAlpha = (0.13 + 0.07 * Math.sin(cas * 0.7 + i * 1.7)) * (1 - zare * 0.6);
+  ctx.globalAlpha = 0.16 * (1 - zare * 0.6);
+  for (const [x, s] of [[480, 95], [860, 80]]) {
     ctx.beginPath();
     ctx.moveTo(x, 60);
     ctx.lineTo(x + s, 60);
     ctx.lineTo(x + s * 1.9 - 200, P);
     ctx.lineTo(x - s * 0.4 - 200, P);
     ctx.fill();
-  });
+  }
   ctx.restore();
 }
 
@@ -354,7 +327,7 @@ function velkeStromy(ctx, cas, zare, otres) {
     ctx.strokeStyle = L.kuraTmava;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    for (const [x, y, d] of [[34, 120, 60], [42, 200, 45], [28, 380, 70], [44, 430, 60], [36, 500, 60], [56, 560, 42]]) {
+    for (const [x, y, d] of [[36, 150, 70], [30, 400, 70], [46, 490, 70]]) {
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x - 5, y + d / 2, x + 2, y + d);
     }
@@ -378,17 +351,6 @@ function velkeStromy(ctx, cas, zare, otres) {
         ctx.ellipse(x, 320, 5, 6 * otevreno, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-    }
-    // Choroše na kmeni.
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.fillStyle = '#d9a566';
-    for (const [y, r] of [[468, 17], [490, 13]]) {
-      ctx.beginPath();
-      ctx.ellipse(54, y, r, r * 0.5, 0, Math.PI, Math.PI * 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -434,40 +396,25 @@ function sova(ctx, cas, zare, otres) {
 
 /** Koruny nahoře: dvě vrstvy listí přes celou šířku (odtud padají šišky a kmeny). */
 function koruny(ctx, cas, otres) {
-  for (const [barva, y, krok, r, faze] of [[L.korunyTmave, 24, 74, 52, 0], [BARVY.koruny, 4, 66, 48, 2]]) {
+  for (const [barva, y, krok, r, faze] of [[L.korunyTmave, 20, 108, 66, 0], [BARVY.koruny, -8, 96, 62, 2]]) {
     const chumle = [];
     for (let x = -10, i = 0; x < SIRKA_PLATNA + 50; x += krok, i++) {
       const tres = Math.sin(cas * 55 + i * 2) * 5 * otres;
-      chumle.push([x + Math.sin(cas * 1.3 + i + faze) * 4 + tres, y + ((i * 29 + faze * 7) % 20) + tres * 0.6, r + ((i * 17) % 10)]);
+      chumle.push([x + Math.sin(cas * 0.9 + i + faze) * 2 + tres, y + ((i * 29 + faze * 7) % 20) + tres * 0.6, r + ((i * 17) % 10)]);
     }
     kruhy(ctx, barva, chumle);
   }
-  // Světlé obloučky listů.
-  ctx.save();
-  ctx.strokeStyle = L.korunySvetle;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let x = 20, i = 0; x < SIRKA_PLATNA; x += 48, i++) {
-    const lx = x + Math.sin(cas * 1.3 + i) * 4;
-    const ly = 14 + ((i * 31) % 34);
-    ctx.moveTo(lx - 9, ly);
-    ctx.quadraticCurveTo(lx - 4, ly + 9, lx, ly + 2);
-    ctx.quadraticCurveTo(lx + 4, ly + 9, lx + 9, ly);
-  }
-  ctx.stroke();
-  ctx.restore();
 }
 
-/** Pár listů padá pořád; při otřesu je vidět všechny. */
+/** Při otřesu spadne z korun pár listů. */
 function padajiciListi(ctx, cas, otres) {
   ctx.save();
-  ctx.lineWidth = 1.5;
-  for (let i = 0; i < 7; i++) {
-    if (i > 1 && otres === 0) break;
-    const t = (cas * (0.11 + (i % 3) * 0.03) + i * 0.29) % 1;
-    ctx.globalAlpha = (i > 1 ? otres : 1) * 0.75 * Math.min((1 - t) * 6, 1);
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = otres * 0.8;
+  for (let i = 0; i < 5; i++) {
+    const t = (cas * 0.3 + i * 0.29) % 1;
     const x = ((i * 397 + 130) % SIRKA_PLATNA) + Math.sin(cas * 1.8 + i) * 35;
-    vykresliListek(ctx, x, 60 + t * (P - 70), Math.sin(cas * 2.2 + i) * 1.2, i % 2 ? L.kerSvetly : '#d8a23e');
+    vykresliListek(ctx, x, 60 + t * (P - 70), Math.sin(cas * 2.2 + i), L.kerSvetly);
   }
   ctx.restore();
 }
@@ -476,7 +423,7 @@ function padajiciListi(ctx, cas, otres) {
 function svetlusky(ctx, cas, zare) {
   ctx.save();
   ctx.fillStyle = zare > 0.5 ? '#ff8a4a' : '#fff6a0';
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 6; i++) {
     const x = 90 + ((i * 271) % 1100) + Math.sin(cas * 0.5 + i * 2) * 45;
     const y = 190 + ((i * 137) % 370) + Math.sin(cas * 0.8 + i * 3) * 24 - zare * 20;
     const svit = Math.max(Math.sin(cas * 1.6 + i * 1.9), 0);
@@ -490,30 +437,18 @@ function svetlusky(ctx, cas, zare) {
   ctx.restore();
 }
 
-/** Lesní půda: laločnatý trávník, hlína s kamínky a kořínky. */
+/** Lesní půda: laločnatý trávník, hlína s pár kamínky. */
 function puda(ctx) {
   ctx.fillStyle = BARVY.hlina;
   ctx.fillRect(0, P, SIRKA_PLATNA, VYSKA_PLATNA - P);
   ctx.fillStyle = L.hlinaTmava;
   ctx.fillRect(0, P + 62, SIRKA_PLATNA, VYSKA_PLATNA - P - 62);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i % 3 ? L.hlinaSvetla : '#8f8a78';
     ctx.beginPath();
     ctx.ellipse((i * 373 + 90) % SIRKA_PLATNA, P + 36 + ((i * 29) % 52), 7 + (i % 4) * 3, 5 + (i % 3) * 2, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.save();
-  ctx.strokeStyle = L.hlinaSvetla;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  for (const x of [360, 905]) {
-    ctx.moveTo(x, P + 14);
-    ctx.quadraticCurveTo(x + 26, P + 34, x + 12, P + 56);
-    ctx.moveTo(x + 16, P + 32);
-    ctx.quadraticCurveTo(x + 40, P + 40, x + 50, P + 54);
-  }
-  ctx.stroke();
-  ctx.restore();
   // Trávník: rovný nahoře (tam se chodí), dole laločnatý.
   ctx.beginPath();
   ctx.moveTo(0, P);
@@ -526,7 +461,7 @@ function puda(ctx) {
   ctx.fillStyle = L.travaSvetla;
   ctx.fillRect(0, P, SIRKA_PLATNA, 5);
   ctx.beginPath();
-  for (let x = 14, i = 0; x < SIRKA_PLATNA; x += 43, i++) {
+  for (let x = 14, i = 0; x < SIRKA_PLATNA; x += 86, i++) {
     const v = 8 + (i % 3) * 3;
     ctx.moveTo(x, P + 1);
     ctx.lineTo(x + 1, P - v);

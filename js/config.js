@@ -493,11 +493,16 @@ export const SCENKY_PATAPIM = {
   porazka: {
     presun: 0.35,           // s – vrávoravě se postaví doprostřed
     vratky: 0.6,            // s – kymácí se
-    pad: 0.7,               // s – padá jako podťatý strom
+    pad: 0.7,               // s – padá obličejem dopředu
     otres: 0.5,
     priblizeni: 1.12,
     oddaleni: 0.4,          // s po dopadu – návrat obrazu
-    konec: 1.5,             // s po dopadu – pak další boss / výhra
+    tempoTuknuti: 0.6,      // Sahur ťuká pomaleji než u Bombardira (1 = stejně)
+    hloubka: 300,           // px – o kolik se celkem propadne do země
+    trhnuti: 0.35,          // s – po každém TUNG! se propadne o třetinu
+    mechOd: 1.85,           // s po dopadu – na zemi začne růst mech
+    mechRoste: 0.45,        // s
+    konec: 2.8,             // s po dopadu – pak další boss / výhra
   },
 };
 
@@ -867,11 +872,11 @@ export const BARVY = {
   koruny: '#3f6a2c',
   les: {                         // kulisy lesa (patapim/les.js)
     oblohaNahore: '#cfe6d2', oblohaDole: '#f4f3d0',
-    daleko: '#c3dabb', stred: '#a6c6a2', blizko: '#86ae8b',
+    daleko: '#c3dabb', blizko: '#86ae8b',
     skala: '#8fa096', skalaSvetla: '#a9b8ab', mechSkaly: '#7fa666',
     voda: '#7cc0d8', vodaSvetla: '#dff4f7', breh: '#93ad78', louka: '#b4cf98',
     ker: '#6f9c63', kerSvetly: '#8db873',
-    kuraTmava: '#523620', korunyTmave: '#305224', korunySvetle: '#5f8f3c',
+    kuraTmava: '#523620', korunyTmave: '#305224',
     hlinaTmava: '#4a351e', hlinaSvetla: '#77593a', travaSvetla: '#97b84c',
   },
   hlina: '#5c4326',

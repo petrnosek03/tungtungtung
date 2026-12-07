@@ -12,7 +12,7 @@
 // (ta je blíž k nám).
 // =============================================================
 
-import { BARVY } from '../config.js';
+import { SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 
 const OBRYS = BARVY.hracObrys;
 const DELKA_NOHY = 190; // px od boku ke kotníku, když je noha natažená
@@ -41,7 +41,13 @@ export function vykresliObra(ctx, boss) {
   // Když padá nebo leží, otáčí se kolem bodu mezi chodidly. Spodní
   // chodidlo by se zavrtalo do země, proto ho úměrně náklonu zvedneme.
   const zvednuti = Math.abs(Math.sin(boss.naklon)) * boss.rozpetiChodidel / 2;
-  ctx.translate(boss.stredX, boss.spodek - zvednuti);
+  if (boss.porazen && boss.lezi) {
+    // Poražený se propadá do země: co je pod ní, není vidět.
+    ctx.beginPath();
+    ctx.rect(-200, -200, SIRKA_PLATNA + 400, UROVEN_PODLAHY + 204);
+    ctx.clip();
+  }
+  ctx.translate(boss.stredX, boss.spodek - zvednuti + boss.propadnuti);
   ctx.rotate(boss.naklon);
   ctx.scale(s, 1);
   ctx.lineJoin = 'round';
@@ -314,13 +320,7 @@ function hlava(ctx, b, boss) {
   ctx.save();
   ctx.translate(-12, -452);
   ctx.rotate(houpani * 0.05 + boss.pohyb.nos.x * 0.4);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(-22, -10, -26, -28);
-  ctx.quadraticCurveTo(-2, -26, 0, 0);
-  ctx.quadraticCurveTo(4, -22, 24, -24);
-  ctx.quadraticCurveTo(20, -6, 0, 0);
-  vypln(ctx, b.list);
+  vykresliVyhonek(ctx, b.list);
   ctx.restore();
 }
 
@@ -473,6 +473,17 @@ function opadaneListi(ctx, boss) {
     vykresliListek(ctx, list.x, list.y, Math.sin(boss.cas * 5 + list.faze), list.faze > 3 ? BARVY.mech : BARVY.mechSvetly);
   }
   ctx.restore();
+}
+
+/** Výhonek se dvěma lístky (na temeni; po porážce zbude na mechu). */
+export function vykresliVyhonek(ctx, barva) {
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-22, -10, -26, -28);
+  ctx.quadraticCurveTo(-2, -26, 0, 0);
+  ctx.quadraticCurveTo(4, -22, 24, -24);
+  ctx.quadraticCurveTo(20, -6, 0, 0);
+  vypln(ctx, barva);
 }
 
 /** Jeden lístek se žilkou (používá ho i les a scénky). */
