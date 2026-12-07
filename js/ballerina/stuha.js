@@ -205,7 +205,7 @@ export class PasStuhy {
       ctx.restore();
       return;
     }
-    // Švih: tlustá stuha ve vlnách přes celý pás + tenká ke dlani.
+    // Švih: jedna souvislá stuha od dlaně a pak ve vlnách přes celý pás.
     // Stuha zraní jen v krátkém okamžiku švihu, ale vidět je ještě
     // chvíli po něm (dozvuk) – švih tak vypadá plynule.
     const mizeni = this.faze === 'dozvuk' ? Math.min(1, this.cas / (STUHA.dozvuk * 0.5)) : 1;
@@ -213,16 +213,8 @@ export class PasStuhy {
     const dlan = this.boss.dlanSeStuhou;
     const vyskaStredu = UROVEN_PODLAHY - STUHA.vyskaPasu / 2;
     const zacatek = Math.abs(dlan.x - levy) < Math.abs(dlan.x - pravy) ? levy : pravy;
-    const body = bodyStuhy(zacatek, zacatek === levy ? pravy : levy, vyskaStredu, STUHA.vyskaPasu / 2 - 16, this.t * 30);
-    for (const [sirka, barva] of [[10, BARVY.hracObrys], [5, BARVY.stuha]]) {
-      ctx.strokeStyle = barva;
-      ctx.lineWidth = sirka;
-      ctx.beginPath();
-      ctx.moveTo(dlan.x, dlan.y);
-      ctx.quadraticCurveTo((dlan.x + zacatek) / 2, dlan.y - 60, body[0].x, body[0].y);
-      ctx.stroke();
-    }
-    vykresliStuhu(ctx, body);
+    const vlny = bodyStuhy(zacatek, zacatek === levy ? pravy : levy, vyskaStredu, STUHA.vyskaPasu / 2 - 16, this.t * 30);
+    vykresliStuhu(ctx, [...bodyOdDlane(dlan, vlny), ...vlny]);
     ctx.restore();
   }
 }
@@ -235,6 +227,27 @@ function bodyStuhy(x1, x2, y, a, faze) {
   for (let d = 0; d <= delka; d += 8) {
     const x = x1 + smer * d;
     body.push({ x, y: y + Math.sin(x / 38 + faze) * a });
+  }
+  return body;
+}
+
+/**
+ * Část stuhy od dlaně k první vlně. Je to Bézierova křivka: začíná
+ * v dlani, končí v prvním bodě vln a "táhnou" ji dva pomocné body.
+ * Druhý leží proti směru vlny, takže křivka do ní vjede bez zlomu.
+ */
+function bodyOdDlane(dlan, vlny) {
+  const [cil, dalsi] = vlny;
+  const tah = Math.min(Math.hypot(cil.x - dlan.x, cil.y - dlan.y) * 0.4, 120);
+  const krok = Math.hypot(dalsi.x - cil.x, dalsi.y - cil.y);
+  const p1 = { x: dlan.x + (cil.x - dlan.x) * 0.4, y: dlan.y - 40 };
+  const p2 = { x: cil.x - (dalsi.x - cil.x) / krok * tah, y: cil.y - (dalsi.y - cil.y) / krok * tah };
+  const body = [];
+  for (let i = 0; i < 24; i++) {
+    const t = i / 24; // 0 = dlaň, 1 = první vlna
+    const z = 1 - t;
+    const bod = (osa) => z ** 3 * dlan[osa] + 3 * z * z * t * p1[osa] + 3 * z * t * t * p2[osa] + t ** 3 * cil[osa];
+    body.push({ x: bod('x'), y: bod('y') });
   }
   return body;
 }
