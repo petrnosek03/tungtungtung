@@ -1,5 +1,5 @@
 // =============================================================
-// ballerina.js – finální boss Ballerina Cappuccina (bálový sál)
+// ballerina.js – finální boss Ballerina Cappuccina (bálový sál) (útoky jsou v souborech vedle)
 // =============================================================
 // Elegantní tanečnice se šálkem cappuccina místo hlavy. Společné
 // věci (výběr útoků, vztek, zásahy) dědí ze třídy Boss. Tady je jen
