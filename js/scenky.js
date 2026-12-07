@@ -15,7 +15,8 @@
 // =============================================================
 
 import { SCENKY, BOMBARDIRO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
-import { Bomba, Vybuch } from './bombardiro/bomba.js';
+import { Bomba } from './bombardiro/bomba.js';
+import { Rozpad } from './bombardiro/rozpad.js';
 
 // -------------------------------------------------------------
 // Úvod bosse
@@ -156,9 +157,12 @@ export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
 // Vždy stejný průběh, ať byl boss poražen kdekoli (ve vzduchu,
 // na zemi, u kraje) – hráč pokaždé uvidí totéž:
 //   'vzlet'   – boss rychle vyletí doprostřed nahoru, obraz se přiblíží,
-//   'spirala' – ve třech otočkách se po spirále zřítí k zemi a kouří,
-//   'lezi'    – výbuch, obraz se vrátí; Sahur třikrát ťukne pálkou
-//               o zem ("tung tung tung") a scénka skončí.
+//   'spirala' – ve vývrtce se nosem dolů řítí k zemi, hoří a kouří,
+//   'vybuch'  – obří exploze, letadlo se rozlomí na dvě půlky, které
+//               odletí každá na jinou stranu (rozpad.js),
+//   'lezi'    – půlky hoří; Sahur třikrát ťukne pálkou o zem
+//               ("tung tung tung") a scénka skončí.
+// Na letišti je celou dobu poplach (letiste.js).
 // Všechny části mají PEVNOU délku (ne rychlost), proto trvá scénka
 // pokaždé stejně dlouho.
 export class PorazkaBosse {
@@ -172,8 +176,7 @@ export class PorazkaBosse {
     this.faze = 'vzlet';
     this.cas = 0;         // čas od začátku právě probíhající části
     this.casKoure = 0;    // odpočet do dalšího obláčku
-    this.kour = [];       // obláčky kouře: {x, y, r, zivot}
-    this.efekty = [];     // výbuch při dopadu
+    this.kour = [];       // obláčky ohně a kouře: {x, y, r, zivot, ohen}
     boss.houpe = false;
     boss.varovani = null;
     boss.otevreniCelisti = 0.6; // tlama dokořán – "au!"
@@ -231,7 +234,8 @@ export class PorazkaBosse {
         this.startX + (SIRKA_PLATNA / 2 - this.startX) * e,
         this.startY + (P.vyskaVzletu - this.startY) * e,
       );
-      boss.naklon = this.startNaklon * (1 - e);
+      // Na vrcholu se převáží nosem dolů.
+      boss.naklon = this.startNaklon * (1 - e) + (P.nosDolu + 0.15) * t * t * t;
       if (t === 1) {
         this.faze = 'spirala';
         this.cas = 0;
@@ -244,16 +248,28 @@ export class PorazkaBosse {
       // Osa spirály se posouvá ze středu k místu dopadu, boss kolem ní
       // krouží (sinus) a poloměr kroužení se zmenšuje k nule.
       const osaX = SIRKA_PLATNA / 2 + (this.dopadX - SIRKA_PLATNA / 2) * t;
-      const uhel = t * P.otocek * Math.PI * 2; // celkem 3 otočky
+      const uhel = t * P.otocek * Math.PI * 2;
       const x = osaX + Math.sin(uhel) * P.polomerSpiraly * (1 - t);
       // Dolů zrychleně (t²) – jako by padal.
-      const zemY = UROVEN_PODLAHY - 40;
+      const zemY = UROVEN_PODLAHY - 150; // nos se dotkne země
       const y = P.vyskaVzletu + (zemY - P.vyskaVzletu) * t * t;
       this.postavBosse(x, y);
-      boss.naklon = uhel; // s každou otočkou se protočí i letadlo
+      // Vývrtka: nos míří dolů a letadlo se přitom točí kolem své osy.
+      boss.naklon = P.nosDolu + Math.cos(uhel) * 0.15;
+      boss.prevaleni = uhel;
       if (t === 1) {
-        boss.naklon = 0.3; // leží nakřivo, nosem k zemi
-        this.efekty.push(new Vybuch(x, UROVEN_PODLAHY));
+        boss.rozpad = new Rozpad(x, boss.smer, boss.meritko);
+        this.kour = [];      // exploze kouř rozmetá…
+        this.casKoure = 0.8; // …a půlky začnou kouřit až po ní
+        this.faze = 'vybuch';
+        this.cas = 0;
+      }
+      return false;
+    }
+
+    boss.rozpad.aktualizuj(dt);
+    if (this.faze === 'vybuch') {
+      if (this.cas >= P.vybuch) {
         this.faze = 'lezi';
         this.cas = 0;
       }
@@ -269,13 +285,21 @@ export class PorazkaBosse {
     return this.faze === 'lezi' && this.cas >= SCENKY.porazka.konec;
   }
 
-  /** Kouř: nové obláčky ze středu bosse; staré stoupají, rostou a mizí. */
+  /**
+   * Kouř: nové obláčky z bosse (ve vývrtce od ocasu, po výbuchu z obou půlek); staré
+   * stoupají, rostou a mizí. Při pádu jsou čerstvé obláčky žhavé.
+   */
   aktualizujKour(dt) {
     const boss = this.boss;
     this.casKoure -= dt;
     if (this.casKoure <= 0) {
-      this.casKoure = SCENKY.porazka.kourKazdych;
-      this.kour.push({ x: boss.x + boss.sirka / 2, y: boss.y + boss.vyska / 2, r: 14, zivot: 1 });
+      if (boss.rozpad === null) {
+        this.casKoure = SCENKY.porazka.kourKazdych / 2;
+        this.kour.push({ x: boss.x + boss.sirka / 2, y: boss.y + boss.vyska / 2 - (this.faze === 'spirala' ? 90 : 0), r: 20, zivot: 1, ohen: true });
+      } else {
+        this.casKoure = SCENKY.porazka.kourKazdych * 3;
+        for (const { x, y } of boss.rozpad.ohniska) this.kour.push({ x, y: y - 40, r: 12, zivot: 1, ohen: false });
+      }
     }
     for (const oblak of this.kour) {
       oblak.y -= 60 * dt;
@@ -283,10 +307,6 @@ export class PorazkaBosse {
       oblak.zivot -= dt; // zmizí za 1 s
     }
     this.kour = this.kour.filter((oblak) => oblak.zivot > 0);
-    for (const efekt of this.efekty) {
-      efekt.aktualizuj(dt);
-    }
-    this.efekty = this.efekty.filter((efekt) => efekt.zivy);
   }
 
   /**
@@ -300,13 +320,15 @@ export class PorazkaBosse {
     let podil; // 0 = bez přiblížení, 1 = plné přiblížení
     if (this.faze === 'vzlet') podil = Math.min(this.cas / P.vzlet, 1);
     else if (this.faze === 'spirala') podil = 1;
-    else podil = Math.max(1 - this.cas / P.oddaleni, 0);
+    else if (this.faze === 'vybuch') podil = Math.max(1 - this.cas / P.oddaleni, 0);
+    else podil = 0;
     return {
       zoom: 1 + (P.priblizeni - 1) * podil,
       // Střed přiblížení: mezi středem arény a místem dopadu, u země –
       // vidět je spirála i Sahur.
       x: (SIRKA_PLATNA / 2 + this.dopadX) / 2,
       y: UROVEN_PODLAHY - 120,
+      otres: this.boss.rozpad === null ? 0 : this.boss.rozpad.otres,
     };
   }
 
@@ -319,20 +341,17 @@ export class PorazkaBosse {
   }
 
   vykresli(ctx) {
-    // Kouř (poloprůhledné šedé kruhy).
+    // Oheň a kouř (poloprůhledné kruhy: žlutá → oranžová → šedá).
     ctx.save();
-    ctx.fillStyle = BARVY.kour;
     for (const oblak of this.kour) {
+      ctx.fillStyle = BARVY.kour;
+      if (oblak.ohen && oblak.zivot > 0.72) ctx.fillStyle = oblak.zivot > 0.88 ? BARVY.vybuchStred : BARVY.vybuch;
       ctx.globalAlpha = oblak.zivot * 0.6;
       ctx.beginPath();
       ctx.arc(oblak.x, oblak.y, oblak.r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
-
-    for (const efekt of this.efekty) {
-      efekt.vykresli(ctx);
-    }
     this.vykresliTung(ctx);
   }
 

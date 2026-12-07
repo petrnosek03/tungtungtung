@@ -285,18 +285,10 @@ function vykresli() {
   // V menu jen aréna – menu samo je HTML přes plátno.
   if (stav === 'menu') return;
 
-  // 4) Rozhraní: životy hráče, životy bosse a nápověda.
+  // 4) Rozhraní: životy hráče, životy bosse a čas.
   vykresliZivoty(ctx, hrac.zivoty);
   vykresliZivotyBosse(ctx, svet.boss);
   vykresliCas(ctx, svet.cas);
-  // Nápověda má světlý obrys, aby byla čitelná na světlém i tmavém pozadí.
-  ctx.font = '20px Georgia, serif';
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = BARVY.pozadi;
-  ctx.fillStyle = BARVY.text;
-  const napoveda = 'A/D chůze   W skok   S skrčení   levé tl. kotoul   pravé tl. použití zařízení';
-  ctx.strokeText(napoveda, 24, 40);
-  ctx.fillText(napoveda, 24, 40);
 
   // 5) Přechod mezi bossy: černá, která přibývá a zase ubývá.
   //    Průhlednost 0 → 1 (v půlce) → 0.

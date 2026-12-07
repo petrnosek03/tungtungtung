@@ -5,7 +5,9 @@
 // sloupy kouře, kopce, hangár, řídicí věž s radarem, větrný rukáv,
 // pytle s pískem a sudy, ranvej se světly.
 // Všechno se hýbe podle boss.cas. Když Bombardiro zuří, obloha
-// zrudne a na věži začne blikat poplašný maják.
+// zrudne a na věži začne blikat poplašný maják. Po porážce je na
+// letišti poplach: siréna, světlomety, rudá světla – a po výbuchu
+// se anténa radaru ohne a jiskří.
 // =============================================================
 
 import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
@@ -23,6 +25,7 @@ const KOURE = [[395, 1], [745, 0.75]];
 export function vykresliLetiste(ctx, boss) {
   const cas = boss.cas;
   const zare = boss.pohyb.zare; // 0 = klid, 1 = boss zuří
+  const poplach = boss.porazen;
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -34,11 +37,13 @@ export function vykresliLetiste(ctx, boss) {
   vykresliLetku(ctx, cas);
   for (const [x, v] of KOURE) vykresliKour(ctx, x, v, cas);
   vykresliKopce(ctx);
-  vykresliHangar(ctx, cas);
-  vykresliVez(ctx, cas, zare);
+  if (poplach) vykresliSvetlomety(ctx, cas);
+  vykresliHangar(ctx, cas, poplach);
+  vykresliVez(ctx, cas, zare, poplach, boss.rozpad !== null);
   vykresliRukav(ctx, cas);
   vykresliZatarasy(ctx);
-  vykresliRanvej(ctx, cas);
+  vykresliRanvej(ctx, cas, poplach);
+  if (poplach) vykresliPoplach(ctx, cas);
   ctx.restore();
 }
 
@@ -163,7 +168,43 @@ function vykresliKopce(ctx) {
   ctx.restore();
 }
 
-function vykresliHangar(ctx, cas) {
+/** Dva světlomety za věží a hangárem křížem prohledávají oblohu. */
+function vykresliSvetlomety(ctx, cas) {
+  for (const [x, smer] of [[230, 1], [870, -1]]) {
+    ctx.save();
+    ctx.translate(x, P - 30);
+    ctx.rotate(smer * (0.35 + Math.sin(cas * 2.2 + x) * 0.45));
+    const svetlo = ctx.createLinearGradient(0, 0, 0, -620);
+    svetlo.addColorStop(0, 'rgba(255, 244, 200, 0.55)');
+    svetlo.addColorStop(1, 'rgba(255, 244, 200, 0)');
+    ctx.fillStyle = svetlo;
+    cesta(ctx, [[-8, 0], [-75, -620], [75, -620], [8, 0]]);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Poplach: celé letiště rudě pulzuje a z věže houká siréna. */
+function vykresliPoplach(ctx, cas) {
+  ctx.save();
+  ctx.fillStyle = `rgba(210, 30, 20, ${0.07 + 0.13 * Math.max(Math.sin(cas * 10), 0)})`;
+  ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+  // Zvukové vlny od majáku na obě strany.
+  ctx.strokeStyle = '#ff5a2a';
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 3; i++) {
+    const t = (cas * 1.6 + i / 3) % 1;
+    ctx.globalAlpha = 1 - t;
+    for (const stred of [0, Math.PI]) {
+      ctx.beginPath();
+      ctx.arc(135, P - 318, 72 + t * 55, stred - 0.45, stred + 0.45);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function vykresliHangar(ctx, cas, poplach) {
   const strecha = [[900, P], [900, P - 105], [1060, P - 255, 1220, P - 105], [1220, P]];
   cesta(ctx, strecha);
   ctx.closePath();
@@ -191,11 +232,11 @@ function vykresliHangar(ctx, cas) {
   // Pootevřená vrata: uvnitř tma a z ní občas koukají rudé oči.
   obdelnik(ctx, 965, P - 112, 190, 112, '#3a342c');
   const mrka = cas % 5;
-  if (mrka > 1.2 && mrka < 4.4 && !(mrka > 2.7 && mrka < 2.85)) {
+  if (poplach || (mrka > 1.2 && mrka < 4.4 && !(mrka > 2.7 && mrka < 2.85))) {
     ctx.fillStyle = '#d8361f';
     for (const x of [1048, 1070]) {
       ctx.beginPath();
-      ctx.ellipse(x, P - 44, 5, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, P - 44, poplach ? 7 : 5, poplach ? 8 : 3.5, 0, 0, Math.PI * 2); // při poplachu vyvalené
       ctx.fill();
     }
   }
@@ -219,7 +260,7 @@ function vykresliHangar(ctx, cas) {
 }
 
 /** Řídicí věž: otáčí se na ní radar a v zuřivosti bliká maják. */
-function vykresliVez(ctx, cas, zare) {
+function vykresliVez(ctx, cas, zare, poplach, zniceny) {
   cesta(ctx, [[106, P], [114, P - 250], [156, P - 250], [164, P]]);
   ctx.closePath();
   ctx.fillStyle = BARVY.budova;
@@ -255,8 +296,15 @@ function vykresliVez(ctx, cas, zare) {
   obdelnik(ctx, 90, P - 254, 90, 10, BARVY.budovaStin);
   obdelnik(ctx, 78, P - 310, 114, 11, BARVY.budovaStin);
 
-  // Radar: talíř se otáčí, proto se zužuje a rozšiřuje.
-  const otoceni = Math.cos(cas * 1.6);
+  // Radar: talíř se otáčí, proto se zužuje a rozšiřuje. Při poplachu
+  // se točí jako splašený; výbuch ho ohne a zůstane viset.
+  const otoceni = zniceny ? 1 : Math.cos(cas * (poplach ? 12 : 1.6));
+  ctx.save();
+  if (zniceny) {
+    ctx.translate(135, P - 310);
+    ctx.rotate(-1.15 + Math.sin(cas * 5) * 0.06);
+    ctx.translate(-135, 310 - P);
+  }
   cesta(ctx, [[135, P - 310], [135, P - 332]]);
   ctx.stroke();
   ctx.save();
@@ -270,9 +318,23 @@ function vykresliVez(ctx, cas, zare) {
   ctx.restore();
   cesta(ctx, [[135, P - 340], [135, P - 356]]);
   ctx.stroke();
+  ctx.restore();
+  if (zniceny && Math.sin(cas * 23) > 0.2) {
+    // Jiskry u ohnuté tyče.
+    ctx.save();
+    ctx.strokeStyle = BARVY.zablesk;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const u = -2.6 + i * 0.5 + Math.sin(cas * 40 + i) * 0.3;
+      ctx.moveTo(131 + Math.cos(u) * 8, P - 316 + Math.sin(u) * 8);
+      ctx.lineTo(131 + Math.cos(u) * 22, P - 316 + Math.sin(u) * 22);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Poplašný maják na rohu střechy.
-  const sviti = zare > 0.3 && Math.sin(cas * 10) > 0;
+  const sviti = (poplach || zare > 0.3) && Math.sin(cas * 10) > 0;
   if (sviti) {
     ctx.fillStyle = 'rgba(230, 60, 30, 0.3)';
     ctx.beginPath();
@@ -325,7 +387,7 @@ function vykresliZatarasy(ctx) {
 }
 
 /** Ranvej: asfalt se stopami pneumatik, čára a postranní světla. */
-function vykresliRanvej(ctx, cas) {
+function vykresliRanvej(ctx, cas, poplach) {
   ctx.fillStyle = BARVY.asfalt;
   ctx.fillRect(0, P, SIRKA_PLATNA, VYSKA_PLATNA - P);
   ctx.fillStyle = BARVY.asfaltTmavy;
@@ -348,11 +410,13 @@ function vykresliRanvej(ctx, cas) {
   ctx.lineTo(1052, P + 24);
   ctx.stroke();
   ctx.restore();
-  // Světla se rozsvěcují postupně zleva doprava.
+  // Světla se rozsvěcují postupně zleva doprava; při poplachu blikají
+  // všechna naráz rudě.
   for (let i = 0; i < 11; i++) {
-    const sviti = Math.floor(cas * 8) % 14 === i;
+    const sviti = poplach ? Math.sin(cas * 10) > 0 : Math.floor(cas * 8) % 14 === i;
     const x = 40 + i * 120;
-    ctx.fillStyle = sviti ? BARVY.zablesk : '#8c8060';
+    ctx.fillStyle = '#8c8060';
+    if (sviti) ctx.fillStyle = poplach ? '#ff3a20' : BARVY.zablesk;
     if (sviti) {
       ctx.globalAlpha = 0.3;
       ctx.beginPath();

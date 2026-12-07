@@ -75,6 +75,8 @@ export class Bombardiro extends Boss {
     this.varovani = null;  // svítící hlaveň před dávkou: 'vysoko', 'nizko', 'stena' nebo null
     this.otevreniCelisti = 0; // 0 = zavřená tlama, 1 = dokořán (cvakání ve scénce)
     this.pohled = { x: 1, y: 0.5 }; // kam kouká oko (x dopředu, y dolů; -1 až 1)
+    this.prevaleni = 0;        // ve vývrtce po porážce: otočení kolem své osy (rad)
+    this.rozpad = null;        // po výbuchu: dvě půlky letadla (rozpad.js)
     this.pohyb = new Pohyb();  // plynulé animace, kouř, nábojnice… (jen pro oko)
   }
 
@@ -230,6 +232,10 @@ export class Bombardiro extends Boss {
   vykresli(ctx) {
     const pohyb = this.pohyb;
     pohyb.posun(this);
+    if (this.rozpad !== null) {
+      this.rozpad.vykresli(ctx, this);
+      return;
+    }
     const meritko = this.meritko;
     const stredX = this.x + this.sirka / 2;
     const stredY = this.y + this.vyska / 2 + this.houpani;
@@ -254,7 +260,7 @@ export class Bombardiro extends Boss {
     // Zvětšení + zrcadlení (smer = -1 → otočí se doleva). Převalení:
     // svislé měřítko podle cos úhlu, letadlo se tak překlopí břichem nahoru.
     const prevraceni = Math.cos(pohyb.prevalovani);
-    const sy = (prevraceni < 0 ? -1 : 1) * Math.max(Math.abs(prevraceni), 0.2);
+    const sy = (prevraceni < 0 ? -1 : 1) * Math.max(Math.abs(prevraceni), this.porazen ? 0.5 : 0.2);
     ctx.scale(this.smer * meritko, meritko * sy);
     vykresliBombardira(ctx, {
       cas: this.cas,

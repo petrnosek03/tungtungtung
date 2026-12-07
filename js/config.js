@@ -774,16 +774,18 @@ export const SCENKY = {
     vyzvaPo: 0.5,           // s od zobrazení jména
   },
   porazka: {
-    vzlet: 0.35,            // s – rychlý vzlet doprostřed nahoru
-    vyskaVzletu: 170,       // y středu bosse po vzletu
-    spirala: 1.2,           // s – pád po spirále
-    otocek: 3,              // kolikrát se při pádu otočí
-    polomerSpiraly: 160,    // px – jak široko krouží (na začátku pádu)
+    vzlet: 0.45,            // s – rychlý vzlet doprostřed nahoru
+    nosDolu: 1.25,          // rad – sklon letadla ve vývrtce (π/2 = kolmo dolů)
+    vyskaVzletu: 240,       // y středu bosse po vzletu
+    spirala: 1.7,           // s – pád ve vývrtce nosem dolů
+    otocek: 4,              // kolikrát se při pádu otočí
+    polomerSpiraly: 130,    // px – jak široko krouží (na začátku pádu)
     odstupDopadu: 220,      // px od středu arény, kam dopadne (strana bez Sahura)
+    vybuch: 1.2,            // s – exploze, rozletí se dvě půlky (pak ťuká Sahur)
     priblizeni: 1.15,       // jak moc se obraz přiblíží (1 = vůbec)
     oddaleni: 0.4,          // s po dopadu – návrat obrazu
     kourKazdych: 0.04,      // s – jak často se vypustí obláček kouře
-    tuknuti: [0.3, 0.55, 0.8], // s po dopadu – tři ťuknutí pálkou
+    tuknuti: [0.3, 0.55, 0.8], // s od části 'lezi' – tři ťuknutí pálkou
     delkaTuknuti: 0.2,      // s – jedno ťuknutí (dolů a zpět)
     konec: 1.5,             // s po dopadu – od teď jde scénka odkliknout
     // s – o kolik scénka trvá ještě déle (doběh). Během doběhu ji

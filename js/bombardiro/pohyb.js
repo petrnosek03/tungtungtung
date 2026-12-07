@@ -77,8 +77,8 @@ export class Pohyb {
   }
 
   posunNaklon(dt, boss, utok, vy) {
-    const rotuje = utok instanceof Rotace;
-    this.prevalovani = rotuje ? boss.naklon : 0;
+    const rotuje = utok instanceof Rotace && !boss.porazen;
+    this.prevalovani = rotuje ? boss.naklon : boss.prevaleni;
     // Točí se ve vzduchu (sestřelený, poražený) → přesně podle bosse.
     if (boss.porazen || (utok instanceof Sestreleni && utok.faze === 'pad')) {
       this.naklon = boss.naklon;
@@ -263,7 +263,7 @@ export class Pohyb {
       }
     }
     // Vír: oblouky obíhají kolem převalujícího se letadla.
-    if (this.prevalovani > 0) {
+    if (this.prevalovani > 0 && !boss.porazen) {
       ctx.globalAlpha = 0.75;
       ctx.strokeStyle = BARVY.zuby;
       ctx.lineCap = 'round';

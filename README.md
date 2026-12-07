@@ -69,6 +69,7 @@ js/bombardiro/  boss Bombardiro Crocodilo
   bombardiro.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   kresba.js       vzhled letadla-krokodýla a bomby
   pohyb.js        plynulé animace, kouř, prach, nábojnice (jen pro oko)
+  rozpad.js       konec Bombardira – exploze a dvě půlky letadla
   letiste.js      kulisy letiště (radar, mraky, hangár, rudá obloha v zuřivosti)
   nalet.js        útok nálet – přelet horem a shazování bomb
   bomba.js        značka dopadu, bomba se stínem a její výbuch
