@@ -1,5 +1,5 @@
 -- =============================================================
--- zebricek.sql – online žebříček a jeho anticheat (Supabase)
+-- zebricek.sql – databáze online žebříčku a anticheat (Supabase)
 -- =============================================================
 -- Celý soubor se vloží do SQL Editoru v Supabase a spustí. Jde pustit
 -- i opakovaně, hotové časy v žebříčku zůstanou.
