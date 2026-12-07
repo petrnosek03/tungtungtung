@@ -296,13 +296,23 @@ h2.deska,
   display: none;
 }
 
-/* --- Vyskakovací okna (<dialog>) --- */
+/* --- Vyskakovací okna (<dialog>) ---
+   Obě stejně velká. Zakryjí celou spodní desku menu, cedule s názvem
+   hry zůstane vidět – proto jsou posunutá kousek pod střed. */
 dialog.deska {
-  --spara: 1rem;
-  font-size: 1.1rem;
   position: fixed; /* .deska má relative, okno má být uprostřed obrazovky */
-  min-width: min(90vw, 480px);
-  padding: 1.2rem 1.5rem 1.5rem;
+  box-sizing: border-box;
+  width: calc(var(--j) * 48);
+  height: calc(var(--j) * 33);
+  padding: calc(var(--j) * 1.8) calc(var(--j) * 4);
+  font-size: calc(var(--j) * 1.6);
+  transform: translateY(calc(var(--j) * 4));
+}
+
+/* Jen otevřené okno – zavřené musí zůstat schované. */
+dialog.deska[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ::backdrop = ztmavení stránky za otevřeným oknem. */
@@ -314,25 +324,26 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: calc(var(--j) * 1);
 }
 
 .hlavicka-okna h2 {
   margin: 0;
+  font-size: calc(var(--j) * 3);
+  line-height: 1.1;
 }
 
 .zavrit {
-  color: #2b1a0e;
-  background: #dba968;
-  border: solid #2b1a0e;
-  cursor: pointer;
-  width: 2.2rem;
-  height: 2.2rem;
-  font-size: 1.2rem;
+  width: calc(var(--j) * 3);
+  height: calc(var(--j) * 3);
+  padding: 0;
+  font-size: calc(var(--j) * 1.6);
   line-height: 1;
-  border-width: 3px;
+  color: #2b1a0e;
+  background: #e3b677;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
   border-radius: 50%;
+  cursor: pointer;
 }
 
 .zavrit:hover,
@@ -341,51 +352,67 @@ dialog::backdrop {
   outline: none;
 }
 
-.poznamka-nahore {
-  margin: 0 0 0.8rem;
-}
-
+/* Řádky oken začínají přesně pod nadpisem a končí pod křížkem. */
 dialog table {
+  width: 100%;
   border-collapse: collapse;
 }
 
 dialog th,
 dialog td {
-  padding: 0.4rem 0.6rem;
+  padding: calc(var(--j) * 0.6) 0;
   text-align: left;
-  border-bottom: 1px solid #8f5b2e;
+  border-bottom: calc(var(--j) * 0.1) solid #8f5b2e;
+}
+
+dialog th {
+  white-space: nowrap;
+}
+
+dialog td {
+  text-align: right;
 }
 
 #seznam-zebricku {
+  flex: 1; /* zabere všechno místo mezi nadpisem a poznámkou */
   margin: 0;
-  padding-left: 2.6rem; /* místo i pro třímístné pořadí */
-  padding-right: 0.8rem;
-  max-height: 55vh;     /* dlouhý seznam se posouvá kolečkem */
-  overflow-y: auto;
+  padding: 0;
+  overflow-y: auto; /* dlouhý seznam se posouvá kolečkem */
   scrollbar-color: #8f5b2e transparent;
+  counter-reset: poradi;
 }
 
+/* Řádek: pořadí, jméno, čas. Pořadí počítá CSS samo (counter). */
 #seznam-zebricku li {
-  padding: 0.3rem 0;
-  border-bottom: 1px solid #8f5b2e;
+  display: flex;
+  gap: 0.5em;
+  padding: calc(var(--j) * 0.6) 0;
+  border-bottom: calc(var(--j) * 0.1) solid #8f5b2e;
+  counter-increment: poradi;
+}
+
+#seznam-zebricku li::before {
+  content: counter(poradi) ".";
 }
 
 /* Věta místo seznamu (načítá se, prázdno) – bez pořadového čísla. */
 #seznam-zebricku .veta {
-  list-style: none;
-  margin-left: -2.6rem;
   border-bottom: none;
 }
 
-/* Čas zarovnaný doprava na stejném řádku jako jméno. */
+#seznam-zebricku .veta::before {
+  content: none;
+}
+
+/* Čas se odsune na pravý konec řádku. */
 #seznam-zebricku .cas {
-  float: right;
+  margin-left: auto;
   font-weight: bold;
 }
 
 .poznamka {
-  margin: 1rem 0 0;
-  font-size: 0.9rem;
+  margin: calc(var(--j) * 1) 0 0;
+  font-size: calc(var(--j) * 1.3);
   font-style: italic;
 }
 
