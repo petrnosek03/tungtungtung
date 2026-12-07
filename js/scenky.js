@@ -139,11 +139,20 @@ export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
   const sirka = ctx.measureText(jmeno).width + 100;
   vykresliPrkno(ctx, SIRKA_PLATNA / 2, stredY - 55, sirka, 105, jmeno, 56);
   if (vyzva !== null) {
-    // Výzva na menším prkně pod jménem, zlehka se pohupuje.
-    vykresliPrkno(ctx, SIRKA_PLATNA / 2, stredY + 66 + Math.sin(vyzva * 3) * 4, 640, 48,
-      'Stiskni libovolnou klávesu pro začátek souboje', 24);
+    // Výzva pod cedulí: jen text, zlehka se pohupuje. Tmavý obrys
+    // kolem světlých písmen = čitelné v každé aréně.
+    const text = 'Stiskni libovolnou klávesu pro začátek souboje';
+    const y = stredY + 98 + Math.sin(vyzva * 3) * 4;
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.strokeText(text, SIRKA_PLATNA / 2, y);
+    ctx.fillStyle = BARVY.pozadi;
+    ctx.fillText(text, SIRKA_PLATNA / 2, y);
   }
-  ctx.restore(); // vrátí posun
+  ctx.restore(); // vrátí posun i zarovnání textu
 }
 
 // -------------------------------------------------------------

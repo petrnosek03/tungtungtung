@@ -121,9 +121,9 @@ export function vykresliPrkno(ctx, stredX, y, sirka, vyska, text, velikost) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, sirka, vyska, 10);
-  ctx.fillStyle = '#b87d45';
+  ctx.fillStyle = '#cb9259';
   ctx.fill();
-  ctx.fillStyle = '#dba968';
+  ctx.fillStyle = '#e3b677';
   ctx.fillRect(x + 8, y + 4, sirka - 16, 4); // světlá horní hrana
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 5;
@@ -132,9 +132,9 @@ export function vykresliPrkno(ctx, stredX, y, sirka, vyska, text, velikost) {
   ctx.font = `bold ${velikost}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255, 226, 173, 0.55)';
+  ctx.fillStyle = 'rgba(255, 226, 173, 0.4)';
   ctx.fillText(text, stredX, y + vyska / 2 + 4);
-  ctx.fillStyle = BARVY.hracObrys;
+  ctx.fillStyle = '#1c0f06';
   ctx.fillText(text, stredX, y + vyska / 2 + 2);
   ctx.restore();
 }

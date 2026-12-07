@@ -90,7 +90,8 @@ h1 {
    horní hrana. */
 .deska {
   position: relative;
-  color: #2b1a0e;
+  color: #1c0f06; /* písmo o kousek tmavší než obrysy – lépe se čte */
+  letter-spacing: 0.02em;
   /* Opakovaný přechod: 7 dílků nic, pak tenká tmavší spára. Spáry jsou
      jen kousek od krajů (šířka --spara), ať nejdou přes text. */
   --spara: calc(var(--j) * 2.5);
@@ -101,7 +102,7 @@ h1 {
   background:
     var(--spary) left / var(--spara) 100% no-repeat,
     var(--spary) right / var(--spara) 100% no-repeat,
-    #b87d45;
+    #cb9259;
   border: calc(var(--j) * 0.4) solid #2b1a0e;
   border-radius: calc(var(--j) * 1);
 }
@@ -111,7 +112,7 @@ h1 {
 h2.deska,
 .prkno {
   font-weight: bold;
-  text-shadow: 0 calc(var(--j) * 0.12) 0 rgba(255, 226, 173, 0.55);
+  text-shadow: 0 calc(var(--j) * 0.12) 0 rgba(255, 226, 173, 0.4);
 }
 
 /* Dva provazy nad deskou. Jeden prvek, jehož levý a pravý okraj
@@ -135,12 +136,13 @@ h2.deska,
   width: calc(var(--j) * 26);
   padding: calc(var(--j) * 0.7) calc(var(--j) * 1);
   font-family: inherit;
-  font-size: calc(var(--j) * 2.3);
-  color: #2b1a0e;
-  background: #dba968;
+  font-size: calc(var(--j) * 2.4);
+  letter-spacing: inherit;
+  color: #1c0f06;
+  background: #e3b677;
   border: calc(var(--j) * 0.3) solid #2b1a0e;
   border-radius: calc(var(--j) * 0.6);
-  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #f0cc94;
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #f5d6a3;
   cursor: pointer;
 }
 
@@ -256,7 +258,8 @@ h2.deska,
 }
 
 #deska-napoveda {
-  font-size: calc(var(--j) * 1.4);
+  font-size: calc(var(--j) * 1.5);
+  font-weight: bold;
 }
 
 /* Schovaná tlačítka a prázdná nápověda. */
@@ -268,6 +271,7 @@ h2.deska,
 /* --- Vyskakovací okna (<dialog>) --- */
 dialog.deska {
   --spara: 1rem;
+  font-size: 1.1rem;
   position: fixed; /* .deska má relative, okno má být uprostřed obrazovky */
   min-width: min(90vw, 480px);
   padding: 1.2rem 1.5rem 1.5rem;
