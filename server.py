@@ -1,5 +1,5 @@
 # =============================================================
-# server.py – jednoduchý vývojový server pro spuštění hry lokálně
+# server.py – server pro spuštění hry na vlastním počítači
 # =============================================================
 # Proč ne jen "python -m http.server"? Ten prohlížeči neříká, jestli
 # si soubory smí ukládat do mezipaměti (cache). Prohlížeč si je pak
