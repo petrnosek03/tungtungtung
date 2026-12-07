@@ -212,11 +212,11 @@ export const MLADATA = {
 export const ROTACE = {
   vyskaBosse: 150,          // y bosse při rotaci (pod lištou životů)
   rychlostNastupu: 2000,    // px/s
-  otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
+  otocka: 0.43,             // s – jedna otočka (svítí hlavně = varování)
   pocetVencu: [3, 4],
-  pauza: [0.25, 0.25], // s mezi věnci (po výstřelu, před další otočkou)
+  pauza: [0.24, 0.24], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 21,         // čím víc kulek, tím menší mezery mezi nimi
-  rychlostKulky: 705,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
+  rychlostKulky: 740,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
   polomerKulky: 8,
 };
 

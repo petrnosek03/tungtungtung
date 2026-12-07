@@ -5,7 +5,7 @@
 // místo celého letadla kreslí tohle:
 //   - záblesk, obří výbuch, tlaková vlna po zemi a hřib kouře,
 //   - příď (hlava s křídly) a ocas odletí každý na jinou stranu,
-//     dopadnou a hoří; ocas zůstane zapíchnutý v zemi,
+//     dopadnou a kouří; ocas zůstane zapíchnutý v zemi,
 //   - plechy, zuby a listy vrtulí se rozletí po ranveji.
 // Všechno se počítá z času od dopadu (cas). Nic z toho nezraňuje.
 // =============================================================
@@ -18,11 +18,10 @@ const ZLOM = [[-52, -70], [-52, -18], [-57, -9], [-49, 0], [-57, 9], [-50, 18], 
 
 // Půlky: střed v kresbě, kam doletí (px od výbuchu; kladné = kam kouká
 // nos), jak vysoko, jak leží (úhel), kolik px nad zemí je pak střed
-// a kolikrát se v letu přetočí. "okraj" = kde kresba půlky končí,
-// "ohen" = velikost plamenů.
+// a kolikrát se v letu přetočí. "okraj" = kde kresba půlky končí.
 const PULKY = {
-  prid: { stred: [35, 5], kam: 150, vyska: 190, doba: 0.8, uhel: 0.12, nadZemi: 64, otocek: -1, okraj: 200, ohen: 0.9 },
-  ocas: { stred: [-88, -4], kam: -115, vyska: 300, doba: 1, uhel: 1, nadZemi: 74, otocek: 2, okraj: -200, ohen: 0.7 },
+  prid: { stred: [35, 5], kam: 150, vyska: 190, doba: 0.8, uhel: 0.12, nadZemi: 64, otocek: -1, okraj: 200 },
+  ocas: { stred: [-88, -4], kam: -115, vyska: 300, doba: 1, uhel: 1, nadZemi: 74, otocek: 2, okraj: -200 },
 };
 
 const G = 1900; // px/s² – gravitace trosek
@@ -129,8 +128,8 @@ export class Rozpad {
       bomba: false,
     });
     ctx.restore();
-    // Roztržený okraj: tmavá klikatá čára jen přes trup, uvnitř žhne.
-    for (const [sirka, barva] of [[8, BARVY.hracObrys], [3, BARVY.vybuch]]) {
+    // Roztržený okraj: tmavá klikatá čára jen přes trup.
+    for (const [sirka, barva] of [[8, BARVY.hracObrys], [3, '#5f6459']]) {
       ctx.strokeStyle = barva;
       ctx.lineWidth = sirka;
       ctx.beginPath();
@@ -138,11 +137,6 @@ export class Rozpad {
       ctx.lineTo(-55, 24);
       ctx.stroke();
     }
-    // Oheň v místě zlomu – plameny míří vždy nahoru.
-    ctx.translate(-53, 2);
-    ctx.scale(this.smer / m, 1 / m);
-    ctx.rotate(-uhel);
-    plameny(ctx, boss.cas + p.kam, p.ohen);
     ctx.restore();
   }
 
@@ -244,23 +238,5 @@ export class Rozpad {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-  }
-}
-
-/** Tři plápolající plameny kolem bodu 0, 0. */
-function plameny(ctx, cas, velikost) {
-  for (const [podil, barva] of [[1, '#e0481f'], [0.68, BARVY.vybuch], [0.36, BARVY.vybuchStred]]) {
-    ctx.fillStyle = barva;
-    for (const [x, v] of [[-17, 40], [0, 62], [17, 46]]) {
-      const vyska = v * podil * velikost * (1 + 0.2 * Math.sin(cas * 17 + x));
-      const sirka = 15 * podil * velikost;
-      const ohyb = Math.sin(cas * 11 + x) * 7;
-      ctx.beginPath();
-      ctx.moveTo(x - sirka, 8);
-      ctx.quadraticCurveTo(x - sirka, -vyska * 0.4, x + ohyb, -vyska);
-      ctx.quadraticCurveTo(x + sirka, -vyska * 0.4, x + sirka, 8);
-      ctx.closePath();
-      ctx.fill();
-    }
   }
 }

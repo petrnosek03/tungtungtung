@@ -160,7 +160,7 @@ export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
 //   'spirala' – ve vývrtce se nosem dolů řítí k zemi, hoří a kouří,
 //   'vybuch'  – obří exploze, letadlo se rozlomí na dvě půlky, které
 //               odletí každá na jinou stranu (rozpad.js),
-//   'lezi'    – půlky hoří; Sahur třikrát ťukne pálkou o zem
+//   'lezi'    – půlky kouří; Sahur třikrát ťukne pálkou o zem
 //               ("tung tung tung") a scénka skončí.
 // Na letišti je celou dobu poplach (letiste.js).
 // Všechny části mají PEVNOU délku (ne rychlost), proto trvá scénka
