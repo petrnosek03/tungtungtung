@@ -9,8 +9,11 @@
 //
 // JAK BOSS VYBÍRÁ ÚTOKY
 //   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
-//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne žádný ze dvou
-//     posledních – tři útoky po sobě jsou tak vždy různé.
+//   - Střídá je v KOLECH, jako když rozdáváš zamíchané karty: v jednom
+//     kole přijde každý útok jednou, v náhodném pořadí. Pak se zamíchá
+//     znovu. Nové kolo začne i zuřivostí – v každé fázi se tak ukážou
+//     všechny. Na přelomu kol se nevybere žádný ze dvou posledních –
+//     tři útoky po sobě jsou vždy různé.
 //   - Má dvě fáze: normální a ZUŘIVOU (pod polovinou životů) –
 //     kratší pauzy, ostřejší a nové útoky.
 //   - Drží-li Sahur nepoužité zařízení (raketu, mýdlo), boss může
@@ -51,6 +54,8 @@ export class Boss {
     this.utok = null;            // právě probíhající útok (objekt), nebo null
     this.nazevUtoku = null;      // jeho název, např. 'nalet'
     this.posledniUtoky = [];     // názvy dvou posledních útoků (aby se neopakovaly)
+    this.uzVKole = new Set();    // které útoky už v tomto kole byly
+    this.vztekKola = 0;          // ve které fázi kolo začalo
     this.casPauzy = nastaveni.pauzaNaZacatku;
 
     this.casZasahu = 0;        // krátké probliknutí po zásahu
@@ -125,10 +130,19 @@ export class Boss {
     if (kvuliZarizeni !== null && !this.posledniUtoky.includes(kvuliZarizeni)) {
       return kvuliZarizeni;
     }
-    // 2) Náhodně ze zásoby – ale žádný ze dvou posledních. (Zásoba má
-    //    vždy aspoň 5 útoků; jediná výjimka je valčík na začátku
-    //    zuřivosti a ten předtím být nemohl.)
-    const moznosti = this.dostupneUtoky().filter((nazev) => !this.posledniUtoky.includes(nazev));
+    // 2) Náhodně z těch, které v tomto kole ještě nebyly. Když už byly
+    //    všechny (nebo se právě rozzuřil), začne nové kolo.
+    const dostupne = this.dostupneUtoky();
+    if (this.vztekKola !== this.vztek || dostupne.every((nazev) => this.uzVKole.has(nazev))) {
+      this.vztekKola = this.vztek;
+      this.uzVKole.clear();
+    }
+    // Ani jeden ze dvou posledních (kvůli přelomu kol). Něco vždy zbude:
+    // útoků je aspoň 5 a valčík, který je na začátku zuřivosti na výběr
+    // jediný, předtím být nemohl.
+    const moznosti = dostupne.filter(
+      (nazev) => !this.uzVKole.has(nazev) && !this.posledniUtoky.includes(nazev),
+    );
     // Náhodný index: nahoda() je 0 až 0,999…, krát počet možností,
     // zaokrouhleno dolů → 0 až (počet - 1).
     const index = Math.floor(this.nahoda() * moznosti.length);
@@ -187,6 +201,7 @@ export class Boss {
   zacniUtok(nazev, svet, hrac) {
     // Nový útok dáme na začátek seznamu a necháme v něm jen dva.
     this.posledniUtoky = [nazev, ...this.posledniUtoky].slice(0, 2);
+    this.uzVKole.add(nazev);
     this.nazevUtoku = nazev;
     this.utok = this.tovarna[nazev]();
     this.utok.zacni(this, svet, hrac);

@@ -231,9 +231,10 @@ export const ROTACE = {
 // V zuřivosti při dopadu pošle po zemi rázové vlny (přeskočit).
 export const STREMHLAV = {
   vyskaMireni: 40,        // y bosse při míření
-  // Boss nikdy nedopadne až ke zdi – u zdi zůstane mezera, kam se
-  // Sahur vejde. Jinak by byl kout past, ze které nejde utéct.
-  odZdi: 50,
+  // px – jak blízko ke zdi může dopadnout. 0 = až do rohu, takže se tam
+  // nedá schovat. Kdo v rohu je, musí vyběhnout, hned jak uvidí značku,
+  // a po zámku udělat kotoul dál od zdi.
+  odZdi: 0,
   rychlostNastupu: 2400,  // px/s – přelet nad Sahura
   // s – jak dlouho sleduje Sahura: náhodně mezi těmito dvěma čísly,
   // aby si hráč nemohl okamžik pádu jen odpočítat.

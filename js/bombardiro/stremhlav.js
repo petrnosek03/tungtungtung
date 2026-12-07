@@ -32,7 +32,7 @@ export class Stremhlav {
 
   /**
    * Kam (x levého okraje) by boss chtěl, aby dopadl přímo na Sahura.
-   * Omezíme to tak, aby u zdi vždy zůstala mezera "odZdi".
+   * Omezíme to tak, aby nevyletěl z arény (u zdi zbude "odZdi" px).
    * @param {number} predstih – míří tam, kde bude Sahur za tolik sekund
    */
   cilX(boss, hrac, predstih = 0) {
