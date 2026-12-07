@@ -1,4 +1,4 @@
-# Supabase zdarma uspí databázi, kterou týden nikdo nepoužil.
+# Automatický úkol: Supabase zdarma uspí databázi, kterou týden nikdo nepoužil.
 # Proto se jí třikrát týdně zeptáme na žebříček. (Klíč je veřejný,
 # stejný je i v js/zebricek.js.)
 name: Probud databazi
