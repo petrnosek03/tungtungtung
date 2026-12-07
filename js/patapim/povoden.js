@@ -76,7 +76,7 @@ export class Povoden {
         svet.otres = 0.25;
         this.faze = 'predVodou';
         this.cas = POVODEN.predVodou;
-        this.voda = new Voda(boss.vztek);
+        this.voda = new Voda(boss.vztek, this.kmeny);
         svet.strelyBosse.push(this.voda);
         for (const kmen of this.kmeny) {
           kmen.voda = this.voda;
@@ -103,7 +103,8 @@ export class Povoden {
  * Zraňuje každého, kdo je ve vodě – kromě Sahura na plovoucím kmeni.
  */
 export class Voda {
-  constructor(vztek) {
+  constructor(vztek, kmeny) {
+    this.kmeny = kmeny;
     this.faze = 'vzdouvani'; // potok se vzdouvá (jen kresba)
     this.celo = SIRKA_PLATNA; // x levého okraje vody
     this.hladina = 0;         // px nad podlahou
@@ -137,11 +138,14 @@ export class Voda {
 
   /**
    * Zraní voda Sahura? Ano, když je v ní – ale ne, když stojí na
-   * kmeni (i když kmen zrovna vyplouvá nahoru).
+   * kmeni (i když kmen zrovna vyplouvá nahoru) nebo na něj právě
+   * dopadá shora.
    */
   zasahuje(hrac) {
     const naKmeni = hrac.podlozka instanceof Kmen;
-    return !naKmeni && prekryvaji(this.hitbox, hrac);
+    const dopadaNaKmen = this.kmeny.some((kmen) => hrac.x < kmen.x + kmen.sirka
+      && hrac.x + hrac.sirka > kmen.x && hrac.y + hrac.vyska <= kmen.y + kmen.vyska / 2);
+    return !naKmeni && !dopadaNaKmen && prekryvaji(this.hitbox, hrac);
   }
 
   aktualizuj(dt) {
@@ -255,7 +259,7 @@ export class Kmen extends Plosina {
     if (!voda.zivy) {
       // Voda je pryč → kmen chvíli leží a zmizí.
       this.mizeni += dt;
-      this.zivy = this.mizeni < 0.25;
+      this.zivy = this.mizeni < 0.1;
       return;
     }
     // Kmen plave napůl ponořený: horní hrana kousek nad hladinou.

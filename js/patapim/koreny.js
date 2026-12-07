@@ -59,7 +59,8 @@ export class Koreny {
         this.vytvorPast(stred, boss, svet);
         return false;
       }
-      svet.strelyBosse.push(new Koren(stred));
+      const tempo = KORENY.tempo[boss.vztek];
+      svet.strelyBosse.push(new Koren(stred, KORENY.varovani, KORENY.nahore, tempo));
       if (boss.zurivy) {
         // Druhý kořen vždy stejně daleko před Sahurem (kam se kouká).
         // U zdi by se tam nevešel – pak vyrazí na druhou stranu.
@@ -70,7 +71,7 @@ export class Koreny {
         svet.strelyBosse.push(new Koren(druhy));
       }
       this.zbyva -= 1;
-      this.cas = KORENY.rozestup;
+      this.cas = KORENY.rozestup * tempo;
     }
     // Hotovo, až zajede poslední kořen.
     return this.zbyva === 0 && !svet.strelyBosse.some((strela) => strela instanceof Koren);
@@ -119,8 +120,11 @@ export class Koren {
    * @param {number} x – střed
    * @param {number} varovani – s, jak dlouho je vidět prasklina
    * @param {number} nahore – s, jak dlouho trčí venku
+   * @param {number} tempo – násobek varování a vysunutí (viz KORENY.tempo)
    */
-  constructor(x, varovani = KORENY.varovani, nahore = KORENY.nahore) {
+  constructor(x, varovani = KORENY.varovani, nahore = KORENY.nahore, tempo = 1) {
+    varovani *= tempo;
+    this.vysunuti = KORENY.vysunuti * tempo;
     this.varovani = varovani;
     this.nahore = nahore;
     const pul = KORENY.sirka / 2;
@@ -146,10 +150,10 @@ export class Koren {
     if (this.faze === 'prasklina') {
       if (this.cas === 0) {
         this.faze = 'vysunuti';
-        this.cas = KORENY.vysunuti;
+        this.cas = this.vysunuti;
       }
     } else if (this.faze === 'vysunuti') {
-      this.vyska = KORENY.vyska * (1 - this.cas / KORENY.vysunuti);
+      this.vyska = KORENY.vyska * (1 - this.cas / this.vysunuti);
       if (this.cas === 0) {
         this.faze = 'nahore';
         this.cas = this.nahore;

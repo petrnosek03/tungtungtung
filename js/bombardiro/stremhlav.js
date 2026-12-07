@@ -109,8 +109,8 @@ export class Stremhlav {
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
         if (boss.zurivy) {
           const pul = STREMHLAV.vlna.sirka / 2;
-          svet.strelyBosse.push(new Vlna(boss.x + pul, -1));
-          svet.strelyBosse.push(new Vlna(boss.x + boss.sirka - pul, 1));
+          svet.strelyBosse.push(new RazovaVlna(boss.x + pul, -1));
+          svet.strelyBosse.push(new RazovaVlna(boss.x + boss.sirka - pul, 1));
         }
       }
       return false;
@@ -196,7 +196,7 @@ export class ZnackaDopadu {
 }
 
 /**
- * Rázová vlna po dopadu: nízký "val" prachu, který jede po zemi
+ * Vlna po dopadu (Patapim ji má z bahna): nízký val, který jede po zemi
  * od bosse pryč. Chvíli (zpozdeni) jen naznačuje, že se rozjede,
  * a teprve pak se pohne a zraňuje.
  */
@@ -263,6 +263,36 @@ export class Vlna {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/**
+ * Rázová vlna Bombardira: chová se stejně jako Vlna, jen jinak vypadá –
+ * zářivé oblouky tlaku ")))", které se ženou po zemi.
+ */
+export class RazovaVlna extends Vlna {
+  vykresli(ctx) {
+    const { sirka, vyska } = STREMHLAV.vlna;
+    ctx.save();
+    ctx.translate(this.x, UROVEN_PODLAHY);
+    ctx.scale(this.smer, 1);
+    // Než se rozjede, je jen poloprůhledná (varování).
+    const sila = this.skodi ? 1 : 0.4;
+    ctx.lineCap = 'round';
+    // Tři oblouky za sebou; zadní jsou nižší a slabší. Přední je tam,
+    // kde vlna zraňuje.
+    for (const [vzadu, mira, pruhlednost] of [[44, 0.6, 0.4], [23, 0.8, 0.7], [0, 1, 1]]) {
+      ctx.globalAlpha = sila * pruhlednost;
+      ctx.beginPath();
+      ctx.moveTo(-sirka / 2 - vzadu, -vyska * mira);
+      ctx.quadraticCurveTo(sirka * 0.75 - vzadu, -vyska * mira * 0.8, sirka / 2 - vzadu, -2);
+      for (const [tloustka, barva] of [[13, BARVY.hracObrys], [8, BARVY.razovaVlna], [3, '#ffffff']]) {
+        ctx.lineWidth = tloustka * mira;
+        ctx.strokeStyle = barva;
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 }

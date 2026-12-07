@@ -175,7 +175,7 @@ export const KULOMET = {
   pauzaPoNizke: 0.25,
   // Kolik dávek a jaká pauza mezi nimi.
   pocetDavek: [4, 6],
-  pauzaMeziDavkami: [0.08, 0.03],
+  pauzaMeziDavkami: [0.08, 0.08], // s – v obou fázích stejně
   // V zuřivosti boss uprostřed útoku přeletí na DRUHÝ kraj
   // arény a střílí odtamtud – kulky najednou letí z opačné strany.
   prehozeniPoDavkach: 3, // po kolika dávkách přeletí
@@ -214,7 +214,7 @@ export const ROTACE = {
   rychlostNastupu: 2000,    // px/s
   otocka: 0.45,             // s – jedna otočka (svítí hlavně = varování)
   pocetVencu: [3, 4],
-  pauza: [0.25, 0.2], // s mezi věnci (po výstřelu, před další otočkou)
+  pauza: [0.25, 0.25], // s mezi věnci (po výstřelu, před další otočkou)
   kulekVeVenci: 21,         // čím víc kulek, tím menší mezery mezi nimi
   rychlostKulky: 705,       // px/s – k zemi letí asi 0,6 s, dá se reagovat
   polomerKulky: 8,
@@ -240,7 +240,7 @@ export const STREMHLAV = {
   predstihMireni: 0.25,
   casZamku: 0.18,         // s – zastaví se a značka ztmavne: teď spadne!
   rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,28 s
-  casNaZemi: [0.9, 0.7], // s – jak dlouho leží (normálně, zuřivý)
+  casNaZemi: [0.8, 0.8], // s – jak dlouho leží (v obou fázích stejně)
   rychlostVzletu: 1800,   // px/s
   pocetPadu: [1, 1],   // kolik pádů za útok (1 – ať se útoky víc střídají)
   // Rázové vlny (posílá je jen v zuřivosti).
@@ -345,7 +345,7 @@ export const SESKOK = {
   casZamku: 0.21,          // s – stín ztmavne: teď spadne!
   rychlostPadu: 9000,      // px/s – pád trvá asi 0,08 s; od zámku po dopad asi 0,29 s
   otres: 0.35,             // s – třesení obrazu po dopadu
-  zaseknuti: [0.7, 0.5], // s – jak dlouho trčí v zemi (normálně, zuřivý)
+  zaseknuti: [0.6, 0.6], // s – jak dlouho trčí v zemi (v obou fázích stejně)
   vytazeni: 0.2,           // s – vytahování chodidel ze země
   pocetSkoku: [1, 1],   // kolik seskoků za útok (1 – ať se útoky víc střídají)
   odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura
@@ -356,10 +356,10 @@ export const SESKOK = {
 // je mezera – dá se v ní chvíli běžet s obrem ("pod obrem").
 export const PREBEH = {
   priprava: 0.2,             // s – krátké hrábnutí, pak náhle vyrazí – hrabe nohou jako býk (varování)
-  rychlost: [780, 900], // px/s (normálně, zuřivý); Sahur běží 530 – neuteče
+  rychlost: [780, 936], // px/s (zuřivý o 20 % rychlejší); Sahur běží 530 – neuteče
   mezera: 0,                 // px mezi chodidly při běhu – u sebe, ať jde proletět kotoulem
   pocet: [1, 1],          // kolik přeběhů za útok (1 – ať se útoky víc střídají)
-  naraz: [0.6, 0.45],    // s – omámený po nárazu do zdi
+  naraz: [0.525, 0.525], // s – omámený po nárazu do zdi (v obou fázích stejně)
   otres: 0.25,
 };
 
@@ -368,9 +368,9 @@ export const PREBEH = {
 // Každá vlna kapek dopadne naráz; další vlna padá do mezer té
 // minulé – je potřeba se přesunout. Místa dopadu jsou vidět předem.
 export const OTREPANI = {
-  chveni: 0.7,                // s – třese se (varování)
+  chveni: 0.8,                // s – třese se (varování)
   pocetVln: [3, 4],
-  rozestup: [150, 130],  // px mezi místy dopadu kapek (zhruba)
+  rozestup: [150, 150],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
   // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
   rozptyl: 10,
@@ -378,7 +378,7 @@ export const OTREPANI = {
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.
-  letZaklad: 0.62,
+  letZaklad: 0.6,
   letNaPx: 0,
   // Silná gravitace → vysoký oblouk a strmější dopad (značka na zemi
   // je pak jen trochu protáhlá směrem k obrovi).
@@ -408,7 +408,10 @@ export const SISKY = {
 export const KORENY = {
   dupnuti: 0.3,             // s
   pocet: [4, 6],
-  rozestup: 0.42,           // s mezi kořeny – stálý rytmus v obou fázích
+  rozestup: 0.42,           // s mezi kořeny – stálý rytmus
+  // Normální fáze je o 7 % svižnější (kořeny chodí jen po jednom):
+  // násobí se tím rozestup, varování i vysunutí.
+  tempo: [0.93, 1],
   varovani: 0.56,           // s – jak dlouho je vidět prasklina
   vysunuti: 0.08,           // s – vyrazí ze země
   nahore: 0.15,             // s – trčí nahoře; pak hned zajede – za Sahurem je rychle volno
@@ -450,17 +453,17 @@ export const KAMEN = {
 // Kmeny plavou s proudem; zachrání kterýkoli z nich.
 export const POVODEN = {
   dupnuti: 0.45,            // s – dvě dupnutí, kmeny padají
-  predVodou: 0.8,           // s – potok se vzdouvá (varování), pak voda vyrazí;
+  predVodou: 0.7,           // s – potok se vzdouvá (varování), pak voda vyrazí;
                             //     kmeny už leží – je čas na ně doskočit
   pocetKmenu: [2, 2],
   sirkaKmene: 100,
   tloustkaKmene: 24,
   odPotoka: 300,         // px od pravé zdi (potok), kam kmeny nepadají
-  rychlostCela: 700,        // px/s – jak rychle se voda přežene arénou
+  rychlostCela: 1600,       // px/s – jak rychle se voda přežene arénou
   hladina: 60,              // px nad podlahou
   nastup: 0.3,              // s – jak rychle voda stoupne
-  trvani: [1.9, 1.9],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za ~1,8 s
-  proud: [130, 150],   // px/s – kmeny plavou doleva
+  trvani: [1.0, 1.0],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za 0,8 s
+  proud: [180, 200],   // px/s – kmeny plavou doleva
   odtok: 0.2,               // s – voda rychle opadne
   odstup: 4,                // kolik jiných útoků je aspoň mezi dvěma povodněmi
 };
@@ -564,8 +567,8 @@ export const STUHA = {
   // Finta nesmí vypadat jako třetí švih v řadě: gesto drží
   // déle než u opravdových not – a ještě déle, když už stojí u zdi
   // a nikam neklouže.
-  gestoFinty: 0.7,          // s
-  gestoFintyNaMiste: 1.1,   // s
+  gestoFinty: 0.6,          // s
+  gestoFintyNaMiste: 0.95,  // s
   posunFinty: 200,          // px – kratší klouzání se nepočítá
   varovani: 0.42,           // s – jak dlouho je pás vidět, než švihne
   // Švih zraňuje jen chvilku: kotoul (nezranitelnost 0,2 s) se pak dá
@@ -573,7 +576,7 @@ export const STUHA = {
   svih: 0.08,               // s – jak dlouho švih zraňuje
   dozvuk: 0.25,             // s – stuha je ještě vidět, už nezraňuje
   bliknuti: 0.1,            // s před švihem pás bíle blikne (signál kotoulu)
-  mezi: [0.68, 0.6],  // s od švihu do ukázání dalšího pásu
+  mezi: [0.61, 0.54], // s od švihu do ukázání dalšího pásu
   sirkaPasu: 480,           // px – širší než kam Sahur za varování dojde
   vyskaPasu: 230,           // px – vyšší než skok
 };
@@ -681,12 +684,12 @@ export const PENA = {
   odZdi: SIRKA_PLATNA * 0.25, // px – kde stojí (vždy na opačné půlce než Sahur)
   poklona: 0.265,           // s
   pocet: [3, 4],
-  mezi: 0.1,                // s mezi bublinami
+  mezi: 0.095,              // s mezi bublinami
   rychlost: 190,            // px/s – jak rychle pluje za Sahurem
   prvniVypad: 0.45,         // s – kdy vyrazí první bublina
-  odstupVypadu: 0.4,        // s – o kolik později vyrazí každá další (+ mezi)
+  odstupVypadu: 0.38,       // s – o kolik později vyrazí každá další (+ mezi)
   zamireni: 0.27,           // s – zachvěje se a zrůžoví (varování)
-  rychlostVypadu: 1880,     // px/s
+  rychlostVypadu: 1975,     // px/s
   polomer: 22,
   vyletRychlost: 600,       // px/s – vyletí ze šálku nahoru do stran
 };
@@ -811,7 +814,8 @@ export const BARVY = {
   kourMotoru: '#4a4742',         // kouř z motorů zuřivého Bombardira
   prach: '#b5a68a',              // prach po dopadu letadla
   kour: '#8c8070',               // dohasínající výbuch (už neškodí)
-  vlna: '#7a5a3a',               // rázová vlna po dopadu bosse
+  razovaVlna: '#6fdcff', // rázová vlna Bombardira
+  vlna: '#7a5a3a',               // bahnitá vlna po dopadu Patapima
   rpg: '#556b2f',                // raketomet (olivový)
   raketa: '#3b3b3b',
   plamen: '#e8892b',            // varování, kam dopadne bomba

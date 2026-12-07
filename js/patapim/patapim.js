@@ -224,7 +224,9 @@ export class Patapim extends Boss {
     this.casOdrazu = odectiCas(this.casOdrazu, dt);
     const zmena = this.nazevUtoku === 'povoden' ? dt : -dt;
     this.bublinaVody = Math.min(Math.max(this.bublinaVody + zmena * 5, 0), 1);
-    if (this.nazevUtoku === 'kamen' && this.utok.faze === 'posun') this.bezDoteku = true;
+    // Běží-li ke zdi kvůli kamenům, nebo je povodeň (kmen Sahura klidně
+    // donese až k němu), nezraní, dokud se nerozejdou.
+    if (this.nazevUtoku === 'povoden' || (this.nazevUtoku === 'kamen' && this.utok.faze === 'posun')) this.bezDoteku = true;
     else if (!this.chodidla.some((chodidlo) => prekryvaji(chodidlo, hrac))) this.bezDoteku = false;
 
     const mydlo = svet.mydlo;
