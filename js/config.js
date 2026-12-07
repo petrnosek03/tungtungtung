@@ -72,10 +72,9 @@ export const MIC = {
   polomer: 10,     // velikost míčku
   // Sahur odpálí míček jednou za sekundu (každý odpal je vidět jako
   // švih pálkou). Dřív to bylo 5× za sekundu po 1 životu; teď je míček
-  // silnější: 5 × 1 = 5 za sekundu → 5,4 za sekundu, o kousek víc,
-  // protože z méně míčků jich víc mine (boss bývá vysoko).
+  // silnější: 5 × 1 = 5 za sekundu → jeden míček za 5 životů.
   prodleva: 1,     // s mezi dvěma odpaly
-  poskozeni: 5.4,  // kolik životů ubere bossovi jeden míček
+  poskozeni: 5,    // kolik životů ubere bossovi jeden míček
   // Švih pálkou: nápřah dozadu, úder dopředu, dokmih. Míček vyletí
   // v okamžiku úderu (část švihu "okamzikUderu": 0 = začátek, 1 = konec).
   trvaniSwihu: 0.22, // s
@@ -96,7 +95,9 @@ export const BOMBARDIRO = {
   // sama zvětší (viz vykresli v bombardiro.js).
   sirka: 330,
   vyska: 150,
-  zivoty: 160,
+  // Životy všech bossů jsou spočítané tak, aby souboj trval asi 50 s.
+  // Bombardiro jich má míň, protože je často ve vzduchu a míčky ho minou.
+  zivoty: 140,
   klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
   klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
   pauzaNaZacatku: 0.6,     // s – než zaútočí poprvé (po úvodní scénce)
@@ -316,7 +317,7 @@ export const BOMBA = {
 export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
-  zivoty: 190,          // bossové postupně přitvrzují: 160 → 190 → 230
+  zivoty: 220,          // souboj asi 50 s (stojí na zemi, míčky ho skoro vždy trefí)
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
@@ -515,7 +516,7 @@ export const SCENKY_PATAPIM = {
 export const BALLERINA = {
   sirka: 140,           // obdélník pro míčky (tutu je nejširší místo)
   vyska: 330,           // od špičky po pěnu v šálku
-  zivoty: 230,          // finální boss – nejvíc ze všech
+  zivoty: 210,          // souboj asi 50 s
   startX: 980,          // střed, kde stojí na začátku
   pauzaNaZacatku: 0.6,
   pauzaMeziUtoky: [0.2, 0.06],

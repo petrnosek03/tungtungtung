@@ -19,7 +19,7 @@
 begin;
 
 -- Nový boss = nový řádek v "insert" níž. Nejkratší možný čas: míčků, které
--- ho porazí, je (životy − 10 % za zařízení) / 5,4 a letí jeden za
+-- ho porazí, je (životy − 10 % za zařízení) / 5 a letí jeden za
 -- sekundu. Od toho odečteme asi 2 s jako rezervu.
 create table if not exists public.bossove (
   poradi  int primary key,          -- 0 = první
@@ -27,9 +27,9 @@ create table if not exists public.bossove (
   min_cas numeric not null          -- s
 );
 insert into public.bossove values
-  (0, 'Bombardiro Crocodilo', 24),  -- 160 životů → 27 míčků
-  (1, 'Brr Brr Patapim', 29),       -- 190 životů → 32 míčků
-  (2, 'Ballerina Cappuccina', 36)   -- 230 životů → 39 míčků
+  (0, 'Bombardiro Crocodilo', 23),  -- 140 životů → 26 míčků
+  (1, 'Brr Brr Patapim', 37),       -- 220 životů → 40 míčků
+  (2, 'Ballerina Cappuccina', 35)   -- 210 životů → 38 míčků
 on conflict (poradi) do update set jmeno = excluded.jmeno, min_cas = excluded.min_cas;
 
 -- Hotové běhy. Podezřelý řádek jde smazat v Table Editoru.
