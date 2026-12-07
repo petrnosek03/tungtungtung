@@ -285,9 +285,14 @@ h2.deska,
   font-size: calc(var(--j) * 1.5);
   font-weight: bold;
   /* Tenký světlý obrys, ať je tmavé písmo vidět i v sále Balleriny.
-     paint-order: obrys se nakreslí pod písmeno, ne přes něj. */
-  -webkit-text-stroke: calc(var(--j) * 0.3) #e3b778;
-  paint-order: stroke fill;
+     Je to osm ostrých stínů kolem dokola (--o rovně, --s šikmo). */
+  --o: calc(var(--j) * 0.15);
+  --s: calc(var(--j) * 0.11);
+  text-shadow:
+    var(--o) 0 #e3b778, calc(var(--o) * -1) 0 #e3b778,
+    0 var(--o) #e3b778, 0 calc(var(--o) * -1) #e3b778,
+    var(--s) var(--s) #e3b778, calc(var(--s) * -1) var(--s) #e3b778,
+    var(--s) calc(var(--s) * -1) #e3b778, calc(var(--s) * -1) calc(var(--s) * -1) #e3b778;
 }
 
 /* Schovaná tlačítka a prázdná nápověda. */
