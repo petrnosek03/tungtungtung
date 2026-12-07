@@ -268,8 +268,6 @@ export const RPG = {
   vyska: 22,
   rychlostPadu: 900,     // px/s – padá z nebe
   odStredu: SIRKA_PLATNA * 0.2, // px – spadne nejvýš 20 % arény od středu (všechna zařízení)
-  vydrz: 6,              // s – jak dlouho leží na zemi, než zmizí
-  blikaniOd: 2,          // s před zmizením začne blikat
 };
 
 export const RAKETA = {

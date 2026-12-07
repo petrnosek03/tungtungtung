@@ -8,7 +8,7 @@
 // Jak to funguje (pro všechny bosse stejně):
 //   1) Když boss klesne pod určitý podíl životů (boss.prahyZarizeni),
 //      spadne z nebe předmět – kolem středu arény (RPG.odStredu).
-//   2) Leží na zemi RPG.vydrz sekund; ke konci bliká a pak zmizí.
+//   2) Leží na zemi tak dlouho, dokud ho Sahur nesebere.
 //   3) Kdo do něj vejde, sebere ho: hrac.zarizeni = 'raketa' / 'mydlo'
 //      a boss na to zareaguje (boss.sebranoZarizeni).
 //   4) Pravým tlačítkem ho Sahur použije (viz hrac.js).
@@ -16,10 +16,9 @@
 
 import { RPG, UROVEN_PODLAHY, SIRKA_PLATNA, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
-import { odectiCas } from './casovac.js';
 
 /**
- * Předmět, který spadne z nebe, chvíli leží a dá se sebrat.
+ * Předmět, který spadne z nebe, leží a dá se sebrat.
  * Potomci (RpgPredmet, MydloPredmet) dopíšou jen vykresliPredmet.
  */
 export class PadajiciPredmet {
@@ -36,8 +35,7 @@ export class PadajiciPredmet {
     this.vyska = vyska;
     this.zarizeni = zarizeni;
     this.naZemi = false;
-    this.zbyva = RPG.vydrz;   // jak dlouho ještě vydrží na zemi
-    this.zivy = true;
+    this.cas = 0;             // s na zemi – pro poskakování šipky
   }
 
   aktualizuj(dt) {
@@ -49,24 +47,17 @@ export class PadajiciPredmet {
       }
       return;
     }
-    this.zbyva = odectiCas(this.zbyva, dt);
-    if (this.zbyva === 0) {
-      this.zivy = false; // nikdo ho nesebral → zmizí
-    }
+    this.cas += dt;
   }
 
   vykresli(ctx) {
-    // Ke konci bliká: v každém druhém úseku 0,1 s ho nenakreslíme.
-    if (this.zbyva < RPG.blikaniOd && Math.floor(this.zbyva * 10) % 2 === 1) {
-      return;
-    }
     this.vykresliPredmet(ctx);
 
     // Poskakující šipka nad předmětem – "seber mě!". Poskakování dělá
-    // sinus času (zbyva se každý krok mění).
+    // sinus času.
     if (this.naZemi) {
       const stredX = this.x + this.sirka / 2;
-      const y = this.y - 30 + Math.sin(this.zbyva * 10) * 6;
+      const y = this.y - 30 + Math.sin(this.cas * 10) * 6;
       ctx.beginPath();
       ctx.moveTo(stredX - 12, y);
       ctx.lineTo(stredX + 12, y);
@@ -110,10 +101,6 @@ export function aktualizujPredmet(dt, svet, hrac) {
 
   // --- Ležení a sebrání ---
   svet.predmet.aktualizuj(dt);
-  if (!svet.predmet.zivy) {
-    svet.predmet = null; // vypršel
-    return;
-  }
   if (prekryvaji(svet.predmet, hrac)) {
     hrac.zarizeni = svet.predmet.zarizeni;
     svet.predmet = null;
