@@ -18,9 +18,10 @@
 // (stredX, spodek) – kolem tohoto bodu se obr i otáčí, když padá.
 // =============================================================
 
-import { PATAPIM, MYDLO, UKLOUZNUTI, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { PATAPIM, MYDLO, POVODEN, UKLOUZNUTI, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Boss } from '../boss.js';
 import { prekryvaji } from '../kolize.js';
+import { odectiCas } from '../casovac.js';
 import { MydloPredmet } from './mydlo.js';
 import { UvodPatapima, PorazkaPatapima } from './scenky.js';
 import { Seskok } from './seskok.js';
@@ -43,6 +44,9 @@ const TOVARNA_UTOKU = {
   povoden: () => new Povoden(),
 };
 
+/** s – jak dlouho se vodní bublina vlní po nárazu míčku. */
+const ODRAZ_BUBLINY = 0.25;
+
 export class Patapim extends Boss {
   /** @param {function():number} nahoda – zdroj náhody (viz Boss) */
   constructor(nahoda = Math.random) {
@@ -50,10 +54,14 @@ export class Patapim extends Boss {
     this.jmeno = 'BRR BRR PATAPIM';
     this.plneJmeno = 'Brr Brr Patapim'; // na konečné obrazovce
     this.prostredi = 'les';
-    // Povodeň (voda + klády) je spíš oddech – za souboj nejvýš 2×:
-    // jednou nad polovinou životů a jednou pod ní.
+    // Povodeň (voda + klády) přijde nejvýš jednou za fázi: jednou nad
+    // polovinou životů a jednou pod ní – a nikdy ne krátce po sobě.
     this.povodenNad = false;
     this.povodenPod = false;
+    this.utokuOdPovodne = Infinity; // ještě žádná nebyla
+    // Při povodni ho chrání vodní bublina (viz zasah) – tohle je jen kresba:
+    this.bublinaVody = 0;   // 0 = není, 1 = celá
+    this.casOdrazu = 0;     // s – bublina se po míčku zavlní
     this.prahyZarizeni = MYDLO.prahy;
     this.tovarna = TOVARNA_UTOKU;
     this.x = PATAPIM.startX;
@@ -85,7 +93,9 @@ export class Patapim extends Boss {
   /** Každý útok začíná z klidového postoje (nic nezůstane z minulého). */
   zacniUtok(nazev, svet, hrac) {
     this.postoj();
+    this.utokuOdPovodne++;
     if (nazev === 'povoden') {
+      this.utokuOdPovodne = 0;
       if (this.zurivy) this.povodenPod = true;
       else this.povodenNad = true;
     }
@@ -95,7 +105,7 @@ export class Patapim extends Boss {
   /** Které útoky umí – v zuřivosti přibudou další. */
   dostupneUtoky() {
     const uzBylaPovoden = this.zurivy ? this.povodenPod : this.povodenNad;
-    if (uzBylaPovoden) {
+    if (uzBylaPovoden || this.utokuOdPovodne < POVODEN.odstup) {
       return PATAPIM.utoky[this.vztek].filter((nazev) => nazev !== 'povoden');
     }
     return PATAPIM.utoky[this.vztek];
@@ -154,6 +164,15 @@ export class Patapim extends Boss {
     return this.chodidla;
   }
 
+  /** Při povodni je nezranitelný: míček se rozbije o vodní bublinu. */
+  zasah(poskozeni, nasobit) {
+    if (this.nazevUtoku === 'povoden') {
+      this.casOdrazu = ODRAZ_BUBLINY;
+      return;
+    }
+    super.zasah(poskozeni, nasobit);
+  }
+
   /**
    * Čím jde obra trefit míčkem: ve stoje celý obdélník, vleže
    * nízký široký obdélník (tělo leží na zemi).
@@ -189,6 +208,7 @@ export class Patapim extends Boss {
   }
 
   vytvorPorazku(hrac) {
+    this.bublinaVody = 0; // kdyby zrovna mizela
     return new PorazkaPatapima(this, hrac);
   }
 
@@ -200,6 +220,10 @@ export class Patapim extends Boss {
     // mýdlo šlápnout jde (běh, dopad). Jinak je false.
     this.muzeUklouznout = false;
     super.aktualizuj(dt, svet, hrac);
+    // Vodní bublina: rychle naroste a po povodni zase zmizí.
+    this.casOdrazu = odectiCas(this.casOdrazu, dt);
+    const zmena = this.nazevUtoku === 'povoden' ? dt : -dt;
+    this.bublinaVody = Math.min(Math.max(this.bublinaVody + zmena * 5, 0), 1);
     if (this.nazevUtoku === 'kamen' && this.utok.faze === 'posun') this.bezDoteku = true;
     else if (!this.chodidla.some((chodidlo) => prekryvaji(chodidlo, hrac))) this.bezDoteku = false;
 
@@ -443,6 +467,7 @@ export class Patapim extends Boss {
       }
     }
     ctx.restore();
+    if (this.bublinaVody > 0) this.vykresliBublinuVody(ctx);
 
     // Bublina s textem nad hlavou – kreslí se bez otočení (čitelná).
     if (this.bublina !== null) {
@@ -456,6 +481,35 @@ export class Patapim extends Boss {
       ctx.fillText(this.bublina, x, telo.y - 18 + (this.lezi ? 0 : this.drep * 50));
       ctx.restore();
     }
+  }
+
+  /** Vodní bublina kolem obra = "teď mi nic neuděláš". */
+  vykresliBublinuVody(ctx) {
+    const odraz = this.casOdrazu / ODRAZ_BUBLINY; // 1 → 0 po nárazu míčku
+    const vlna = Math.sin(this.cas * 5) * 4 + Math.sin(this.cas * 45) * 9 * odraz;
+    const velikost = 0.8 + 0.2 * this.bublinaVody;
+    ctx.save();
+    ctx.globalAlpha = this.bublinaVody;
+    ctx.translate(this.stredX, this.spodek - 228);
+    ctx.scale(velikost, velikost);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 205 + vlna, 252 - vlna, 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(120, 195, 235, ${0.28 + 0.3 * odraz})`;
+    ctx.fill();
+    ctx.lineWidth = 6 + 4 * odraz;
+    ctx.strokeStyle = BARVY.vodaOkraj;
+    ctx.stroke();
+    // Odlesky: oblouk vlevo nahoře a tečka pod ním.
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 11;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 178, 224, 0, Math.PI * 1.14, Math.PI * 1.36);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 178, 224, 0, Math.PI * 1.07, Math.PI * 1.08);
+    ctx.stroke();
+    ctx.restore();
   }
 }
 

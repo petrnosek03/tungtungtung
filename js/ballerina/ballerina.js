@@ -12,7 +12,9 @@
 //   - dotek zraňuje jen užší pruh těla (ne široké tutu),
 //   - zařízení je konvička mléka: Sahur ji při druhé kávě vylije
 //     z nejvyšší kostky do kávy (mleko.js, kava.js),
-//   - sál je potemnělý a svítí na ni reflektor.
+//   - sál je potemnělý a svítí na ni reflektor,
+//   - v zuřivosti (druhá fáze) zrudne měsíc, obloha i světla, šálek
+//     praskne, káva v něm vře a přetéká a oči jí žhnou (viz zare).
 //
 // Souřadnice: x, y je levý horní roh obdélníku sirka × vyska, jako
 // u všech objektů. Kreslí se ale od ŠPIČKY STOJNÉ NOHY (stredX, spodek).
@@ -72,6 +74,7 @@ export class Ballerina extends Boss {
     this.bylaKava = false;       // první káva jen jednou (druhá viz utokKvuliZarizeni)
     this.bylValcik = false;      // v zuřivosti přijde jako první (viz dostupneUtoky)
     this.stuhVZurivosti = 0;     // kolik stuh už v zuřivosti bylo (finta ob jednu)
+    this.zare = 0;               // jak moc je sál rudý (zuřivost), 0–1; jen kresba
     this.houpani = 0;            // jak moc jsou rozhoupané lustry, 0–1
     this.opona = 0;              // 0 = otevřená, 1 = zavřená
     this.vitez = null;           // po porážce Sahur – opona se zavře až ZA baletkou
@@ -334,6 +337,9 @@ export class Ballerina extends Boss {
       p.sukne += (naklon - p.sukne) * k;
       p.vlaje += (vzlet - p.vlaje) * k;
     }
+    // Zuřivost: sál během chvilky zrudne, po porážce se zase uklidní.
+    const zmena = (this.zurivy && !this.porazen ? p.dt : -p.dt) / SAL.zrudnuti;
+    this.zare = Math.min(Math.max(this.zare + zmena, 0), 1);
     p.cas = this.cas;
     p.x = this.stredX;
     p.y = this.y;
@@ -581,6 +587,7 @@ export class Ballerina extends Boss {
     ctx.fillStyle = B.salek;
     ctx.fill();
     ctx.stroke();
+    if (this.zurivy && zepredu) this.vykresliPrasklinu(ctx, vrchY);
     // Káva navrchu a pěna s latte art srdíčkem.
     ctx.beginPath();
     ctx.ellipse(0, vrchY, 62, 14, 0, 0, Math.PI * 2);
@@ -605,7 +612,10 @@ export class Ballerina extends Boss {
     if (this.naklonHlavy !== 0) this.vykresliHladinuVSalku(ctx, B, vrchY);
     else if (this.kavaVSalku < 1) this.vykresliNeplnySalek(ctx, vrchY);
 
-    if (this.kavaVSalku > 0.5 && this.naklonHlavy === 0) this.vykresliParu(ctx, vrchY);
+    if (this.kavaVSalku > 0.5 && this.naklonHlavy === 0) {
+      if (this.zare > 0 && this.kavaVSalku === 1) this.vykresliVreni(ctx, vrchY);
+      this.vykresliParu(ctx, vrchY);
+    }
 
     if (!zepredu) return;
     // Obličej, mírně posunutý ke směru pohledu (výrazy viz oblicej.js).
@@ -629,10 +639,56 @@ export class Ballerina extends Boss {
     }
   }
 
+  /** Prasklina v šálku (od okraje dolů); zůstane i po porážce. */
+  vykresliPrasklinu(ctx, vrchY) {
+    const x = -this.smer * 34; // na straně, kam se nekouká
+    const s = -this.smer;
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + s * 6, vrchY + 10);
+    ctx.lineTo(x - s * 3, vrchY + 20);
+    ctx.lineTo(x + s * 12, vrchY + 29);
+    ctx.lineTo(x + s * 5, vrchY + 39);
+    ctx.lineTo(x + s * 13, vrchY + 48);
+    ctx.moveTo(x + s * 12, vrchY + 29);
+    ctx.lineTo(x + s * 22, vrchY + 33);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Vroucí káva: bubliny na hladině a pramínky přes okraj šálku. */
+  vykresliVreni(ctx, vrchY) {
+    ctx.save();
+    ctx.lineWidth = 2;
+    // Pramínky stékají a zase se stahují, každý jindy.
+    ctx.fillStyle = BARVY.kava;
+    for (const [i, x] of [this.smer * 53, this.smer * 6].entries()) { // u kraje a mezi obočím
+      const delka = this.zare * (12 + 7 * Math.sin(this.cas * 2.5 + i * 2));
+      const okraj = vrchY + 14 * Math.sqrt(1 - (x / 62) ** 2) - 5; // přední okraj šálku
+      ctx.beginPath();
+      ctx.roundRect(x - 4, okraj, 8, 5 + delka, [0, 0, 4, 4]);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Bubliny rostou a praskají.
+    ctx.fillStyle = BARVY.kavaSvetla;
+    for (let i = 0; i < 5; i++) {
+      const t = (this.cas * 1.8 + i * 0.37) % 1;
+      ctx.beginPath();
+      ctx.arc(-40 + i * 20, vrchY - 1 + (i % 2) * 4, 9 * t * this.zare, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /** Pára nad kávou; v zuřivosti káva vře – páry je víc a je rychlejší. */
   vykresliParu(ctx, vrchY) {
     const vre = this.zurivy && !this.porazen;
     const pramenu = vre ? 5 : 3;
+    // Ve chvíli, kdy se rozzuří (zare jde z 0 na 1), pára vyletí vysoko.
+    const vybuch = vre ? Math.sin(Math.PI * this.zare) : 0;
     const sila = ctx.globalAlpha; // v odrazu je všechno průhlednější
     ctx.save();
     ctx.lineCap = 'round';
@@ -640,9 +696,9 @@ export class Ballerina extends Boss {
     for (let i = 0; i < pramenu; i++) {
       const t = (this.cas * (vre ? 1.1 : 0.45) + i / pramenu) % 1; // 0 → 1: stoupá a mizí
       const x = (i - (pramenu - 1) / 2) * (vre ? 20 : 24);
-      const y = vrchY - 8 - t * (vre ? 46 : 34);
+      const y = vrchY - 8 - t * (vre ? 46 + 70 * vybuch : 34);
       ctx.globalAlpha = sila * 0.75 * Math.sin(Math.PI * t);
-      ctx.lineWidth = 5 - 2 * t;
+      ctx.lineWidth = 5 - 2 * t + 5 * vybuch;
       ctx.beginPath();
       for (let k = 0; k <= 6; k++) {
         ctx.lineTo(x + Math.sin(k * 1.1 + this.cas * 3 + i) * 4 - this.pohyb.sukne * 60 * t, y - k * 4);

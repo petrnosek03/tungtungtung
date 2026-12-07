@@ -85,7 +85,7 @@ js/patapim/     boss Brr Brr Patapim – lesní obr
   sisky.js        útok šišky – padají z korun se stínem, každá vlna jinam
   koreny.js       útok kořeny – prasklina pod Sahurem, pak vyrazí kořen
   kamen.js        útok kámen – rychlé kutálející a skákající balvany
-  povoden.js      útok povodeň – vlna vody, plovoucí kmeny (zachrání kterýkoli)
+  povoden.js      útok povodeň – vlna vody, plovoucí kmeny (zachrání kterýkoli); obr je nezranitelný
   mydlo.js        mýdlo: předmět, položené mýdlo a jeho kreslení
   uklouznuti.js   uklouzne na mýdle – pád na záda, leží (1,5× poškození)
   scenky.js       úvod (seskočí do arény, "!!!") a porážka (padne jako strom)

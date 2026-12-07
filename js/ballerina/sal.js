@@ -9,6 +9,7 @@
 //     boss.houpani), plameny svíček se nahýbají proti pohybu,
 //   - měsíc a svíčky se odrážejí v naleštěném parketu,
 //   - v kuželu reflektoru poletuje prach,
+//   - v zuřivosti (boss.zare) zrudne obloha, měsíc, svíčky i reflektor,
 //   - opona: otevře se v úvodu a zavře po porážce.
 // =============================================================
 
@@ -33,7 +34,7 @@ export function vykresliSal(ctx, boss) {
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 3;
   vykresliStenu(ctx);
-  for (const stred of OKNA) vykresliOkno(ctx, stred, cas);
+  for (const stred of OKNA) vykresliOkno(ctx, stred, cas, boss.zare);
   vykresliSloupy(ctx);
   vykresliZavesy(ctx, cas);
   for (const x of LUSTRY) vykresliLustr(ctx, x, boss);
@@ -57,7 +58,7 @@ export function vykresliSal(ctx, boss) {
   ctx.beginPath();
   ctx.arc(MESIC.x, MESIC.y, MESIC.r, 0, Math.PI * 2); // jen kotouč měsíce
   ctx.clip();
-  vykresliMesic(ctx);
+  vykresliMesic(ctx, boss.zare);
   ctx.restore();
   vykresliOdrazy(ctx, boss);
   for (const x of LUSTRY) vykresliPlameny(ctx, x, boss);
@@ -85,7 +86,7 @@ function vykresliStenu(ctx) {
 }
 
 /** Vysoké okno s obloukem. Obloha je jedna společná – okno je jen výřez. */
-function vykresliOkno(ctx, stred, cas) {
+function vykresliOkno(ctx, stred, cas, zare) {
   const levy = stred - 75;
   const ram = new Path2D();
   ram.moveTo(levy, UROVEN_PODLAHY - 150);
@@ -98,6 +99,13 @@ function vykresliOkno(ctx, stred, cas) {
   ctx.clip(ram);
   ctx.fillStyle = BARVY.salOkno;
   ctx.fillRect(levy, 100, 150, UROVEN_PODLAHY);
+  if (zare > 0) {
+    // Zuřivost: přes modrou oblohu se rozlije rudá.
+    ctx.globalAlpha = zare;
+    ctx.fillStyle = BARVY.zurivaObloha;
+    ctx.fillRect(levy, 100, 150, UROVEN_PODLAHY);
+    ctx.globalAlpha = 1;
+  }
   // Hvězdy blikají, každá jinak rychle.
   ctx.fillStyle = BARVY.salMesic;
   for (const [i, [px, hy]] of HVEZDY.entries()) {
@@ -108,7 +116,7 @@ function vykresliOkno(ctx, stred, cas) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  vykresliMesic(ctx);
+  vykresliMesic(ctx, zare);
   vykresliPadajiciHvezdu(ctx, cas);
   vykresliMraky(ctx, cas);
   ctx.restore();
@@ -127,19 +135,29 @@ function vykresliOkno(ctx, stred, cas) {
   ctx.strokeStyle = BARVY.hracObrys;
 }
 
-/** Měsíc se září a pár krátery. */
-function vykresliMesic(ctx) {
+/** Měsíc se září a pár krátery; v zuřivosti (zare 0–1) krvavý. */
+function vykresliMesic(ctx, zare) {
+  kresliMesic(ctx, BARVY.salMesic, '246, 236, 200', MESIC.r * 3);
+  if (zare === 0) return;
+  // Rudý měsíc se kreslí přes obyčejný a postupně ho zakryje.
+  ctx.save();
+  ctx.globalAlpha *= zare;
+  kresliMesic(ctx, BARVY.zurivyMesic, '255, 70, 60', MESIC.r * 5);
+  ctx.restore();
+}
+
+function kresliMesic(ctx, barva, barvaZare, dosah) {
   const { x, y, r } = MESIC;
-  const zar = ctx.createRadialGradient(x, y, r, x, y, r * 3);
-  zar.addColorStop(0, 'rgba(246, 236, 200, 0.45)');
-  zar.addColorStop(1, 'rgba(246, 236, 200, 0)');
+  const zar = ctx.createRadialGradient(x, y, r, x, y, dosah);
+  zar.addColorStop(0, `rgba(${barvaZare}, 0.45)`);
+  zar.addColorStop(1, `rgba(${barvaZare}, 0)`);
   ctx.fillStyle = zar;
-  ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
-  ctx.fillStyle = BARVY.salMesic;
+  ctx.fillRect(x - dosah, y - dosah, dosah * 2, dosah * 2);
+  ctx.fillStyle = barva;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(190, 172, 120, 0.45)';
+  ctx.fillStyle = 'rgba(120, 80, 50, 0.3)';
   for (const [kx, ky, kr] of [[-12, -8, 7], [10, 6, 9], [-6, 16, 5], [14, -16, 4]]) {
     ctx.beginPath();
     ctx.arc(x + kx, y + ky, kr, 0, Math.PI * 2);
@@ -356,6 +374,7 @@ function vykresliLustr(ctx, x, boss) {
 
 /** Plameny a jejich záře. Plamen se nahýbá proti pohybu lustru. */
 function vykresliPlameny(ctx, x, boss) {
+  const svetlo = barvaSvetla([255, 225, 150], boss.zare);
   const cas = boss.cas;
   const vychyl = vychyleniLustru(x, boss);
   // Rychlost kyvadla = kam právě jede (o čtvrt kyvu dřív než vychýlení).
@@ -368,15 +387,15 @@ function vykresliPlameny(ctx, x, boss) {
     const plapol = Math.sin(cas * 11 + sx) * 0.6 + Math.sin(cas * 17.3 + sx * 3) * 0.4;
     const r = 34 + plapol * 4;
     const zar = ctx.createRadialGradient(sx, sy - 26, 2, sx, sy - 26, r);
-    zar.addColorStop(0, 'rgba(255, 225, 150, 0.6)');
-    zar.addColorStop(1, 'rgba(255, 225, 150, 0)');
+    zar.addColorStop(0, `rgba(${svetlo}, 0.6)`);
+    zar.addColorStop(1, `rgba(${svetlo}, 0)`);
     ctx.fillStyle = zar;
     ctx.fillRect(sx - r, sy - 26 - r, r * 2, r * 2);
     ctx.save();
     ctx.translate(sx, sy - 18);
     ctx.rotate(-vychyl + rychlost * 5 + plapol * 0.08);
     const vyska = 15 + plapol * 2.5;
-    for (const [mira, barva] of [[1, BARVY.valcikPlamen], [0.55, '#fff3c4']]) {
+    for (const [mira, barva] of [[1, boss.zare > 0.5 ? BARVY.zurivyMesic : BARVY.valcikPlamen], [0.55, '#fff3c4']]) {
       ctx.fillStyle = barva;
       ctx.beginPath();
       ctx.moveTo(0, -vyska * mira);
@@ -392,6 +411,11 @@ function vykresliPlameny(ctx, x, boss) {
 // -------------------------------------------------------------
 // Světla
 // -------------------------------------------------------------
+
+/** Barva světla: v klidu "klid", v zuřivosti (zare → 1) přejde do ruda. */
+function barvaSvetla(klid, zare) {
+  return klid.map((slozka, i) => Math.round(slozka + ([255, 80, 70][i] - slozka) * zare)).join(', ');
+}
 
 /** Sál je potemnělý, na baletku svítí kužel reflektoru (viz BALLERINA.tma). */
 function vykresliTmu(ctx, boss) {
@@ -410,7 +434,7 @@ function vykresliTmu(ctx, boss) {
   ctx.save();
   ctx.fillStyle = `rgba(14, 8, 24, ${boss.tma})`;
   ctx.fill(tma, 'evenodd');
-  ctx.fillStyle = `rgba(255, 233, 168, ${boss.tma * 0.25})`; // teplé světlo
+  ctx.fillStyle = `rgba(${barvaSvetla([255, 233, 168], boss.zare)}, ${boss.tma * 0.3})`;
   ctx.fill(kuzel);
   // Prach, který se v kuželu pomalu snáší.
   ctx.clip(kuzel);
@@ -446,7 +470,7 @@ function vykresliOdrazy(ctx, boss) {
     }
   };
   ctx.save();
-  prouzky(MESIC.x, 42, '#e8ecff', 0.5);
+  prouzky(MESIC.x, 42, `rgb(${barvaSvetla([232, 236, 255], boss.zare)})`, 0.5);
   for (const x of LUSTRY) {
     prouzky(x + Math.sin(vychyleniLustru(x, boss)) * -160, 60, BARVY.svicka, 0.16);
   }

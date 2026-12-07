@@ -463,7 +463,8 @@ export const POVODEN = {
   nastup: 0.3,              // s – jak rychle voda stoupne
   trvani: [1.9, 1.9],  // s – jak dlouho je zaplaveno (od vyražení); čelo dojede k levé zdi za ~1,8 s
   proud: [130, 150],   // px/s – kmeny plavou doleva
-  odtok: 0.2,               // s – voda rychle opadne (ať není dlouho střelba zdarma)
+  odtok: 0.2,               // s – voda rychle opadne
+  odstup: 4,                // kolik jiných útoků je aspoň mezi dvěma povodněmi
 };
 
 // Mýdlo – zařízení proti Patapimovi (pravé tlačítko ho položí na zem).
@@ -713,6 +714,7 @@ export const SAL = {
   hvezdaPoprve: 5,          // s – první padající hvězda
   hvezdaKazdych: 13,        // s
   hvezdaLeti: 1.1,          // s
+  zrudnuti: 1.2,            // s – jak dlouho sál rudne, když se rozzuří
 };
 
 export const SCENKY_BALLERINA = {
@@ -875,6 +877,8 @@ export const BARVY = {
   salSloup: '#f3e8d6',
   salOkno: '#2f3b5c',          // noc za okny
   salMesic: '#f6ecc8',
+  zurivaObloha: '#a01c28', // okna sálu, když Ballerina zuří
+  zurivyMesic: '#f0483a',  // její měsíc, svíčky a oči
   zaves: '#8e2a3a',
   zavesTmavy: '#6a1d2a',
   zlato: '#d8b25a',

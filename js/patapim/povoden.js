@@ -8,6 +8,7 @@
 //                 je potřeba stát na kmeni (na kterémkoli – všechny
 //                 vydrží). Kmeny plavou s proudem doleva.
 //                 Pak voda opadne a kmeny zmizí.
+// Celou dobu obra chrání vodní bublina – nejde zranit (patapim.js).
 // Kmeny jsou pohyblivé plošiny (Plosina) – Sahur na nich stojí
 // a plave s nimi (viz svet.js).
 // =============================================================

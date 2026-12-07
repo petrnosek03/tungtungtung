@@ -54,7 +54,7 @@ export function vykresliOblicej(ctx, vyraz, { x, y, pohledX, pohledY, mrk, zuriv
   }
   for (const ven of [-1, 1]) {
     // ven = strana vnějšího koutku
-    kresliOko(ctx, oci, x + ven * 22, y, ven, pohledX, pohledY);
+    kresliOko(ctx, oci, x + ven * 22, y, ven, pohledX, pohledY, zuriva);
     if (oboci !== 0) kresliOboci(ctx, x + ven * 22, y - 22, ven, oboci);
   }
   kresliPusu(ctx, vyraz.pusa, x, y + 26, pohledX, cas);
@@ -71,7 +71,7 @@ function kresliLinku(ctx, x, y, ven) {
   ctx.fill();
 }
 
-function kresliOko(ctx, druh, x, y, ven, pohledX, pohledY) {
+function kresliOko(ctx, druh, x, y, ven, pohledX, pohledY, zuriva) {
   ctx.fillStyle = BARVY.hracObrys;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -113,6 +113,13 @@ function kresliOko(ctx, druh, x, y, ven, pohledX, pohledY) {
   ctx.ellipse(ox, oy, 11, 14, 0, 0, Math.PI * 2);
   ctx.fill();
   if (druh === 'otevrene') kresliLinku(ctx, ox, oy, ven);
+  // V zuřivosti jí v očích žhne červená duhovka.
+  if (zuriva) {
+    ctx.beginPath();
+    ctx.ellipse(ox + pohledX * 2, oy + 2, 7, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.zurivyMesic;
+    ctx.fill();
+  }
   // Odlesk až nakonec, ať ho linka nepřekryje; posune se směrem pohledu.
   ctx.beginPath();
   ctx.arc(ox + pohledX * 3 - 1, oy + (druh === 'privrene' ? 3 : -5), 3.5, 0, Math.PI * 2);
