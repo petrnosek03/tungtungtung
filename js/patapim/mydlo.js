@@ -4,7 +4,7 @@
 //   1) Pod 55 % životů obra spadne do arény mýdlo (viz predmety.js).
 //   2) Sahur ho sebere (hrac.zarizeni = 'mydlo') a pravým tlačítkem
 //      ho položí na zem pod sebe (PolozeneMydlo v svet.mydlo).
-//   3) Dokud mýdlo leží, je každý druhý útok obra přeběh. Šlápne-li
+//   3) Dokud mýdlo leží, je každý třetí útok obra přeběh. Šlápne-li
 //      na mýdlo (při přeběhu nebo dopadu seskoku), uklouzne a spadne
 //      na záda (viz patapim.js a uklouznuti.js).
 // =============================================================

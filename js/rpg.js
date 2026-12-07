@@ -5,7 +5,7 @@
 //   1) Když Bombardiro klesne pod 55 % životů (RPG.prahy), spadne
 //      z nebe RPG (o spadnutí a sebrání se stará predmety.js).
 //   2) Sebrané RPG = Sahur má jednu raketu (hrac.zarizeni = 'raketa')
-//      a boss musí hned po současném útoku letět nálet.
+//      a boss co nejdřív poletí nálet (nebyl-li mezi 2 posledními útoky).
 //   3) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
 //      Když mine, vrátí se mu (viz svet.js) – spotřebuje se jen trefou.
 //      Zásah ubere desetinu životů a bosse sestřelí (viz svet.js).

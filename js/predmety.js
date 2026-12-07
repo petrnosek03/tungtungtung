@@ -10,7 +10,7 @@
 //      spadne z nebe předmět – kolem středu arény (RPG.odStredu).
 //   2) Leží na zemi tak dlouho, dokud ho Sahur nesebere.
 //   3) Kdo do něj vejde, sebere ho: hrac.zarizeni = 'raketa' / 'mydlo'
-//      a boss na to zareaguje (boss.sebranoZarizeni).
+//      a boss na to zareaguje (boss.utokKvuliZarizeni).
 //   4) Pravým tlačítkem ho Sahur použije (viz hrac.js).
 // =============================================================
 
@@ -104,6 +104,5 @@ export function aktualizujPredmet(dt, svet, hrac) {
   if (prekryvaji(svet.predmet, hrac)) {
     hrac.zarizeni = svet.predmet.zarizeni;
     svet.predmet = null;
-    boss.sebranoZarizeni(svet);
   }
 }

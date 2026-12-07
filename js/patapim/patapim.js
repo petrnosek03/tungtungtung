@@ -191,14 +191,11 @@ export class Patapim extends Boss {
   }
 
   /**
-   * Leží-li na zemi mýdlo, je každý druhý útok přeběh – při něm
+   * Leží-li na zemi mýdlo, je každý třetí útok přeběh – při něm
    * obr na mýdlo určitě šlápne (dupe přes celou arénu).
    */
   utokKvuliZarizeni(hrac, svet) {
-    if (svet.mydlo !== null && this.posledniUtok !== 'prebeh') {
-      return 'prebeh';
-    }
-    return null;
+    return svet.mydlo !== null ? 'prebeh' : null;
   }
 
   /** Vytvoří mýdlo, které spadne do arény (volá predmety.js). */

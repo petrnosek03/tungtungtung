@@ -75,6 +75,7 @@ h1 {
   background: rgba(29, 20, 12, 0.45);
   text-align: center;
   overflow: hidden; /* provazy nahoře nevylezou z plátna */
+  isolation: isolate; /* z-index: -1 u provazů platí jen uvnitř (ne až za plátno) */
 }
 
 /* Atribut hidden musí vyhrát nad display: flex výše. */
@@ -119,7 +120,8 @@ h2.deska,
   --provaz: linear-gradient(90deg, #2b1a0e 25%, #d9b77c 25% 75%, #2b1a0e 75%);
   content: "";
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + var(--j) * 0.2); /* konec je schovaný za obrysem desky */
+  z-index: -1; /* provaz je za deskami, takže nikde nevyčnívá */
   left: 14%;
   right: 14%;
   height: calc(var(--j) * 40);
@@ -183,7 +185,7 @@ h2.deska,
 
 /* Provazy spodní desky vedou jen k ceduli nad ní. */
 #formular-hry::before {
-  height: calc(var(--j) * 3.3);
+  height: calc(var(--j) * 2.9);
 }
 
 #formular-hry label {
@@ -257,8 +259,9 @@ h2.deska,
   font-size: calc(var(--j) * 1.4);
 }
 
-/* Schovaná tlačítka. */
-.prkno[hidden] {
+/* Schovaná tlačítka a prázdná nápověda. */
+.prkno[hidden],
+#deska-napoveda:empty {
   display: none;
 }
 

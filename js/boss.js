@@ -9,14 +9,13 @@
 //
 // JAK BOSS VYBÍRÁ ÚTOKY
 //   - Má "zásobu" útoků, které zrovna umí (dostupneUtoky).
-//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne stejný dvakrát
-//     po sobě (pokud má na výběr).
+//   - Z ní NÁHODNĚ vybere další útok, ale nikdy ne žádný ze dvou
+//     posledních – tři útoky po sobě jsou tak vždy různé.
 //   - Má dvě fáze: normální a ZUŘIVOU (pod polovinou životů) –
 //     kratší pauzy, ostřejší a nové útoky.
-//   - Útok jde "vynutit" (vynutUtok): použije se hned, jak boss
-//     dokončí ten, který právě dělá.
 //   - Drží-li Sahur nepoužité zařízení (raketu, mýdlo), boss může
-//     dávat přednost útoku, při kterém jde zařízení použít
+//     dávat přednost útoku, při kterém jde zařízení použít – ale
+//     i ten čeká, dokud byl mezi dvěma posledními
 //     (utokKvuliZarizeni – každý boss si ho napíše po svém).
 //
 // KAŽDÝ ÚTOK je samostatný objekt se dvěma metodami:
@@ -51,8 +50,7 @@ export class Boss {
 
     this.utok = null;            // právě probíhající útok (objekt), nebo null
     this.nazevUtoku = null;      // jeho název, např. 'nalet'
-    this.posledniUtok = null;    // název minulého útoku (aby se neopakoval)
-    this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
+    this.posledniUtoky = [];     // názvy dvou posledních útoků (aby se neopakovaly)
     this.casPauzy = nastaveni.pauzaNaZacatku;
 
     this.casZasahu = 0;        // krátké probliknutí po zásahu
@@ -115,44 +113,26 @@ export class Boss {
     return null;
   }
 
-  /** Sahur sebral zařízení – boss může zareagovat (výchozí: nijak). */
-  sebranoZarizeni(svet) {}
-
   /**
    * Vybere název dalšího útoku.
    * @param {import('./hrac.js').Hrac} hrac
    * @param {object} svet
    */
   vyberUtok(hrac, svet) {
-    // 1) Vynucený útok má přednost.
-    if (this.vynucenyUtok !== null) {
-      const nazev = this.vynucenyUtok;
-      this.vynucenyUtok = null;
-      return nazev;
-    }
-    // 2) Útok kvůli zařízení (raketa, mýdlo).
+    // 1) Útok kvůli zařízení (raketa, mýdlo, mléko) – pokud nebyl
+    //    mezi dvěma posledními. Jinak počká a přijde, hned jak to půjde.
     const kvuliZarizeni = this.utokKvuliZarizeni(hrac, svet);
-    if (kvuliZarizeni !== null) {
+    if (kvuliZarizeni !== null && !this.posledniUtoky.includes(kvuliZarizeni)) {
       return kvuliZarizeni;
     }
-    // 3) Náhodně ze zásoby – ale ne stejný jako minule (má-li na výběr).
-    let moznosti = this.dostupneUtoky();
-    if (moznosti.length > 1) {
-      moznosti = moznosti.filter((nazev) => nazev !== this.posledniUtok);
-    }
+    // 2) Náhodně ze zásoby – ale žádný ze dvou posledních. (Zásoba má
+    //    vždy aspoň 5 útoků; jediná výjimka je valčík na začátku
+    //    zuřivosti a ten předtím být nemohl.)
+    const moznosti = this.dostupneUtoky().filter((nazev) => !this.posledniUtoky.includes(nazev));
     // Náhodný index: nahoda() je 0 až 0,999…, krát počet možností,
     // zaokrouhleno dolů → 0 až (počet - 1).
     const index = Math.floor(this.nahoda() * moznosti.length);
     return moznosti[index];
-  }
-
-  /**
-   * Zařídí, že další útok bude tenhle – jakmile boss dokončí
-   * ten současný (pokud nějaký dělá).
-   * @param {string} nazev
-   */
-  vynutUtok(nazev) {
-    this.vynucenyUtok = nazev;
   }
 
   /**
@@ -175,7 +155,6 @@ export class Boss {
         hotovo = true;
       }
       if (hotovo) {
-        this.posledniUtok = this.nazevUtoku;
         this.utok = null;
         this.nazevUtoku = null;
         this.casPauzy = this.nastaveni.pauzaMeziUtoky[this.vztek];
@@ -206,6 +185,8 @@ export class Boss {
    * @param {string} nazev
    */
   zacniUtok(nazev, svet, hrac) {
+    // Nový útok dáme na začátek seznamu a necháme v něm jen dva.
+    this.posledniUtoky = [nazev, ...this.posledniUtoky].slice(0, 2);
     this.nazevUtoku = nazev;
     this.utok = this.tovarna[nazev]();
     this.utok.zacni(this, svet, hrac);

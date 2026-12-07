@@ -35,12 +35,12 @@ export function pripravDesku(akce) {
  * @param {string} obsah.znovu – nápis na tlačítku restartu
  * @param {number} [obsah.zivoty] – kolik míčků na něm nakreslit
  * @param {boolean} [obsah.pauza] – ukázat i tlačítko Pokračovat?
- * @param {string} obsah.napoveda – jaké klávesy fungují
+ * @param {string} [obsah.napoveda] – jaká klávesa funguje (jen pauza)
  */
 export function ukazDesku(obsah) {
   nadpis.textContent = obsah.nadpis;
   text.textContent = obsah.text;
-  napoveda.textContent = obsah.napoveda;
+  napoveda.textContent = obsah.napoveda ?? '';
   pokracovat.hidden = !obsah.pauza;
   znovu.textContent = obsah.znovu;
   const zivoty = obsah.zivoty ?? 0;

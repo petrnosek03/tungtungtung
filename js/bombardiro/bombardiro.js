@@ -105,14 +105,11 @@ export class Bombardiro extends Boss {
   }
 
   /**
-   * Má-li Sahur nevystřelenou raketu, je každý druhý útok nálet –
+   * Má-li Sahur nevystřelenou raketu, je každý třetí útok nálet –
    * jen při přeletu se dá boss raketou trefit, tak ať má hráč šanci.
    */
   utokKvuliZarizeni(hrac) {
-    if (hrac.zarizeni === 'raketa' && this.posledniUtok !== 'nalet') {
-      return 'nalet';
-    }
-    return null;
+    return hrac.zarizeni === 'raketa' ? 'nalet' : null;
   }
 
   /** Úvodní scénka (kratky = při dalším pokusu jen jmenovka). */
@@ -128,11 +125,6 @@ export class Bombardiro extends Boss {
   /** Vytvoří RPG, které spadne do arény (volá predmety.js). */
   vytvorPredmet(x) {
     return new RpgPredmet(x);
-  }
-
-  /** Sahur sebral RPG → hned po současném útoku přijde nálet. */
-  sebranoZarizeni() {
-    this.vynutUtok('nalet');
   }
 
   /** Měřítko kresby: kresba je navržená pro bosse širokého 220 px. */

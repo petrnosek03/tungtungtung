@@ -111,9 +111,9 @@ favicon.svg     ikona webu
 ## Bossové: jak vybírají útoky
 
 Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
-stejný dvakrát po sobě. Každý boss má dvě fáze: normální a zuřivou (pod
-polovinou životů) – kratší pauzy, víc opakování a nové útoky. Útok jde
-vynutit (`vynutUtok`), pak přijde hned po dokončení toho současného.
+žádný ze dvou posledních – tři útoky po sobě jsou vždy různé. Každý boss má dvě fáze: normální a zuřivou (pod
+polovinou životů) – kratší pauzy, víc opakování a nové útoky. Stejně
+čeká i útok kvůli zařízení (raketa → nálet, mýdlo → přeběh, mléko → káva).
 
 Bossové nejdou trefit kdykoli – každý má „okna“:
 - **Bombardiro** létá vysoko; trefit jde hlavně po střemhlavém pádu nebo sestřelení.

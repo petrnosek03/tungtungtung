@@ -9,10 +9,10 @@
 //   'porazka' – scénka porážky bosse (čas už neběží; přeskočit jde až doběh),
 //   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
 //   'pauza'   – Esc během souboje nebo úvodu: svět i čas stojí,
-//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na W (znovu
-//               TENTÝŽ boss, čas běží dál) nebo Esc (menu),
+//   'prohra'  – Sahurovi došly životy; svět stojí a čeká na tlačítko
+//               (znovu TENTÝŽ boss, čas běží dál, nebo menu),
 //   'vyhra'   – poslední boss je poražen; čas se zapíše do žebříčku,
-//               svět stojí a čeká na W (nový běh) nebo Esc.
+//               svět stojí a čeká na tlačítko (nový běh, nebo menu).
 // Při pauze, prohře a výhře visí přes plátno dřevěná deska (deska.js).
 //
 // Hra je "boss rush": bossové jdou po sobě (BOSSOVE ve svet.js).
@@ -66,9 +66,9 @@ let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo nu
 let stavPredPauzou = 'hra';  // kam se vrátit po pauze ('hra' nebo 'uvod')
 const DELKA_UZDRAVENI = 1.0; // s – animace "+1" nad Sahurem
 let uzdraveni = null;        // čas animace "+1", nebo null (neběží)
-// Jak dlouho už trvá obrazovka konce (prohra/výhra). W začne fungovat
-// až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna mačká W
-// kvůli skákání, obrazovku hned "proklikl" a ani by ji neviděl.
+// Jak dlouho už trvá obrazovka konce (prohra/výhra). Tlačítka
+// fungují až po PAUZA_PO_KONCI sekundách – jinak by hráč, který zrovna
+// kliká kvůli kotoulu, obrazovku hned "proklikl" a ani by ji neviděl.
 let casKonce = 0;
 const PAUZA_PO_KONCI = 0.8;
 
@@ -220,13 +220,8 @@ function aktualizuj(dt) {
       stav = 'uvod';
     }
   } else {
-    // Prohra nebo výhra: svět stojí. Po krátké pauze čekáme na W / Esc.
+    // Prohra nebo výhra: svět stojí, dál jen tlačítka na desce.
     casKonce += dt;
-    if (vstup.stiskl(OVLADANI.skok)) {
-      hrajZnovu();
-    } else if (vstup.stiskl(OVLADANI.menu)) {
-      zpetDoMenu();
-    }
   }
 
   // Až všichni zpracují vstup, smažeme "nové stisky".
@@ -274,7 +269,6 @@ function ukazProhru() {
     text: `Čas běží dál: ${formatujCas(svet.cas)}`,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
-    napoveda: 'W = restart bosse   ·   Esc = menu',
   });
 }
 
@@ -291,13 +285,12 @@ function ukazVyhru() {
     nadpis: `${svet.boss.plneJmeno} ${porazen}!`,
     text,
     znovu: 'Hrát znovu',
-    napoveda: 'W = hrát znovu   ·   Esc = menu',
   });
 }
 
 /**
  * Smí už deska reagovat? Po prohře a výhře až za PAUZA_PO_KONCI –
- * hráč v zápalu boje ještě kliká a mačká W.
+ * hráč v zápalu boje ještě kliká.
  */
 function deskaReaguje() {
   return stav === 'pauza' || casKonce >= PAUZA_PO_KONCI;

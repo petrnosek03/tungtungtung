@@ -755,7 +755,7 @@ export const OVLADANI = {
   // střílet se nic nestojí, takže by hráč stejně pořád držel tlačítko.
   kotoul: 'MysLeva',    // kotoul s nezranitelností
   zarizeni: 'MysPrava', // použití zařízení (raketa z RPG, mýdlo)
-  menu: 'Escape',       // v souboji pauza, po konci souboje zpět do menu
+  menu: 'Escape',       // pauza v souboji (a zpět do hry)
 };
 
 // --- Barvy (dočasné, než budeme mít grafiku) ---
