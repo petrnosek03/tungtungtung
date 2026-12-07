@@ -227,21 +227,19 @@ export class PasStuhy {
   }
 }
 
-/** Body vlnící se stuhy od x1 k x2; "lic" = je tu vidět líc, nebo rub? */
+/** Body vlnící se stuhy od x1 k x2. */
 function bodyStuhy(x1, x2, y, a, faze) {
   const smer = Math.sign(x2 - x1);
   const delka = Math.abs(x2 - x1) - KONEC_STUHY; // konec se vejde do pásu
   const body = [];
   for (let d = 0; d <= delka; d += 8) {
     const x = x1 + smer * d;
-    const uhel = x / 38 + faze;
-    // Na každém vrcholu vlny se stuha přetočí (cos tam mění znaménko).
-    body.push({ x, y: y + Math.sin(uhel) * a, lic: Math.cos(uhel) > 0 });
+    body.push({ x, y: y + Math.sin(x / 38 + faze) * a });
   }
   return body;
 }
 
-/** Saténová stuha: tmavý obrys, líc růžový, rub tmavší, konec do V. */
+/** Saténová stuha: tmavý obrys, růžová, jeden odlesk; konec do V. */
 function vykresliStuhu(ctx, body) {
   ctx.lineJoin = 'round';
   // Konec natočený po směru stuhy.
@@ -259,25 +257,16 @@ function vykresliStuhu(ctx, body) {
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 6;
   ctx.stroke();
-  ctx.fillStyle = konec.lic ? BARVY.stuha : BARVY.stuhaTmava;
+  ctx.fillStyle = BARVY.stuha;
   ctx.fill();
   ctx.restore();
-  // Obrys celé stuhy, na něj rub, líc a na líc tenký odlesk.
-  for (const [sirka, barva, patri, posun] of [
-    [20, BARVY.hracObrys, () => true, 0],
-    [14, BARVY.stuhaTmava, (bod) => !bod.lic, 0],
-    [14, BARVY.stuha, (bod) => bod.lic, 0],
-    [3, BARVY.stuhaSvetla, (bod) => bod.lic, -3],
-  ]) {
+  // Obrys celé stuhy, na něj růžová a tenký odlesk kousek nad středem.
+  ctx.lineCap = 'butt';
+  for (const [sirka, barva, posun] of [[20, BARVY.hracObrys, 0], [14, BARVY.stuha, 0], [3, BARVY.stuhaSvetla, -3]]) {
     ctx.strokeStyle = barva;
     ctx.lineWidth = sirka;
-    ctx.lineCap = 'butt'; // rovné konce = ostrý přehyb mezi lícem a rubem
     ctx.beginPath();
-    for (let i = 1; i < body.length; i++) {
-      if (!patri(body[i])) continue;
-      if (i === 1 || !patri(body[i - 1])) ctx.moveTo(body[i - 1].x, body[i - 1].y + posun);
-      ctx.lineTo(body[i].x, body[i].y + posun);
-    }
+    for (const { x, y } of body) ctx.lineTo(x, y + posun);
     ctx.stroke();
   }
 }
