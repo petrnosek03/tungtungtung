@@ -1,5 +1,5 @@
 // =============================================================
-// patapim.js – boss Brr Brr Patapim (lesní obr)
+// patapim.js – boss Brr Brr Patapim (lesní obr) (útoky jsou v souborech vedle)
 // =============================================================
 // Obrovský, trochu nemotorný, ale silný lesní obr s velkými chodidly.
 // Společné věci (výběr útoků, vztek, zásahy) dědí ze třídy Boss.
