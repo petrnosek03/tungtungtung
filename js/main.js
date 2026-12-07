@@ -1,7 +1,7 @@
 // =============================================================
 // main.js – vstupní bod hry
 // =============================================================
-// Tento soubor načítá stránka index.html. Jeho úkolem je jen
+// Tento soubor spouští stránka index.html (přes nacti.js). Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
 //   'menu'    – úvodní menu (HTML a obrázek přes plátno, viz menu.js),
 //   'uvod'    – úvodní scénka bosse (svět stojí); souboj začne klávesou,
