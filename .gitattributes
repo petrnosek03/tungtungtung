@@ -1,2 +1,2 @@
-# Všechny textové soubory ukládat s unixovými konci řádků (LF)
+# Všechny textové soubory ukládá Git s unixovými konci řádků (LF)
 * text=auto eol=lf
