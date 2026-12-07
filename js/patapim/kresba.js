@@ -190,14 +190,11 @@ function noha(ctx, b, boss, { x, y }, bokX, dolu) {
   ];
   laloky(ctx, body, 0.22);
   vypln(ctx, b.list);
-  // Kořeny se kolem nohy kroutí a dole se rozbíhají po nártu.
-  for (const [faze, od, konecX, konecY] of [[0.4, 0.35, -20, 34], [3.5, 0.35, 48, 30]]) {
-    cara(ctx, b.koren, 8, 2.5, () => {
-      ctx.moveTo(...naOse(od, Math.sin(faze + od * 5) * 20));
-      for (let t = od + 0.08; t < 1; t += 0.08) ctx.lineTo(...naOse(t, Math.sin(faze + t * 5) * 20));
-      ctx.quadraticCurveTo(kotnik[0] + konecX * 0.5, kotnik[1] + 4, kotnik[0] + konecX, kotnik[1] + konecY);
-    });
-  }
+  // Kolem nohy se vine jeden tlustý kořen a končí na nártu.
+  cara(ctx, b.koren, 11, 3, () => {
+    for (let t = 0.2; t < 1; t += 0.08) ctx.lineTo(...naOse(t, Math.sin(3.2 + t * 6) * 25));
+    ctx.quadraticCurveTo(kotnik[0] + 22, kotnik[1] + 4, kotnik[0] + 44, kotnik[1] + 30);
+  });
   ctx.restore();
 
   // Hroudy hlíny kolem zaseknutého chodidla.
