@@ -70,70 +70,66 @@ Návrhy očí Balleriny
 
 ![Návrhy očí Balleriny](15-navrhy-oci.png)
 
-Výrazy Balleriny
-
-![Výrazy Balleriny](16-vyrazy-balleriny.png)
-
 Nový Sahur
 
-![Nový Sahur](17-novy-sahur.png)
-
-Další verze Sahura
-
-![Další verze Sahura](18-sahur-dalsi-verze.png)
-
-Návrhy nového Bombardira
-
-![Návrhy nového Bombardira](19-navrhy-bombardira.png)
+![Nový Sahur](16-novy-sahur.png)
 
 Nový Bombardiro a letiště
 
-![Nový Bombardiro a letiště](20-novy-bombardiro-a-letiste.png)
+![Nový Bombardiro a letiště](17-novy-bombardiro-a-letiste.png)
 
 ## 7. 12. 2026
 
-Druhá fáze Balleriny
-
-![Druhá fáze Balleriny](21-ballerina-druha-faze.png)
-
 Exploze Bombardira
 
-![Exploze Bombardira](22-exploze-bombardira.png)
+![Exploze Bombardira](18-exploze-bombardira.png)
 
 Nový Patapim a les
 
-![Nový Patapim a les](23-novy-patapim-a-les.png)
-
-Zjednodušený Patapim a les
-
-![Zjednodušený Patapim a les](24-zjednoduseny-patapim-a-les.png)
+![Nový Patapim a les](19-novy-patapim-a-les.png)
 
 Zem pohlcuje Patapima
 
-![Zem pohlcuje Patapima](25-zem-pohlcuje-patapima.png)
+![Zem pohlcuje Patapima](20-zem-pohlcuje-patapima.png)
 
 Dřevěné menu
 
-![Dřevěné menu](26-drevene-menu.png)
+![Dřevěné menu](21-drevene-menu.png)
 
 Menu se všemi postavami
 
-![Menu se všemi postavami](27-menu-s-postavami.png)
+![Menu se všemi postavami](22-menu-s-postavami.png)
 
 Konečné menu
 
-![Konečné menu](28-konecne-menu.png)
+![Konečné menu](23-konecne-menu.png)
 
 První zápis v online žebříčku
 
-![První zápis v online žebříčku](29-prvni-zapis-v-zebricku.png)
+![První zápis v online žebříčku](24-prvni-zapis-v-zebricku.png)
+
+Zuřivý Bombardiro
+
+![Zuřivý Bombardiro](25-zurivy-bombardiro.png)
+
+Zuřivý Patapim
+
+![Zuřivý Patapim](26-zurivy-patapim.png)
+
+Zuřivá Ballerina
+
+![Zuřivá Ballerina](27-zuriva-ballerina.png)
+
+Výrazy Balleriny, dole zuřivé
+
+![Výrazy Balleriny, dole zuřivé](28-vyrazy-balleriny-i-zurive.png)
 
 ## Validace
 
 HTML bez chyb a varování
 
-![HTML bez chyb a varování](30-validace-html.png)
+![HTML bez chyb a varování](29-validace-html.png)
 
 CSS bez chyb
 
-![CSS bez chyb](31-validace-css.png)
+![CSS bez chyb](30-validace-css.png)
