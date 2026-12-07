@@ -1,4 +1,4 @@
-# Systémové soubory, které do repozitáře nepatří
+# Systémové soubory, které Git nemá ukládat
 Thumbs.db
 desktop.ini
 .DS_Store
