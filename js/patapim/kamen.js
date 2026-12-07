@@ -207,12 +207,10 @@ export class Balvan {
     // Prach za kutálejícím se kamenem.
     if (this.y >= UROVEN_PODLAHY - r - 4) {
       ctx.fillStyle = BARVY.prach;
-      for (let i = 1; i <= 3; i++) {
-        ctx.globalAlpha = 0.6 - i * 0.15;
-        ctx.beginPath();
-        ctx.arc(this.x - this.smer * (r * 0.6 + i * 19), UROVEN_PODLAHY - 8 - i * 4 - (Math.abs(this.x) % 9), 8 + i * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(this.x - this.smer * (r + 10), UROVEN_PODLAHY - 11, 11, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = 1;
     }
     ctx.translate(this.x, this.y);
@@ -221,14 +219,10 @@ export class Balvan {
     ctx.lineWidth = 3.5;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    // Hrbolatý kámen: mnohoúhelník s trochu různými poloměry.
-    const body = [1, 0.9, 1, 0.85, 0.95, 1, 0.88, 0.97];
+    // Oblý, trochu šišatý kámen.
     const obrys = () => {
       ctx.beginPath();
-      body.forEach((k, i) => {
-        const uhel = (i / body.length) * Math.PI * 2;
-        ctx.lineTo(Math.cos(uhel) * r * k, Math.sin(uhel) * r * k);
-      });
+      ctx.ellipse(0, 0, r, r * 0.92, 0.4, 0, Math.PI * 2);
       ctx.closePath();
     };
     obrys();
@@ -247,8 +241,8 @@ export class Balvan {
     ctx.restore();
     // Čepice z mechu – je na ní vidět, že se kámen točí.
     ctx.beginPath();
-    ctx.moveTo(-r * 1.1, -r * 0.35);
-    for (let i = 0; i < 4; i++) ctx.quadraticCurveTo(r * (-0.8 + i * 0.5), r * (i % 2 ? -0.05 : 0.1), r * (-0.55 + i * 0.5), -r * 0.4);
+    ctx.moveTo(-r, -r * 0.55);
+    for (const x of [-0.35, 0.3, 0.95]) ctx.quadraticCurveTo(r * (x - 0.32), -r * 0.2, r * x, -r * 0.55);
     ctx.lineTo(r, -r * 1.2);
     ctx.lineTo(-r, -r * 1.2);
     ctx.closePath();

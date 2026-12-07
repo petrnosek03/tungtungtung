@@ -905,6 +905,7 @@ export const BARVY = {
   zaves: '#8e2a3a',
   zavesTmavy: '#6a1d2a',
   zlato: '#d8b25a',
+  leskZlata: '#fff0bd',
   svicka: '#ffe9a8',
   parket: '#9a6a3c',
   parketSvetly: '#b07d4b',
@@ -920,6 +921,7 @@ export const BARVY = {
   ballerinaZasah: '#fff6ea',
   stuha: '#e7739a',
   stuhaSvetla: '#ffd1e0',
+  stuhaTmava: '#b84d75',         // rub stuhy
   nota: '#2b1a0e',
   talirek: '#fbf6e9',
   valcikSvit: 'rgba(255, 200, 90, 0.7)',

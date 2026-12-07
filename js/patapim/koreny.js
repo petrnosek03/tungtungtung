@@ -211,15 +211,6 @@ export class Koren {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     const V = -KORENY.vyska;
-    // Postranní výhonek.
-    for (const [barva, tloustka] of [[BARVY.hracObrys, 13], [BARVY.koren, 7]]) {
-      ctx.strokeStyle = barva;
-      ctx.lineWidth = tloustka;
-      ctx.beginPath();
-      ctx.moveTo(8, V * 0.5);
-      ctx.quadraticCurveTo(26, V * 0.55, 25, V * 0.68);
-      ctx.stroke();
-    }
     // Zkroucený trn do špičky.
     ctx.beginPath();
     ctx.moveTo(-pul, 0);
@@ -233,7 +224,7 @@ export class Koren {
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3.5;
     ctx.stroke();
-    // Jedno světlé vlákno kůry.
+    // Jeden světlý pruh kůry.
     ctx.strokeStyle = BARVY.korenSvetly;
     ctx.lineWidth = 4;
     ctx.beginPath();

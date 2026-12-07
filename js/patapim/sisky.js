@@ -155,9 +155,9 @@ export class Siska {
     ctx.fillStyle = BARVY.siska;
     ctx.fill();
     ctx.stroke();
-    // Tři řady velkých šupin jako klikaté čáry.
+    // Dvě řady velkých šupin jako klikaté čáry.
     ctx.beginPath();
-    for (const y of [-0.45, 0, 0.45]) {
+    for (const y of [-0.35, 0.2]) {
       const pul = 0.78 * r * Math.sqrt(1 - y * y);
       ctx.moveTo(-pul, y * r);
       ctx.lineTo(-pul / 2, y * r + 7);

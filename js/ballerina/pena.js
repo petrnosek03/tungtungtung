@@ -218,17 +218,13 @@ export class Bublina {
     ctx.ellipse(this.x + tres, this.y, r * kmit, r / kmit, 0, 0, Math.PI * 2);
     ctx.fillStyle = miri ? BARVY.ruzova : BARVY.pena;
     ctx.fill();
-    ctx.strokeStyle = miri ? BARVY.ruzovaTmava : BARVY.kavaSvetla;
+    ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
     ctx.stroke();
-    // Odlesk a skořicová tečka.
+    // Odlesk.
     ctx.fillStyle = BARVY.bublina;
     ctx.beginPath();
     ctx.ellipse(this.x - r * 0.35, this.y - r * 0.4, r * 0.28, r * 0.18, -0.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = BARVY.kavaSvetla;
-    ctx.beginPath();
-    ctx.arc(this.x + r * 0.3, this.y + r * 0.25, 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

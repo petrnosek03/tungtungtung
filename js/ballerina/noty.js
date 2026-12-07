@@ -207,20 +207,31 @@ export class Nota {
     const r = NOTY.polomer;
     ctx.save();
     ctx.translate(this.x, this.y + Math.sin(this.t * 10) * 1.5);
-    ctx.fillStyle = BARVY.nota;
-    ctx.strokeStyle = BARVY.nota;
-    ctx.lineWidth = 3;
-    // Hlavička – šikmá elipsa.
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.15, r * 0.8, -0.35, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     // Nožička s praporkem vždy nahoru – dolů by u vysoké noty
     // sahala do výšky skrčeného Sahura a mátla by (nezraňuje).
+    for (const [barva, tloustka] of [[BARVY.nota, 9], [BARVY.zlato, 4]]) {
+      ctx.strokeStyle = barva;
+      ctx.lineWidth = tloustka;
+      ctx.beginPath();
+      ctx.moveTo(r - 1, 0);
+      ctx.lineTo(r - 1, -30);
+      ctx.quadraticCurveTo(r + 11, -20, r + 7, -8);
+      ctx.stroke();
+    }
+    // Hlavička – šikmá zlatá elipsa s odleskem.
     ctx.beginPath();
-    ctx.moveTo(r - 1, 0);
-    ctx.lineTo(r - 1, -30);
-    ctx.quadraticCurveTo(r + 11, -20, r + 7, -8);
+    ctx.ellipse(0, 0, r * 1.15, r * 0.8, -0.35, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.zlato;
+    ctx.fill();
+    ctx.strokeStyle = BARVY.nota;
+    ctx.lineWidth = 3;
     ctx.stroke();
+    ctx.fillStyle = BARVY.leskZlata;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.35, -r * 0.2, r * 0.35, r * 0.17, -0.35, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -249,17 +260,25 @@ export class VelkaNota extends Nota {
     ctx.save();
     ctx.translate(this.x, this.y);
     // Celá nota: zlatý ovál s dutým středem, kolem zlatá záře –
-    // na první pohled jiná než malé tmavé noty.
+    // na první pohled jiná než malé noty.
     ctx.shadowColor = BARVY.svicka;
     ctx.shadowBlur = 16;
     ctx.fillStyle = BARVY.zlato;
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.moveTo(Math.cos(0.6) * rx * 0.45, Math.sin(0.6) * rx * 0.45);
     ctx.ellipse(0, 0, rx * 0.45, ry * 0.7, 0.6, 0, Math.PI * 2, true);
     ctx.fill('evenodd');
     ctx.shadowBlur = 0;
     ctx.strokeStyle = BARVY.nota;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    // Odlesk po levé straně.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = BARVY.leskZlata;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * 0.76, ry * 0.86, 0, Math.PI * 1.05, Math.PI * 1.35);
     ctx.stroke();
     ctx.restore();
   }
