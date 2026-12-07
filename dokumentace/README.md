@@ -2,8 +2,6 @@
 
 Jak hra vznikala, od první verze po hotovou.
 
-## 3. 12. 2026
-
 Úplně první verze: Sahur je hnědý obdélník
 
 ![Úplně první verze: Sahur je hnědý obdélník](01-uplne-prvni-verze.png)
@@ -16,13 +14,9 @@ První Bombardiro
 
 ![První Bombardiro](03-prvni-bombardiro.png)
 
-## 4. 12. 2026
-
 Stěna kulek a Bombardiro sestřelený raketou
 
 ![Stěna kulek a Bombardiro sestřelený raketou](04-stena-kulek.png)
-
-## 5. 12. 2026
 
 První Sahur s pálkou
 
@@ -43,8 +37,6 @@ Pokus s pancířem na nohou
 Patapim uklouzl na mýdle
 
 ![Patapim uklouzl na mýdle](09-patapim-na-mydle.png)
-
-## 6. 12. 2026
 
 První letiště
 
@@ -77,8 +69,6 @@ Nový Sahur
 Nový Bombardiro a letiště
 
 ![Nový Bombardiro a letiště](17-novy-bombardiro-a-letiste.png)
-
-## 7. 12. 2026
 
 Exploze Bombardira
 
