@@ -2,7 +2,7 @@
 // kolize.js – pomocné funkce pro zjišťování srážek
 // =============================================================
 // Ve hře všechno považujeme za obdélníky (tzv. "hitboxy"):
-// hráče, míček, terč, bosse. Obdélník má x, y (levý horní roh),
+// hráče, míček, bosse i jeho střely. Obdélník má x, y (levý horní roh),
 // šířku a výšku. Ani kulatý míček tomu nevadí – na malém
 // objektu hráč rozdíl mezi kruhem a čtvercem nepozná.
 // =============================================================
