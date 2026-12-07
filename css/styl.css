@@ -164,22 +164,13 @@ h2.deska,
 }
 
 /* --- Úvodní menu --- */
-/* Obrázek s postavami: dvě plátna přes celé menu, mezi nimi desky. */
-#menu-pozadi,
-#menu-popredi {
+/* Obrázek se Sahurem přes celé menu. */
+#menu-pozadi {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-#menu-pozadi {
   z-index: -2; /* pod deskami i provazy (ty mají -1) */
-}
-
-#menu-popredi {
-  z-index: 1;
-  pointer-events: none; /* kliknutí projde skrz na tlačítka */
 }
 
 #menu h2 {

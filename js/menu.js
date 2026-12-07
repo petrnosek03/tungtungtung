@@ -1,121 +1,48 @@
 // =============================================================
-// menu.js – obrázek v úvodním menu (Sahur a všichni tři bossové)
+// menu.js – obrázek v úvodním menu (Sahur ve večerní krajině)
 // =============================================================
-// Dřevěné desky jsou HTML (viz index.html). Aby některé postavy mohly
-// být ZA deskou a jiné PŘED ní, kreslíme na dvě plátna:
-//   #menu-pozadi  – leží pod deskami: krajina a Patapim,
-//   #menu-popredi – leží nad deskami: Bombardiro, Ballerina, Sahur
-//                   a kousek Patapima (nos a ruka na desce).
-// Obrázek se nehýbe, proto ho stačí nakreslit jednou při načtení.
-// Postavy kreslí stejný kód jako ve hře, jen jsou zvětšené.
+// Kreslí se na plátno #menu-pozadi, které leží pod dřevěnými deskami
+// (ty jsou HTML, viz index.html). Obrázek se nehýbe, proto ho stačí
+// nakreslit jednou při načtení. Sahura kreslí stejný kód jako ve hře,
+// jen je zvětšený.
 // =============================================================
 
-import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
+import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, HRAC, BARVY } from './config.js';
 import { Hrac } from './hrac.js';
 import { vykresliSahura } from './sahur.js';
-import { Patapim } from './patapim/patapim.js';
-import { vykresliObra } from './patapim/kresba.js';
-import { vykresliBombardira } from './bombardiro/kresba.js';
-import { Ballerina } from './ballerina/ballerina.js';
 
-// Plátna mají dvojnásobné rozlišení, ať je obrázek ostrý i na velkém monitoru.
+// Plátno má dvojnásobné rozlišení, ať je obrázek ostrý i na velkém monitoru.
 const ROZLISENI = 2;
 const ZEM = 640; // y, kde začíná tráva
+const SAHUR = { x: 225, y: 688, zvetseni: 3.6 }; // kde stojí a kolikrát je větší než ve hře
 
 /** Nakreslí celý obrázek menu. Volá se jednou při startu. */
 export function nakresliMenu() {
-  const vzadu = pripravPlatno('menu-pozadi');
-  krajina(vzadu);
-  stin(vzadu, 273, 690, 190);
-  patapim(vzadu);
-
-  const vpredu = pripravPlatno('menu-popredi');
-  // Z Patapima jen to, co přesahuje přes levý okraj desky: nos a ruka.
-  vpredu.save();
-  vpredu.beginPath();
-  vpredu.rect(405, 225, 100, 265);
-  vpredu.clip();
-  patapim(vpredu);
-  vpredu.restore();
-  bombardiro(vpredu);
-  ballerina(vpredu);
-  sahur(vpredu);
-}
-
-/** Připraví plátno a vrátí jeho kontext; kreslí se v souřadnicích 1280 × 720. */
-function pripravPlatno(id) {
-  const platno = document.getElementById(id);
+  const platno = document.getElementById('menu-pozadi');
   platno.width = SIRKA_PLATNA * ROZLISENI;
   platno.height = VYSKA_PLATNA * ROZLISENI;
   const ctx = platno.getContext('2d');
-  ctx.scale(ROZLISENI, ROZLISENI);
-  return ctx;
+  ctx.scale(ROZLISENI, ROZLISENI); // kreslíme v souřadnicích 1280 × 720
+  krajina(ctx);
+  sahur(ctx);
 }
 
-/**
- * Posadí postavu nohama na místo (x, y) a zvětší ji.
- * @param {{x: number, y: number}} nohy – kde má postava nohy ve světě hry
- */
-function postav(ctx, x, y, zvetseni, nohy, kresli) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(zvetseni, zvetseni);
-  ctx.translate(-nohy.x, -nohy.y);
-  kresli();
-  ctx.restore();
-}
-
-function stin(ctx, x, y, sirka) {
+/** Sahur vlevo vedle desky, pod ním stín. */
+function sahur(ctx) {
   ctx.fillStyle = 'rgba(43, 26, 14, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(x, y, sirka, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(SAHUR.x, SAHUR.y, 105, 12, 0, 0, Math.PI * 2);
   ctx.fill();
-}
 
-// -------------------------------------------------------------
-// Postavy
-// -------------------------------------------------------------
-
-/** Patapim: největší, vlevo za deskami. Rukou se drží okraje desky. */
-function patapim(ctx) {
-  const boss = new Patapim();
-  boss.smer = 1;
-  boss.cas = 1;
-  boss.pohyb.ruce.predni = [129, -200]; // dlaň na okraji desky
-  postav(ctx, 273, 690, 1.25, { x: boss.stredX, y: boss.spodek }, () => vykresliObra(ctx, boss));
-}
-
-/** Bombardiro: přilétá zprava a zakusuje se do rohu cedule. */
-function bombardiro(ctx) {
+  // Hráč stojí na podlaze hry; posuneme ho nohama na místo a zvětšíme.
+  const hrac = new Hrac(0, UROVEN_PODLAHY - HRAC.vyska);
+  hrac.cas = 1; // okamžik, kdy nemrká
   ctx.save();
-  ctx.translate(1204, 126);
-  ctx.rotate(0.08);
-  ctx.scale(-1.45, 1.45);
-  vykresliBombardira(ctx, {
-    cas: 1, linka: 2.4, celist: 0.8, vrtule: 0.6, pohled: { x: 0.9, y: 0.4 }, vyraz: 'zly', zasazen: false, bomba: true,
-  });
+  ctx.translate(SAHUR.x, SAHUR.y);
+  ctx.scale(SAHUR.zvetseni, SAHUR.zvetseni);
+  ctx.translate(-hrac.sirka / 2, -UROVEN_PODLAHY);
+  vykresliSahura(ctx, hrac);
   ctx.restore();
-}
-
-/** Ballerina: vpravo na špičce, sukní přes okraj desky. */
-function ballerina(ctx) {
-  const boss = new Ballerina();
-  boss.smer = -1;
-  boss.cas = 1;
-  boss.ruce = 'nahoru';
-  boss.noha = { typ: 'arabeska', mira: 1 };
-  boss.pohled = { x: -1, y: 0 };
-  boss.posunPohyb();
-  stin(ctx, 946, 690, 60);
-  postav(ctx, 946, 690, 1.25, { x: boss.stredX, y: boss.spodek }, () => boss.vykresliPostavu(ctx));
-}
-
-/** Sahur: nejblíž k nám, před levým dolním rohem desky. */
-function sahur(ctx) {
-  const hrac = new Hrac(0, UROVEN_PODLAHY - 70);
-  hrac.cas = 1;
-  stin(ctx, 420, 706, 62);
-  postav(ctx, 420, 706, 2.2, { x: hrac.x + hrac.sirka / 2, y: UROVEN_PODLAHY }, () => vykresliSahura(ctx, hrac));
 }
 
 // -------------------------------------------------------------
