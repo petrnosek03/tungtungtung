@@ -119,6 +119,9 @@ export const NALET = {
   // px mezi bombami. Musí být víc než šířka výbuchu + šířka Sahura
   // (170 + 40), jinak mezi výbuchy nezbude mezera, kam uhnout.
   rozestupBomb: 250,
+  // Bomby padají i kousek za kraj obrazovky (nejdál tolik px), aby
+  // výbuch dosáhl i do rohu – jinak by se v něm dalo schovat.
+  zaKrajem: 65,
   // O kolik px se rozestup zmenší v zuřivosti. Teď 0:
   // test ukázal, že s velkými rychlými bombami i malé zúžení
   // rozestupu dělá z některých míst nepřežitelnou past. Zuřivost se proto

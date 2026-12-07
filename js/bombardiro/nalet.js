@@ -18,7 +18,7 @@
 // značky, kam bomby spadnou – hráč má čas uhnout.
 // =============================================================
 
-import { NALET, SIRKA_PLATNA } from '../config.js';
+import { NALET, BOMBA, SIRKA_PLATNA } from '../config.js';
 import { Bomba, Znacka } from './bomba.js';
 import { odectiCas } from '../casovac.js';
 
@@ -58,8 +58,13 @@ export class Nalet {
    */
   naplanujBomby() {
     this.mistaBomb = [];
-    for (let x = this.posun; x < SIRKA_PLATNA; x += this.rozestup) {
-      this.mistaBomb.push(x);
+    // Začínáme o jednu bombu před levým krajem a končíme až za pravým:
+    // i výbuch bomby za krajem může dosáhnout do rohu.
+    const dosah = BOMBA.sirkaVybuchu / 2;
+    for (let x = this.posun - this.rozestup; x < SIRKA_PLATNA + dosah; x += this.rozestup) {
+      if (x <= -dosah) continue; // do arény by nedosáhla
+      // Bombu daleko za krajem přisuneme, ať je její značka v rohu vidět.
+      this.mistaBomb.push(Math.min(Math.max(x, -NALET.zaKrajem), SIRKA_PLATNA + NALET.zaKrajem));
     }
     // Když letí zprava doleva, potkává místa od největšího x.
     if (this.smerPreletu === -1) {
@@ -82,7 +87,9 @@ export class Nalet {
       const venku = boss.letNa(boss.x, nadObrazovkou, NALET.rychlostOdletu, dt);
       if (venku) {
         // Mimo obrazovku ho "přeneseme" na startovní stranu přeletu.
-        boss.x = this.smerPreletu === -1 ? SIRKA_PLATNA + 20 : -boss.sirka - 20;
+        // – tak daleko, aby i značka v rohu svítila celý "predstihZnacky".
+        const odKraje = NALET.zaKrajem + NALET.rychlost * NALET.predstihZnacky;
+        boss.x = (this.smerPreletu === -1 ? SIRKA_PLATNA + odKraje : -odKraje) - boss.sirka / 2;
         boss.y = NALET.vyska;
         boss.smer = this.smerPreletu;
         this.faze = 'prelet';

@@ -200,6 +200,9 @@ export class Kulomet {
       && this.zbyvaDavek > 0;
     if (casPrehodit) {
       this.prehozeno = true;
+      // Zbytek dávek vždy podle zuřivosti. Kdyby se rozzuřil až během
+      // útoku, zbývala by mu z první fáze jen jedna (3-1 místo 3-3).
+      this.zbyvaDavek = KULOMET.pocetDavek[boss.vztek] - this.vystrelenoDavek;
       this.faze = 'prehozeni';
       // Na opačný kraj, než je teď.
       this.cilX = this.cilX === KULOMET.okraj
