@@ -6,8 +6,9 @@ bojuje baseballovou pálkou proti brainrot bossům. Každý boss má sadu
 
 Hra je „boss rush“: bossové jdou za sebou (Bombardiro Crocodilo →
 Brr Brr Patapim → Ballerina Cappuccina), čas běží přes celý běh. Životy
-se mezi bossy nedoplňují – po poraženém bossovi +1; po prohře jde W
-zkusit znovu toho samého bosse (čas běží dál).
+se mezi bossy nedoplňují – po poraženém bossovi +1. Po prohře jde
+zkusit znovu toho samého bosse (čas běží dál): prvního se 3 životy,
+další jen s jedním.
 
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
@@ -17,7 +18,8 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | Klávesa | Akce |
 |---|---|
 | A / D | pohyb doleva / doprava |
-| W | skok (po prohře: nový pokus) |
+| W | skok |
+| Esc | pauza |
 | S | skrčení |
 | S + W | seskok z plošiny |
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
@@ -66,7 +68,8 @@ js/deska.js     dřevěná deska: pauza (Esc), prohra, výhra
 js/menu.js      obrázek v úvodním menu (Sahur ve večerní krajině)
 js/rpg.js       RPG: předmět v aréně, raketa (zařízení na Bombardira)
 js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porážka
-js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)
+js/zebricek.js  jméno hráče a online žebříček (Supabase)
+databaze/zebricek.sql  tabulky, funkce a anticheat žebříčku
 js/bombardiro/  boss Bombardiro Crocodilo
   bombardiro.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
   kresba.js       vzhled letadla-krokodýla a bomby
@@ -135,7 +138,8 @@ Každý boss má své zařízení, které padá do arény při ztrátě životů
 
 ## Ladění
 
-V konzoli prohlížeče (F12 → Console) je dostupný objekt `ladeni`:
+Na vlastním počítači (localhost) je v konzoli prohlížeče (F12 → Console)
+dostupný objekt `ladeni`:
 `ladeni.hrac` (pozice, rychlost, životy…), `ladeni.svet`, `ladeni.stav`.
 Hru jde i ručně krokovat: `ladeni.aktualizuj(1/60)` posune hru o jeden krok.
 `ladeni.novaHra()` spustí nový běh.

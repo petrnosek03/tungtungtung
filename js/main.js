@@ -28,10 +28,10 @@ import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from './svet.js';
 import { vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
-import { pripravDesku, ukazDesku, schovejDesku } from './deska.js';
+import { pripravDesku, ukazDesku, prepisTextDesky, schovejDesku } from './deska.js';
 import { nakresliMenu } from './menu.js';
 import { vykresliProstredi } from './prostredi.js';
-import { nactiZebricek, zapisBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
+import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -60,7 +60,9 @@ const videneUvody = new Set();
 const DELKA_PRECHODU = 0.7;
 let casPrechodu = 0;
 let prechodPrepnut = false;
-let vysledek = null;    // po výhře: {poradi, rekord} ze žebříčku (nebo null)
+let onlineBeh = null;   // běh hlášený serveru kvůli žebříčku, nebo null (testovací)
+let bojBezi = false;    // co jsme serveru hlásili naposled: běží souboj?
+let bojOhlasen = false; // ohlásili jsme už začátek tohoto souboje?
 // Životy Sahura se mezi bossy NEDOPLŇUJÍ – po poraženém bossovi
 // dostane jen +1 (nejvýš do plna). Restart u prvního bosse začne
 // s plnými životy, u dalších bossů jen s HRAC.zivotyPoRestartu.
@@ -85,7 +87,9 @@ const TEST_ZIVOTY_BOSSE = parametrZivoty >= 1 && parametrZivoty <= 100 ? paramet
 const parametrBoss = Number(parametry.get('boss'));
 const TEST_PRVNI_BOSS =
   Number.isInteger(parametrBoss) && parametrBoss >= 1 && parametrBoss <= BOSSOVE.length ? parametrBoss - 1 : 0;
-const TESTOVACI_BEH = TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BOSS !== 0;
+// Na vlastním počítači se hra ladí, takže ani odtud se nic nezapisuje.
+const NA_POCITACI = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const TESTOVACI_BEH = NA_POCITACI || TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BOSS !== 0;
 
 /**
  * Připraví nový běh od prvního bosse (první spuštění i "hrát znovu").
@@ -94,6 +98,7 @@ const TESTOVACI_BEH = TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BOSS !== 0;
  * @param {boolean} [sUvodem] – začít úvodní scénkou? (testy ji vypnou)
  */
 function novaHra(nahoda = Math.random, sUvodem = true) {
+  onlineBeh = TESTOVACI_BEH ? null : new OnlineBeh();
   zacniBosse(TEST_PRVNI_BOSS, 0, nahoda, sUvodem);
 }
 
@@ -109,7 +114,7 @@ function novaHra(nahoda = Math.random, sUvodem = true) {
 function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHrace = HRAC.zivoty) {
   svet = vytvorArenu(nahoda, poradi);
   svet.cas = cas;
-  vysledek = null;
+  bojOhlasen = false;
   // Testovací start: adresa s "?zivoty=45" začne souboje s bossy
   // na 45 % životů (hodí se na zkoušení zařízení nebo útoků v zuřivosti).
   if (TEST_ZIVOTY_BOSSE !== null) {
@@ -200,10 +205,6 @@ function aktualizuj(dt) {
         // Poslední boss poražen – konec běhu.
         scenka = null;
         stav = 'vyhra';
-        // Do žebříčku jen opravdové běhy – ne testovací start.
-        if (!TESTOVACI_BEH) {
-          vysledek = zapisBeh(nactiJmeno() || 'Anonym', svet.cas);
-        }
         ukazVyhru();
       }
     }
@@ -227,6 +228,24 @@ function aktualizuj(dt) {
   // Až všichni zpracují vstup, smažeme "nové stisky".
   vstup.konecKroku();
 }
+
+/**
+ * Hlásí serveru, kdy souboj běží a kdy stojí (kvůli kontrole času).
+ * Souboj stojí i tehdy, když je stránka schovaná – prohlížeč hru zastaví.
+ */
+function sledujBoj() {
+  const bezi = stav === 'hra' && !document.hidden;
+  if (bezi === bojBezi) return;
+  bojBezi = bezi;
+  if (onlineBeh === null) return;
+  if (bezi) {
+    onlineBeh.ohlas(bojOhlasen ? 'pokracuj' : 'start', svet.poradi);
+    bojOhlasen = true;
+  } else {
+    onlineBeh.ohlas(svet.boss.porazen ? 'porazen' : 'stop', svet.poradi);
+  }
+}
+document.addEventListener('visibilitychange', sledujBoj);
 
 /** Konec úvodu: scénka zmizí a začne se hrát. */
 function zacniSouboj() {
@@ -273,18 +292,24 @@ function ukazProhru() {
 }
 
 function ukazVyhru() {
-  let text = `Čas: ${formatujCas(svet.cas)}`;
-  if (vysledek !== null && vysledek.rekord) {
-    text += '   ·   Nový rekord!';
-  } else if (vysledek !== null && vysledek.poradi > 0) {
-    text += `   ·   ${vysledek.poradi}. místo v žebříčku`;
-  }
+  const text = `Čas: ${formatujCas(svet.cas)}`;
   // Ballerina je žena → "poražena".
   const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
   ukazDesku({
     nadpis: `${svet.boss.plneJmeno} ${porazen}!`,
-    text,
+    text: onlineBeh === null ? text : `${text}   ·   Ukládám…`,
     znovu: 'Hrát znovu',
+  });
+  if (onlineBeh === null) return;
+  // Odpověď serveru přijde za chvilku. Mezitím mohl hráč začít nový
+  // běh – pak už na desku nic nepíšeme.
+  const beh = onlineBeh;
+  beh.dokonci(nactiJmeno(), svet.cas).then((misto) => {
+    if (stav !== 'vyhra' || beh !== onlineBeh) return;
+    let konec = 'Do žebříčku se nezapsalo';
+    if (misto === 1) konec = 'Nový rekord!';
+    else if (misto !== null) konec = `${misto}. místo v žebříčku`;
+    prepisTextDesky(`${text}   ·   ${konec}`);
   });
 }
 
@@ -394,7 +419,8 @@ function vykresli() {
 // Sahura. Hodí se při ladění i při automatickém testování.
 // Používáme "get", protože hráč a svět se při novém pokusu mění –
 // ladeni.hrac tak vždy vrátí toho aktuálního.
-window.ladeni = {
+// Jen na vlastním počítači – na webu by šlo v konzoli podvádět.
+if (NA_POCITACI) window.ladeni = {
   get hrac() { return hrac; },
   get svet() { return svet; },
   get stav() { return stav; },
@@ -450,16 +476,28 @@ for (const tlacitko of document.querySelectorAll('dialog .zavrit')) {
   tlacitko.addEventListener('click', () => tlacitko.closest('dialog').close());
 }
 
-/** Vypíše žebříček do seznamu v okně. */
-function naplnZebricek() {
-  seznamZebricku.replaceChildren(); // smaže staré řádky
-  const zebricek = nactiZebricek();
-  if (zebricek.length === 0) {
-    const prazdny = document.createElement('li');
-    prazdny.textContent = 'Zatím nikdo nedokončil. Buď první!';
-    seznamZebricku.append(prazdny);
+/** Načte žebříček ze serveru a vypíše ho do seznamu v okně. */
+async function naplnZebricek() {
+  // Místo seznamu jen jedna věta (načítá se, chyba, prázdno).
+  const napis = (veta) => {
+    const radek = document.createElement('li');
+    radek.className = 'veta';
+    radek.textContent = veta;
+    seznamZebricku.replaceChildren(radek); // zároveň smaže staré řádky
+  };
+  napis('Načítám…');
+  let zebricek;
+  try {
+    zebricek = await nactiZebricek();
+  } catch {
+    napis('Žebříček se nepodařilo načíst. Zkus to za chvíli.');
     return;
   }
+  if (zebricek.length === 0) {
+    napis('Zatím nikdo nedokončil. Buď první!');
+    return;
+  }
+  seznamZebricku.replaceChildren();
   for (const zaznam of zebricek) {
     const radek = document.createElement('li');
     // textContent (ne innerHTML): jméno se vypíše jako text, i kdyby
@@ -476,4 +514,7 @@ function naplnZebricek() {
 // --- Start: nejdřív menu ---
 nakresliMenu();
 ukazMenu();
-spustSmycku(aktualizuj, vykresli);
+spustSmycku((dt) => {
+  aktualizuj(dt);
+  sledujBoj();
+}, vykresli);

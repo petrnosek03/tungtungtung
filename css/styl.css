@@ -347,6 +347,13 @@ dialog td {
   border-bottom: 1px solid #8f5b2e;
 }
 
+/* Věta místo seznamu (načítá se, prázdno) – bez pořadového čísla. */
+#seznam-zebricku .veta {
+  list-style: none;
+  margin-left: -1.8rem;
+  border-bottom: none;
+}
+
 /* Čas zarovnaný doprava na stejném řádku jako jméno. */
 #seznam-zebricku .cas {
   float: right;

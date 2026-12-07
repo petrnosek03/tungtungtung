@@ -1,64 +1,108 @@
 // =============================================================
-// zebricek.js – jméno hráče a žebříček dokončených běhů
+// zebricek.js – jméno hráče a online žebříček
 // =============================================================
-// Zatím se všechno ukládá jen v tomto prohlížeči (localStorage).
-// localStorage je malé úložiště, které stránce zůstane i po zavření
-// okna. Ukládá jen TEXT, proto data převádíme na text a zpět
-// pomocí JSON.stringify / JSON.parse.
+// Žebříček je v databázi Supabase, společný pro všechny hráče. Hra do
+// ní nezapisuje přímo, jen volá funkce, které všechno zkontrolují
+// (viz databaze/zebricek.sql).
 //
-// Později (až bude hra "live") se žebříček přesune na server,
-// aby byl společný pro všechny hráče – zbytek hry se nezmění,
-// jen tyhle funkce budou mluvit se serverem.
+// Během běhu hra serveru průběžně hlásí, co se děje: souboj začal,
+// stojí (pauza, prohra), pokračuje, boss poražen. Server si to měří
+// svými hodinami a na konci pozná, jestli je čas opravdový.
+//
+// Bez internetu se hraje normálně, jen se běh nezapíše.
 // =============================================================
 
-const KLIC_ZEBRICKU = 'tungtung-zebricek';
+const ADRESA = 'https://hsgkmyayvuuimofnzucv.supabase.co/rest/v1/rpc/';
+// Veřejný klíč: smí ho vidět každý, dovoluje jen volat naše funkce.
+const KLIC = 'sb_publishable_Btc1aaycJjJjWa9K6TPBDA_mlGAwV99';
+const POKUSU = 3;        // kolikrát zkusit poslat zprávu, když vypadne síť
+const CEKANI = 8000;     // ms – jak dlouho čekat na odpověď
+
 const KLIC_JMENA = 'tungtung-jmeno';
-const MAX_ZAZNAMU = 10;    // kolik nejlepších běhů si pamatujeme
 export const MAX_DELKA_JMENA = 16;
 
 /**
- * Načte žebříček: seznam {jmeno, cas, datum} seřazený od nejrychlejšího.
- * @returns {{jmeno: string, cas: number, datum: string}[]}
+ * Zavolá funkci v databázi a vrátí její výsledek.
+ * @param {string} funkce – název, např. 'zacni_beh'
+ * @param {object} [parametry]
  */
-export function nactiZebricek() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KLIC_ZEBRICKU));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    // Poškozená data (nebo zakázané úložiště) → prázdný žebříček.
-    return [];
+async function zavolej(funkce, parametry = {}) {
+  for (let pokus = 1; ; pokus++) {
+    try {
+      const odpoved = await fetch(ADRESA + funkce, {
+        method: 'POST',
+        headers: { apikey: KLIC, 'Content-Type': 'application/json' },
+        body: JSON.stringify(parametry),
+        signal: AbortSignal.timeout(CEKANI),
+      });
+      if (!odpoved.ok) throw new Error(`Žebříček odpověděl ${odpoved.status}`);
+      return await odpoved.json();
+    } catch (chyba) {
+      if (pokus === POKUSU) throw chyba;
+      await new Promise((hotovo) => setTimeout(hotovo, 500 * pokus)); // chvilku počkat
+    }
   }
 }
 
 /**
- * Zapíše dokončený běh do žebříčku.
- * @param {string} jmeno
- * @param {number} cas – v sekundách
- * @returns {{poradi: number, rekord: boolean}} pořadí (1 = první,
- *   0 = nevešel se do žebříčku) a jestli je to nový nejlepší čas
+ * Načte 10 nejlepších hráčů, od nejrychlejšího.
+ * @returns {Promise<{jmeno: string, cas: number}[]>}
  */
-export function zapisBeh(jmeno, cas) {
-  const zebricek = nactiZebricek();
-  const rekord = zebricek.length === 0 || cas < zebricek[0].cas;
-  const zaznam = { jmeno, cas, datum: new Date().toISOString() };
-  zebricek.push(zaznam);
-  // sort s porovnávací funkcí: záporný výsledek = a patří před b.
-  zebricek.sort((a, b) => a.cas - b.cas);
-  const nejlepsi = zebricek.slice(0, MAX_ZAZNAMU);
-  try {
-    localStorage.setItem(KLIC_ZEBRICKU, JSON.stringify(nejlepsi));
-  } catch {
-    // Úložiště nejde použít (např. anonymní okno) – hra jede dál.
-  }
-  return { poradi: nejlepsi.indexOf(zaznam) + 1, rekord };
+export function nactiZebricek() {
+  return zavolej('nacti_zebricek');
 }
 
-/** Uložené jméno hráče (nebo prázdný text). */
+/**
+ * Jeden běh hlášený serveru. Zprávy se posílají popořadě (každá čeká
+ * na předchozí), hra na ně ale nečeká a nezasekne se.
+ */
+export class OnlineBeh {
+  constructor() {
+    this.krok = 0; // pořadové číslo zprávy
+    // "fronta" je slib (Promise), na který se věší další zprávy.
+    // Její výsledek je token, nebo null, když se něco pokazilo.
+    this.fronta = zavolej('zacni_beh').catch(() => null);
+  }
+
+  /**
+   * @param {'start'|'stop'|'pokracuj'|'porazen'} typ
+   * @param {number} boss – kolikátý boss (0 = první)
+   */
+  ohlas(typ, boss) {
+    this.krok += 1;
+    const krok = this.krok;
+    this.fronta = this.fronta.then(async (token) => {
+      if (token === null) return null;
+      try {
+        const plati = await zavolej('udalost_behu', { p_token: token, p_krok: krok, p_typ: typ, p_boss: boss });
+        return plati ? token : null;
+      } catch {
+        return null;
+      }
+    });
+  }
+
+  /**
+   * Konec běhu: pošle jméno a čas.
+   * @returns {Promise<number|null>} místo v žebříčku, nebo null (nezapsalo se)
+   */
+  async dokonci(jmeno, cas) {
+    const token = await this.fronta;
+    if (token === null) return null;
+    try {
+      return await zavolej('dokonci_beh', { p_token: token, p_jmeno: jmeno, p_cas: cas });
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Uložené jméno hráče (nebo prázdný text). Pamatuje si ho prohlížeč. */
 export function nactiJmeno() {
   try {
     return localStorage.getItem(KLIC_JMENA) ?? '';
   } catch {
-    return '';
+    return ''; // úložiště nejde použít (např. anonymní okno)
   }
 }
 

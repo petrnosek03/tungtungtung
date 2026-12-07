@@ -54,6 +54,11 @@ export function ukazDesku(obsah) {
   deska.hidden = false;
 }
 
+/** Přepíše řádek pod nadpisem (když dorazí odpověď ze žebříčku). */
+export function prepisTextDesky(novy) {
+  text.textContent = novy;
+}
+
 /** Schová desku a vrátí klávesy hře. */
 export function schovejDesku() {
   deska.hidden = true;
