@@ -822,6 +822,7 @@ export const BARVY = {
   kour: '#8c8070',               // dohasínající výbuch (už neškodí)
   razovaVlna: '#6fdcff', // rázová vlna Bombardira
   vlna: '#7a5a3a',               // bahnitá vlna po dopadu Patapima
+  vlnaOdlesk: '#c79a66',         // světlý odlesk na jejích hroudách
   rpg: '#556b2f',                // raketomet (olivový)
   raketa: '#3b3b3b',
   plamen: '#e8892b',            // varování, kam dopadne bomba

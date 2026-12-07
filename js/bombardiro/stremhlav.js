@@ -243,26 +243,40 @@ export class Vlna {
   vykresli(ctx) {
     const { sirka, vyska } = STREMHLAV.vlna;
     ctx.save();
-    // Než se rozjede, je jen poloprůhledná (varování).
-    ctx.globalAlpha = this.skodi ? 1 : 0.4;
-    ctx.fillStyle = BARVY.vlna;
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    // Hřeben prachu: vpředu se láme, dozadu se táhne a nižší obláčky za ním.
-    const s = sirka / 2;
     ctx.translate(this.x, UROVEN_PODLAHY);
     ctx.scale(this.smer, 1);
+    ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-s * 1.9, 0);
-    ctx.quadraticCurveTo(-s * 1.5, -vyska * 0.5, -s * 0.8, -vyska * 0.45);
-    ctx.quadraticCurveTo(-s * 0.5, -vyska, s * 0.3, -vyska);
-    ctx.quadraticCurveTo(s, -vyska * 0.95, s, -vyska * 0.55);
-    ctx.quadraticCurveTo(s * 0.4, -vyska * 0.7, s * 0.45, -vyska * 0.35);
-    ctx.quadraticCurveTo(s * 0.5, -vyska * 0.1, s, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Než se rozjede, je jen poloprůhledná (varování).
+    const sila = this.skodi ? 1 : 0.4;
+    const s = sirka / 2;
+    // Tři hroudy za sebou (jako oblouky rázové vlny); zadní jsou menší
+    // a slabší. Přední je tam, kde vlna zraňuje.
+    for (const [vzadu, mira, pruhlednost] of [[50, 0.5, 0.5], [29, 0.72, 0.75], [0, 1, 1]]) {
+      ctx.save();
+      ctx.globalAlpha = sila * pruhlednost;
+      ctx.translate(-vzadu, 0);
+      ctx.scale(mira, mira);
+      // Hrouda: vzadu pozvolný svah, vpředu zakulacené čelo.
+      ctx.beginPath();
+      ctx.moveTo(-s * 1.3, 0);
+      ctx.quadraticCurveTo(-s * 0.7, -vyska, s * 0.2, -vyska);
+      ctx.quadraticCurveTo(s * 1.15, -vyska, s, 0);
+      ctx.closePath();
+      ctx.fillStyle = BARVY.vlna;
+      ctx.fill();
+      ctx.strokeStyle = BARVY.hracObrys;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // Jediný detail: světlý odlesk podél hřbetu.
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.55, -vyska * 0.52);
+      ctx.quadraticCurveTo(-s * 0.25, -vyska * 0.77, s * 0.25, -vyska * 0.77);
+      ctx.strokeStyle = BARVY.vlnaOdlesk;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 }
