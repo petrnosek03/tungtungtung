@@ -45,7 +45,7 @@ async function zavolej(funkce, parametry = {}) {
 }
 
 /**
- * Načte 10 nejlepších hráčů, od nejrychlejšího.
+ * Načte 100 nejlepších hráčů, od nejrychlejšího.
  * @returns {Promise<{jmeno: string, cas: number}[]>}
  */
 export function nactiZebricek() {

@@ -8,7 +8,7 @@
 --   zacni_beh()       – začátek běhu, vrátí jednorázový token,
 --   udalost_behu(…)   – "souboj začal / stojí / pokračuje / boss poražen",
 --   dokonci_beh(…)    – konec běhu; když všechno sedí, zapíše čas,
---   nacti_zebricek()  – 10 nejlepších hráčů.
+--   nacti_zebricek()  – 100 nejlepších hráčů.
 --
 -- Co se kontroluje (čas měří server svými hodinami):
 --   1) ozvali se všichni bossové, každý na začátku i po porážce, popořadě,
@@ -165,7 +165,7 @@ language sql stable security definer set search_path = '' as $$
   select n.jmeno, n.cas from (
     select distinct on (lower(z.jmeno)) z.jmeno, z.cas, z.datum
     from public.zebricek z order by lower(z.jmeno), z.cas, z.datum
-  ) n order by n.cas, n.datum limit 10;
+  ) n order by n.cas, n.datum limit 100;
 $$;
 
 -- Hra (role anon) smí volat jen tyhle čtyři funkce.

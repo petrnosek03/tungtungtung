@@ -339,7 +339,11 @@ dialog td {
 
 #seznam-zebricku {
   margin: 0;
-  padding-left: 1.8rem;
+  padding-left: 2.6rem; /* místo i pro třímístné pořadí */
+  padding-right: 0.8rem;
+  max-height: 55vh;     /* dlouhý seznam se posouvá kolečkem */
+  overflow-y: auto;
+  scrollbar-color: #8f5b2e transparent;
 }
 
 #seznam-zebricku li {
@@ -350,7 +354,7 @@ dialog td {
 /* Věta místo seznamu (načítá se, prázdno) – bez pořadového čísla. */
 #seznam-zebricku .veta {
   list-style: none;
-  margin-left: -1.8rem;
+  margin-left: -2.6rem;
   border-bottom: none;
 }
 
