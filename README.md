@@ -1,4 +1,6 @@
-# TungTungTung.cz
+# Dobrodružství Tung Tung Tung Sahura
+
+**Hrát: https://tungtungtung.cz** (počítač, klávesnice a myš)
 
 Prohlížečová 2D plošinovka s boss souboji. Hlavní postava Tung Tung Tung Sahur
 bojuje baseballovou pálkou proti brainrot bossům. Každý boss má sadu
@@ -9,6 +11,10 @@ Brr Brr Patapim → Ballerina Cappuccina), čas běží přes celý běh. Život
 se mezi bossy nedoplňují – po poraženém bossovi +1. Po prohře jde
 zkusit znovu toho samého bosse. U prvního je to nový běh (3 životy, čas
 od nuly), u dalších začne Sahur jen se dvěma životy a čas běží dál.
+
+Nejlepší časy se zapisují do online žebříčku společného pro všechny hráče
+(databáze Supabase). Server si sám měří každý souboj a nemožně rychlé
+běhy nezapíše.
 
 Napsáno v čistém JavaScriptu (Canvas 2D, ES moduly), bez frameworků
 a bez build kroku. Kód je podrobně komentovaný česky.
@@ -25,7 +31,7 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | S | skrčení |
 | S + W | seskok z plošiny |
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
-| pravé tlačítko myši | použití zařízení (raketa z RPG, mýdlo) |
+| pravé tlačítko myši | použití zařízení (raketa z RPG, mýdlo, mléko) |
 
 Míčky Sahur odpaluje pálkou automaticky, jednou za sekundu.
 
@@ -61,7 +67,7 @@ js/svet.js      aréna: seznam bossů, plošiny, míčky, boss, střely bosse a 
 js/boss.js      společný základ bossů (výběr útoků, vztek, zásahy, zařízení)
 js/plosina.js   plošina (i pohyblivá – nese hráče, který na ní stojí)
 js/predmety.js  padající předmět se zařízením (společné pro RPG, mýdlo i mléko)
-js/prostredi.js pozadí arén: letiště a les
+js/prostredi.js pozadí arén: letiště, les a bálový sál
 js/mic.js       baseballový míček
 js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
@@ -73,7 +79,7 @@ js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porá�
 js/zebricek.js  jméno hráče a online žebříček (Supabase)
 databaze/zebricek.sql  tabulky, funkce a anticheat žebříčku
 js/bombardiro/  boss Bombardiro Crocodilo
-  bombardiro.js   boss: výběr útoků (náhodně z dostupných), vztek, zásahy
+  bombardiro.js   boss: jeho útoky, ústí hlavní, sestřelení
   kresba.js       vzhled letadla-krokodýla a bomby
   pohyb.js        plynulé animace, kouř, prach, nábojnice (jen pro oko)
   rozpad.js       konec Bombardira – exploze a dvě půlky letadla
@@ -116,20 +122,27 @@ favicon.svg     ikona webu
 
 ## Bossové: jak vybírají útoky
 
-Útoky se losují náhodně z těch, které boss zrovna umí, ale nikdy ne
-žádný ze dvou posledních – tři útoky po sobě jsou vždy různé. Každý boss má dvě fáze: normální a zuřivou (pod
-polovinou životů) – kratší pauzy, víc opakování a nové útoky. Stejně
-čeká i útok kvůli zařízení (raketa → nálet, mýdlo → přeběh, mléko → káva).
+Útoky se střídají v kolech jako zamíchané karty: každý přijde jednou
+v náhodném pořadí, pak se zamíchá znovu. Tři útoky po sobě jsou vždy různé.
+Každý boss má dvě fáze: normální a zuřivou (pod polovinou životů) –
+kratší pauzy, těžší útoky a nové kolo.
+
+Přednost mají útoky kvůli zařízení (raketa → nálet, mýdlo → přeběh,
+mléko → káva) a valčík, kterým začíná zuřivost Balleriny. Káva a povodeň
+chodí jen občas.
+
+Míček ubere 5 životů. Životy bossů (140 / 220 / 210) jsou spočítané tak,
+aby každý souboj trval asi 50 s.
 
 Bossové nejdou trefit kdykoli – každý má „okna“:
 - **Bombardiro** létá vysoko; trefit jde hlavně po střemhlavém pádu nebo sestřelení.
 - **Patapim** je na zemi a trefit jde skoro pořád (kromě seskoku – to je mimo
-  obrazovku), má proto víc životů. Větší poškození bere, když trčí zaseknutý
-  po seskoku, je omámený po nárazu do zdi nebo leží.
+  obrazovku a povodně, kdy ho chrání bublina), má proto víc životů.
 - **Ballerina** tančí na zemi, ale často klouže a skáče. Sál je potemnělý
   a svítí na ni reflektor; rozsvítí se, jen když se jí po mléku motá hlava.
 
-Každý boss má své zařízení, které padá do arény při ztrátě životů:
+Každý boss má své zařízení, které padá do arény při ztrátě životů
+a ubere mu desetinu životů:
 - **RPG** (Bombardiro) – raketa ho sestřelí; dokud ji Sahur drží, létá Bombardiro
   častěji náletem.
 - **Mýdlo** (Patapim) – Sahur ho položí na zem; když na něj Patapim šlápne
@@ -151,11 +164,12 @@ do žebříčku):
 - `?boss=2` – začne rovnou druhým bossem (`?boss=3` třetím),
 - `?zivoty=30` – boss začne s 30 % životů.
 
-## Roadmapa
+## Stav
 
-- [x] **Fáze 0** – repozitář, hosting, herní smyčka, pohyb obdélníku
-- [x] **Fáze 1** – kompletní ovládání (skrčení, kotoul, střelba), plošiny, životy
-- [ ] **Fáze 2** – první boss se vzorci útoků, výhra/prohra, nejlepší čas
-- [ ] **Fáze 3** – grafika první úrovně (cutout animace, pozadí, filmový filtr)
-- [ ] **Fáze 4** – menu, stav v URL a funkční historie prohlížeče, zadání a dokumentace
-- [ ] **Fáze 5** – další bossové, interaktivní prvky, cutscény, zvuk
+- [x] ovládání, plošiny, životy
+- [x] tři bossové se dvěma fázemi, zařízeními a scénkami
+- [x] grafika a animace kreslené kódem
+- [x] menu, pauza, online žebříček, vlastní doména
+- [ ] školní dokumentace
+
+Autor: Petr Nosek
