@@ -10,13 +10,14 @@
 //   'prechod' – obraz ztmavne a rozsvítí se v aréně dalšího bosse,
 //   'pauza'   – Esc během souboje nebo úvodu: svět i čas stojí,
 //   'prohra'  – Sahurovi došly životy; svět stojí a čeká na tlačítko
-//               (znovu TENTÝŽ boss, čas běží dál, nebo menu),
+//               (znovu TENTÝŽ boss, nebo menu),
 //   'vyhra'   – poslední boss je poražen; čas se zapíše do žebříčku,
 //               svět stojí a čeká na tlačítko (nový běh, nebo menu).
 // Při pauze, prohře a výhře visí přes plátno dřevěná deska (deska.js).
 //
 // Hra je "boss rush": bossové jdou po sobě (BOSSOVE ve svet.js).
-// Čas běhu se počítá celý – i pokusy, které skončily prohrou.
+// Čas běhu se počítá celý – i pokusy, které skončily prohrou. Jen
+// restart prvního bosse je nový běh, čas začne znovu od nuly.
 // Samotná logika žije v ostatních souborech.
 // =============================================================
 
@@ -285,7 +286,7 @@ function pokracuj() {
 function ukazProhru() {
   ukazDesku({
     nadpis: 'Sahur padl!',
-    text: `Čas běží dál: ${formatujCas(svet.cas)}`,
+    text: svet.poradi === 0 ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(svet.cas)}`,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
   });
@@ -325,7 +326,9 @@ function deskaReaguje() {
 function hrajZnovu() {
   if (!deskaReaguje()) return;
   schovejDesku();
-  if (stav === 'vyhra') {
+  if (stav === 'vyhra' || svet.poradi === 0) {
+    // U prvního bosse hráč ještě nic neporazil, restart je tedy nový
+    // běh s časem od nuly (jinak by se vyplatilo stránku načíst znovu).
     novaHra();
   } else {
     // Znovu TENTÝŽ boss; čas běhu pokračuje.
