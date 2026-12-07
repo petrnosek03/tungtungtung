@@ -6,7 +6,7 @@
 // Tady je jen to, čím je jiný:
 //   - zraňují jen jeho CHODIDLA (hitboxyDotyku) – tělo je vysoko
 //     a mezi nohama se dá proběhnout,
-//   - útoky (tovarna) se přidávají v zuřivosti (PATAPIM.utoky),
+//   - útoky (tovarna) jsou v zuřivosti těžší,
 //   - zařízení je mýdlo: dokud leží na zemi, je každý druhý útok
 //     přeběh; šlápne-li na něj, uklouzne (uklouznuti.js),
 //   - kresba: obr se skládá z dílů (chodidla, nohy, tělo, ruce,
@@ -102,7 +102,7 @@ export class Patapim extends Boss {
     super.zacniUtok(nazev, svet, hrac);
   }
 
-  /** Které útoky umí – v zuřivosti přibudou další. */
+  /** Které útoky umí (povodeň jen někdy – viz konstruktor). */
   dostupneUtoky() {
     const uzBylaPovoden = this.zurivy ? this.povodenPod : this.povodenNad;
     if (uzBylaPovoden || this.utokuOdPovodne < POVODEN.odstup) {
@@ -236,7 +236,7 @@ export class Patapim extends Boss {
   }
 
   /**
-   * Šlápl na mýdlo: přeruší útok, ubere si pětinu životů a padne.
+   * Šlápl na mýdlo: přeruší útok, ubere si desetinu životů a padne.
    * Jede-li zrovna (přeběh), ještě kus ujede po mýdle.
    */
   uklouzni(svet) {

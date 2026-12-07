@@ -95,7 +95,7 @@ export const BOMBARDIRO = {
   // sama zvětší (viz vykresli v bombardiro.js).
   sirka: 330,
   vyska: 150,
-  zivoty: 150,
+  zivoty: 160,
   klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
   klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
   pauzaNaZacatku: 0.6,     // s – než zaútočí poprvé (po úvodní scénce)
@@ -259,7 +259,7 @@ export const STREMHLAV = {
 // Když boss klesne na 55 % životů, spadne do arény RPG (jen jednou)
 // (kolem středu arény). Kdo ho sebere, má jednu raketu: pravé tlačítko
 // ji odpálí šikmo nahoru a boss hned po současném útoku letí nálet.
-// Zásah raketou ubere čtvrtinu životů a bosse sestřelí na zem.
+// Zásah raketou ubere desetinu životů a bosse sestřelí na zem.
 // Mine-li raketa, vrátí se Sahurovi – spotřebuje se jen zásahem.
 export const RPG = {
   // Při jakém podílu životů bosse RPG spadne. Víc čísel = víc RPG
@@ -282,15 +282,14 @@ export const RAKETA = {
   // takže raketa trefí jen tehdy, když se letadla opravdu dotkne.
   polomer: 14,
   prodleva: 0.3,         // s – pauza mezi raketami (aby nešly spamovat)
-  podilPoskozeni: 0.25,  // kolik životů bosse ubere (čtvrtinu maxima)
+  podilPoskozeni: 0.1,   // kolik životů bosse ubere (desetinu maxima, jako každé zařízení)
 };
 
-// Sestřelený boss: spadne na zem, chvíli leží (bere víc poškození),
+// Sestřelený boss: spadne na zem, chvíli leží (snadný cíl),
 // pak vzlétne a pokračuje v útocích.
 export const SESTRELENI = {
   rychlostPadu: 2400,    // px/s
-  casNaZemi: 2.3,        // s – jak dlouho leží (odměna za trefu raketou; stihne se i druhá raketa)
-  poskozeniNaZemi: 1.5,  // násobek poškození, když leží (po raketě)
+  casNaZemi: 3.1,        // s – jak dlouho leží (odměna za trefu raketou; stihne se i druhá raketa)
   rychlostVzletu: 1800,  // px/s
   vyskaPoVzletu: 40,     // y, kam vzlétne
 };
@@ -319,7 +318,7 @@ export const BOMBA = {
 export const PATAPIM = {
   sirka: 300,           // šířka těla (chodidla ve stoje: 2 × 120 = 240)
   vyska: 440,           // od chodidel po vršek hlavy
-  zivoty: 220,          // víc než Bombardiro: je to obr a trefit jde skoro pořád
+  zivoty: 190,          // bossové postupně přitvrzují: 160 → 190 → 230
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
@@ -327,9 +326,10 @@ export const PATAPIM = {
   sirkaChodidla: 120,
   vyskaChodidla: 56,
   mezeraChodidel: 0,    // px mezi chodidly ve stoje (chodidla u sebe)
-  // Které útoky umí: normálně / v zuřivosti.
+  // Které útoky umí: normálně / v zuřivosti (stejné, ale těžší –
+  // např. kořeny po dvou a na konci past na kotoul).
   utoky: [
-    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden'],
+    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
     ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
   ],
 };
@@ -370,7 +370,7 @@ export const PREBEH = {
 // Každá vlna kapek dopadne naráz; další vlna padá do mezer té
 // minulé – je potřeba se přesunout. Místa dopadu jsou vidět předem.
 export const OTREPANI = {
-  chveni: 0.45,               // s – třese se (varování)
+  chveni: 0.7,                // s – třese se (varování)
   pocetVln: [3, 4],
   rozestup: [150, 130],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
@@ -477,11 +477,10 @@ export const MYDLO = {
 };
 
 export const UKLOUZNUTI = {
-  podilPoskozeni: 0.2,      // pád ubere pětinu životů
+  podilPoskozeni: 0.1,      // pád ubere desetinu životů
   skluz: 0.3,               // s – ujíždí po mýdle
   pad: 0.35,                // s – padá na záda
-  lezi: 2.4,                // s – leží (Sahur stihne o míček víc)
-  poskozeniVLeze: 1.5,      // násobek poškození vleže (po mýdle)
+  lezi: 3.2,                // s – leží (asi na 3 míčky)
   vstavani: 0.45,           // s
 };
 
@@ -511,7 +510,7 @@ export const SCENKY_PATAPIM = {
 export const BALLERINA = {
   sirka: 140,           // obdélník pro míčky (tutu je nejširší místo)
   vyska: 330,           // od špičky po pěnu v šálku
-  zivoty: 260,          // finální boss – nejvíc ze všech
+  zivoty: 230,          // finální boss – nejvíc ze všech
   startX: 980,          // střed, kde stojí na začátku
   pauzaNaZacatku: 0.6,
   pauzaMeziUtoky: [0.2, 0.06],
@@ -703,7 +702,7 @@ export const MLEKO = {
   podilPoskozeni: 0.1,      // ubere desetinu životů
   drzeni: 2.2,              // s – s mlékem stojí hladina u stropu déle (čas ho vylít)
   beleni: 0.6,              // s – mléko teče a káva bělá
-  omameni: 1.3,             // s po zmizení kostek (dopad ≈ 0,45 s + jeden míček)
+  omameni: 2.1,             // s po zmizení kostek (dopad ≈ 0,45 s, pak 1–2 míčky)
 };
 
 // Bálový sál: co se v něm hýbe (viz ballerina/sal.js).

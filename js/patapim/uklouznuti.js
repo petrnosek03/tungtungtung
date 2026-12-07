@@ -5,7 +5,7 @@
 // když skončí), takže ho boss "provádí" stejně jako útoky.
 //   'skluz'    – jel-li (přeběh), ještě kus ujede po mýdle,
 //   'pad'      – padá na záda (otáčí se kolem bodu mezi chodidly),
-//   'lezi'     – leží a bere dvojnásobné poškození; chodidla nezraňují,
+//   'lezi'     – leží (snadný cíl); chodidla nezraňují,
 //   'vstavani' – zvedne se a útočí dál.
 // =============================================================
 
@@ -68,7 +68,6 @@ export class Uklouznuti {
       if (this.cas === 0) {
         boss.naklon = cil;
         boss.lezi = true;
-        boss.nasobicPoskozeni = UKLOUZNUTI.poskozeniVLeze;
         svet.otres = 0.3;
         this.faze = 'lezi';
         this.cas = UKLOUZNUTI.lezi;
@@ -80,7 +79,6 @@ export class Uklouznuti {
       if (this.cas === 0) {
         this.faze = 'vstavani';
         this.cas = UKLOUZNUTI.vstavani;
-        boss.nasobicPoskozeni = 1;
         boss.bublina = null;
       }
       return false;

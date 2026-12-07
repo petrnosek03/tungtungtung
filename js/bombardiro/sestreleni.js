@@ -4,7 +4,7 @@
 // Není to útok, ale používá stejné rozhraní (aktualizuj vrací true,
 // když skončí), takže ho boss "provádí" stejně jako útoky.
 //   'pad'   – zřítí se na zem (točí se),
-//   'lezi'  – chvíli leží a bere víc poškození,
+//   'lezi'  – chvíli leží (snadný cíl),
 //   'vzlet' – vzlétne zpátky nahoru a útočí dál.
 // Po celou dobu boss nezraňuje dotykem – je vyřazený z boje.
 // =============================================================
@@ -30,7 +30,6 @@ export class Sestreleni {
         this.faze = 'lezi';
         this.cas = SESTRELENI.casNaZemi;
         boss.naklon = 0.15; // leží trochu nakřivo
-        boss.nasobicPoskozeni = SESTRELENI.poskozeniNaZemi;
       }
       return false;
     }
@@ -40,7 +39,6 @@ export class Sestreleni {
       if (this.cas === 0) {
         this.faze = 'vzlet';
         boss.naklon = 0;
-        boss.nasobicPoskozeni = 1;
       }
       return false;
     }

@@ -16,7 +16,6 @@ export const VYRAZY = {
   nadsena: { oci: 'otevrene', pusa: 'smich', oboci: 0 },           // skok
   fouka: { oci: 'stesti', pusa: 'fouka', oboci: 0 },               // bubliny
   zasnena: { oci: 'zavrene', pusa: 'usmev', oboci: 0 },            // valčík, poklona
-  bolest: { oci: 'zmacknute', pusa: 'o', oboci: 0 },               // zásah míčkem
   omamena: { oci: 'spiraly', pusa: 'o', oboci: 0 },                // mléko v kávě
   vydesena: { oci: 'otevrene', pusa: 'smutna', oboci: -1 },        // prohrává
   omdleva: { oci: 'zavrene', pusa: 'o', oboci: -0.8 },
@@ -78,13 +77,6 @@ function kresliOko(ctx, druh, x, y, ven, pohledX, pohledY, zuriva) {
   if (druh === 'spiraly') { // omámená "@"
     ctx.lineWidth = 3;
     ctx.arc(x, y, 9, 0, Math.PI * 1.7);
-    ctx.stroke();
-    return;
-  }
-  if (druh === 'zmacknute') { // "> <"
-    ctx.moveTo(x + ven * 11, y - 9);
-    ctx.lineTo(x - ven * 8, y);
-    ctx.lineTo(x + ven * 11, y + 9);
     ctx.stroke();
     return;
   }

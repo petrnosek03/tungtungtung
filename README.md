@@ -87,7 +87,7 @@ js/patapim/     boss Brr Brr Patapim – lesní obr
   kamen.js        útok kámen – rychlé kutálející a skákající balvany
   povoden.js      útok povodeň – vlna vody, plovoucí kmeny (zachrání kterýkoli); obr je nezranitelný
   mydlo.js        mýdlo: předmět, položené mýdlo a jeho kreslení
-  uklouznuti.js   uklouzne na mýdle – pád na záda, leží (1,5× poškození)
+  uklouznuti.js   uklouzne na mýdle – pád na záda, leží (snadný cíl)
   scenky.js       úvod (seskočí do arény, "!!!") a porážka (padne jako strom)
 js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   ballerina.js    boss: kresba z dílů (šálek místo hlavy), pózy, klouzání, finále (tma + reflektor)

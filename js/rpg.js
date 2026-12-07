@@ -8,7 +8,7 @@
 //      a boss musí hned po současném útoku letět nálet.
 //   3) Pravým tlačítkem ji Sahur odpálí šikmo nahoru (viz hrac.js).
 //      Když mine, vrátí se mu (viz svet.js) – spotřebuje se jen trefou.
-//      Zásah ubere čtvrtinu životů a bosse sestřelí (viz svet.js).
+//      Zásah ubere desetinu životů a bosse sestřelí (viz svet.js).
 // =============================================================
 
 import { RPG, RAKETA, SIRKA_PLATNA, BARVY } from './config.js';
