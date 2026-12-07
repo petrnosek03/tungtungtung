@@ -1,5 +1,5 @@
 // =============================================================
-// smycka.js – herní smyčka (srdce každé hry)
+// smycka.js – herní smyčka: 60 kroků za sekundu
 // =============================================================
 // Každá hra dělá pořád dokola dvě věci:
 //   1) AKTUALIZUJ – posuň postavy, spočítej kolize, odečti životy…
