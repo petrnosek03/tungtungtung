@@ -194,9 +194,17 @@ export class Kapka {
     const r = OTREPANI.polomer;
     ctx.beginPath();
     ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(-r * 2, 0);
+    ctx.quadraticCurveTo(-r * 0.9, r * 0.7, -r * 2.1, 0);
+    ctx.quadraticCurveTo(-r * 0.9, -r * 0.7, 0, -r);
     ctx.closePath();
     ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Odlesk.
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = BARVY.vodaOkraj;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.55, -Math.PI * 0.6, 0);
     ctx.stroke();
     ctx.restore();
   }

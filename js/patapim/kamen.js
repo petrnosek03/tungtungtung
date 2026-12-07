@@ -204,26 +204,70 @@ export class Balvan {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    // Prach za kutálejícím se kamenem.
+    if (this.y >= UROVEN_PODLAHY - r - 4) {
+      ctx.fillStyle = BARVY.prach;
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.6 - i * 0.15;
+        ctx.beginPath();
+        ctx.arc(this.x - this.smer * (r * 0.6 + i * 19), UROVEN_PODLAHY - 8 - i * 4 - (Math.abs(this.x) % 9), 8 + i * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     ctx.translate(this.x, this.y);
     ctx.rotate(this.uhel);
-    ctx.fillStyle = BARVY.kamen;
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     // Hrbolatý kámen: mnohoúhelník s trochu různými poloměry.
-    ctx.beginPath();
     const body = [1, 0.9, 1, 0.85, 0.95, 1, 0.88, 0.97];
-    body.forEach((k, i) => {
-      const uhel = (i / body.length) * Math.PI * 2;
-      ctx.lineTo(Math.cos(uhel) * r * k, Math.sin(uhel) * r * k);
-    });
-    ctx.closePath();
+    const obrys = () => {
+      ctx.beginPath();
+      body.forEach((k, i) => {
+        const uhel = (i / body.length) * Math.PI * 2;
+        ctx.lineTo(Math.cos(uhel) * r * k, Math.sin(uhel) * r * k);
+      });
+      ctx.closePath();
+    };
+    obrys();
+    ctx.fillStyle = BARVY.kamen;
     ctx.fill();
-    ctx.stroke();
-    // Prasklina na kameni (je na ní vidět, že se točí).
+    ctx.save();
+    ctx.clip();
+    // Stín zůstává dole, i když se kámen točí (proto otočení zpátky).
+    ctx.save();
+    ctx.rotate(-this.uhel);
+    ctx.fillStyle = BARVY.kamenTmavy;
     ctx.beginPath();
-    ctx.moveTo(-r * 0.4, -r * 0.2);
-    ctx.lineTo(0, r * 0.1);
-    ctx.lineTo(r * 0.3, -r * 0.3);
+    ctx.rect(-r, -r, 2 * r, 2 * r);
+    ctx.arc(-r * 0.2, -r * 0.3, r * 1.02, 0, Math.PI * 2, true);
+    ctx.fill();
+    ctx.restore();
+    // Čepice z mechu – je na ní vidět, že se kámen točí.
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.1, -r * 0.35);
+    for (let i = 0; i < 4; i++) ctx.quadraticCurveTo(r * (-0.8 + i * 0.5), r * (i % 2 ? -0.05 : 0.1), r * (-0.55 + i * 0.5), -r * 0.4);
+    ctx.lineTo(r, -r * 1.2);
+    ctx.lineTo(-r, -r * 1.2);
+    ctx.closePath();
+    ctx.fillStyle = BARVY.mech;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 3.5;
+    obrys();
+    ctx.stroke();
+    // Prasklina.
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.35, r * 0.75);
+    ctx.lineTo(-r * 0.1, r * 0.45);
+    ctx.lineTo(-r * 0.2, r * 0.25);
+    ctx.moveTo(-r * 0.1, r * 0.45);
+    ctx.lineTo(r * 0.2, r * 0.4);
     ctx.stroke();
     ctx.restore();
   }

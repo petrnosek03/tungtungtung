@@ -11,6 +11,7 @@
 
 import { SISKY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { vykresliListek } from './kresba.js';
 
 /**
  * Náhodná místa dopadu jedné vlny (šišky i kapky z otřepání).
@@ -144,22 +145,40 @@ export class Siska {
     } else {
       ctx.globalAlpha = this.dohasinani / 0.3;
     }
-    // Šiška: hnědý ovál se šupinami (čárky).
+    // Šiška: řady šupin odspodu nahoru (každá řada překrývá tu pod ní).
     ctx.translate(this.x, this.y);
-    ctx.fillStyle = BARVY.siska;
+    ctx.rotate(Math.sin(this.cas * 9 + this.x) * 0.22); // ve vzduchu se kolébá
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.75, r, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, r * 0.78, r * 1.05, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.siskaTmava;
     ctx.fill();
     ctx.stroke();
-    ctx.beginPath();
-    for (let y = -r * 0.5; y <= r * 0.5; y += r * 0.5) {
-      ctx.moveTo(-r * 0.6, y);
-      ctx.lineTo(0, y + 6);
-      ctx.lineTo(r * 0.6, y);
+    ctx.lineWidth = 2;
+    ctx.fillStyle = BARVY.siska;
+    for (const [y, pul, pocet] of [[0.78, 0.45, 2], [0.4, 0.8, 3], [-0.02, 0.88, 4], [-0.44, 0.75, 3]]) {
+      const sirka = (2 * pul * r) / pocet;
+      for (let i = 0; i < pocet; i++) {
+        const x = -pul * r + i * sirka;
+        ctx.beginPath();
+        ctx.moveTo(x, (y - 0.35) * r);
+        ctx.quadraticCurveTo(x, y * r, x + sirka / 2, (y + 0.25) * r);
+        ctx.quadraticCurveTo(x + sirka, y * r, x + sirka, (y - 0.35) * r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
+    // Stopka s lístkem.
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(2, -r * 1.35);
     ctx.stroke();
+    ctx.lineWidth = 2;
+    vykresliListek(ctx, 11, -r * 1.3, -0.4, BARVY.mech);
     ctx.restore();
   }
 }

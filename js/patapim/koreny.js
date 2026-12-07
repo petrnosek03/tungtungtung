@@ -19,6 +19,7 @@
 
 import { KORENY, KOTOUL, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { vykresliListek } from './kresba.js';
 
 export class Koreny {
   constructor() {
@@ -182,10 +183,16 @@ export class Koren {
     // Prasklina v zemi: klikatá čára, která se s časem prodlužuje.
     if (this.faze === 'prasklina') {
       const postup = 1 - this.cas / this.varovani;
+      const delka = pul * 1.6 * (0.4 + postup * 0.6);
+      // Hlína se nad prasklinou zvedá a třese.
+      ctx.fillStyle = BARVY.hlina;
+      ctx.beginPath();
+      ctx.ellipse(this.x + Math.sin(this.cas * 70) * 2, UROVEN_PODLAHY + 2, pul, 4 + postup * 10, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.strokeStyle = BARVY.znacka;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      const delka = pul * 1.6 * (0.4 + postup * 0.6);
       ctx.moveTo(this.x - delka, UROVEN_PODLAHY + 2);
       ctx.lineTo(this.x - delka / 3, UROVEN_PODLAHY + 8);
       ctx.lineTo(this.x, UROVEN_PODLAHY + 1);
@@ -195,20 +202,64 @@ export class Koren {
       ctx.restore();
       return;
     }
-    // Kořen: hrbolatý sloup do špičky.
-    const vrch = UROVEN_PODLAHY - this.vyska;
-    ctx.fillStyle = BARVY.koren;
+    // Kořen se celý vysouvá ze země (co je pod ní, není vidět).
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(this.x - pul, UROVEN_PODLAHY);
-    ctx.lineTo(this.x - pul * 0.7, vrch + this.vyska * 0.5);
-    ctx.lineTo(this.x - pul * 0.9, vrch + this.vyska * 0.3);
-    ctx.lineTo(this.x, vrch);
-    ctx.lineTo(this.x + pul * 0.8, vrch + this.vyska * 0.35);
-    ctx.lineTo(this.x + pul * 0.6, vrch + this.vyska * 0.6);
-    ctx.lineTo(this.x + pul, UROVEN_PODLAHY);
+    ctx.rect(this.x - 90, 0, 180, UROVEN_PODLAHY);
+    ctx.clip();
+    ctx.translate(this.x, UROVEN_PODLAHY + KORENY.vyska - this.vyska);
+    ctx.scale(this.x % 2 < 1 ? 1 : -1, 1); // ať nejsou všechny stejné
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const V = -KORENY.vyska;
+    // Postranní výhonky.
+    for (const [barva, tloustka] of [[BARVY.hracObrys, 13], [BARVY.koren, 7]]) {
+      ctx.strokeStyle = barva;
+      ctx.lineWidth = tloustka;
+      ctx.beginPath();
+      ctx.moveTo(8, V * 0.5);
+      ctx.quadraticCurveTo(26, V * 0.55, 25, V * 0.68);
+      ctx.moveTo(-10, V * 0.3);
+      ctx.quadraticCurveTo(-27, V * 0.35, -26, V * 0.46);
+      ctx.stroke();
+    }
+    // Zkroucený trn do špičky.
+    ctx.beginPath();
+    ctx.moveTo(-pul, 0);
+    ctx.bezierCurveTo(-pul * 0.7, V * 0.2, -pul * 1.05, V * 0.38, -pul * 0.5, V * 0.55);
+    ctx.bezierCurveTo(-pul * 0.1, V * 0.72, -pul * 0.6, V * 0.85, 0, V);
+    ctx.bezierCurveTo(pul * 0.2, V * 0.84, pul * 0.65, V * 0.72, pul * 0.5, V * 0.52);
+    ctx.bezierCurveTo(pul * 0.35, V * 0.35, pul * 0.95, V * 0.22, pul, 0);
     ctx.closePath();
+    ctx.fillStyle = BARVY.koren;
     ctx.fill();
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 3.5;
     ctx.stroke();
+    // Světlá vlákna kůry.
+    ctx.strokeStyle = BARVY.korenSvetly;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-pul * 0.4, V * 0.05);
+    ctx.bezierCurveTo(-pul * 0.3, V * 0.25, -pul * 0.6, V * 0.38, -pul * 0.15, V * 0.55);
+    ctx.quadraticCurveTo(pul * 0.15, V * 0.7, 0, V * 0.83);
+    ctx.moveTo(pul * 0.45, V * 0.06);
+    ctx.quadraticCurveTo(pul * 0.35, V * 0.22, pul * 0.1, V * 0.36);
+    ctx.stroke();
+    // Lístky na výhoncích.
+    ctx.strokeStyle = BARVY.hracObrys;
+    ctx.lineWidth = 2;
+    vykresliListek(ctx, 25, V * 0.7, -1.2, BARVY.mechSvetly);
+    vykresliListek(ctx, -26, V * 0.48, -2, BARVY.mech);
+    ctx.restore();
+    // Rozházená hlína u země.
+    ctx.fillStyle = BARVY.hlina;
+    for (const [dx, r] of [[-28, 9], [-10, 7], [10, 8], [28, 9]]) {
+      ctx.beginPath();
+      ctx.arc(this.x + dx, UROVEN_PODLAHY + 2, r, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }

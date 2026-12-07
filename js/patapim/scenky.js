@@ -9,6 +9,7 @@
 
 import { SCENKY, SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
+import { vykresliListek } from './kresba.js';
 
 const S = SCENKY_PATAPIM;
 
@@ -137,6 +138,7 @@ export class PorazkaPatapima {
     // Padne na stranu, kde Sahur NENÍ.
     const sahurVlevo = hrac.x + hrac.sirka / 2 < SIRKA_PLATNA / 2;
     this.strana = sahurVlevo ? 1 : -1;
+    boss.smer = -this.strana; // kouká na Sahura → padne na záda
 
     // Sahur: konec kotoulu, blikání a zařízení – ať je ve scénce vidět.
     if (hrac.casKotoulu > 0) {
@@ -293,15 +295,11 @@ function aktualizujListi(listi, dt) {
 
 function vykresliListi(ctx, listi) {
   ctx.save();
-  ctx.fillStyle = BARVY.trava;
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 1.5;
   for (const list of listi) {
     ctx.globalAlpha = Math.min(list.zivot, 1);
-    ctx.beginPath();
-    ctx.ellipse(list.x, list.y, 9, 4, Math.sin(list.faze), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    vykresliListek(ctx, list.x, list.y, Math.sin(list.faze), BARVY.mechSvetly);
   }
   ctx.restore();
 }

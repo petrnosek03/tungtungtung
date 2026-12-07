@@ -15,6 +15,7 @@
 
 import { POVODEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { vykresliListek } from './kresba.js';
 import { prekryvaji } from '../kolize.js';
 import { Plosina } from '../plosina.js';
 
@@ -177,10 +178,21 @@ export class Voda {
     if (this.faze === 'vzdouvani') {
       // Potok u pravé zdi se vzdouvá: vlnící se hrb vody.
       const vyska = 20 + this.casVzdouvani * 30 + Math.abs(Math.sin(this.casVzdouvani * 16)) * 14;
-      ctx.fillStyle = BARVY.voda;
       ctx.beginPath();
       ctx.ellipse(SIRKA_PLATNA, UROVEN_PODLAHY, 140, vyska, 0, Math.PI, Math.PI * 2);
+      ctx.fillStyle = BARVY.voda;
       ctx.fill();
+      ctx.strokeStyle = BARVY.vodaOkraj;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // Cákance nad hrbem vody.
+      ctx.fillStyle = BARVY.vodaOkraj;
+      for (let i = 0; i < 6; i++) {
+        const t = (this.casVzdouvani * 2.4 + i / 6) % 1;
+        ctx.beginPath();
+        ctx.arc(SIRKA_PLATNA - 15 - i * 20 - t * 14, UROVEN_PODLAHY - vyska * 0.7 - Math.sin(t * Math.PI) * 46, 5 - t * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       return;
     }
@@ -211,13 +223,50 @@ export class Voda {
     ctx.lineTo(SIRKA_PLATNA, UROVEN_PODLAHY);
     ctx.closePath();
     ctx.fill();
+    // Uvnitř tmavší spodní proud a světlé šmouhy, které ženou doleva.
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(30, 90, 150, 0.3)';
+    ctx.beginPath();
+    ctx.moveTo(this.celo + sraz * 0.6, UROVEN_PODLAHY);
+    for (let x = this.celo + sraz * 0.6; x <= SIRKA_PLATNA + 20; x += 20) ctx.lineTo(x, y + this.hladina * 0.5 + Math.sin(x / 45 + this.cas * 11) * 5);
+    ctx.lineTo(SIRKA_PLATNA + 20, UROVEN_PODLAHY);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217, 238, 249, 0.65)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const x = SIRKA_PLATNA + 60 - ((i * 173 + this.cas * 620) % (SIRKA_PLATNA + 120));
+      const yy = y + 16 + ((i * 13) % 36);
+      ctx.moveTo(x, yy);
+      ctx.quadraticCurveTo(x + 18, yy - 5, x + 40, yy);
+    }
+    ctx.stroke();
+    ctx.restore();
     // Světlý okraj: po svahu čela a dál po hladině (pěna).
     ctx.strokeStyle = BARVY.vodaOkraj;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
     ctx.beginPath();
     for (const [x, yy] of svah) ctx.lineTo(x, yy);
     for (let x = vrchCela; x <= SIRKA_PLATNA; x += 20) ctx.lineTo(x, y + vlnka(x));
     ctx.stroke();
+    // Bublající pěna na čele a kapky, které před ním odletují.
+    if (this.faze === 'prival' && this.celo > 0) {
+      ctx.fillStyle = BARVY.vodaOkraj;
+      svah.forEach(([x, yy], i) => {
+        ctx.beginPath();
+        ctx.arc(x + 4, yy + 2, 6 + (i % 3) * 3 + Math.sin(this.cas * 20 + i * 2) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      for (let i = 0; i < 6; i++) {
+        const t = (this.cas * 3 + i / 6) % 1;
+        ctx.beginPath();
+        ctx.arc(this.celo + sraz - t * 70, y - Math.sin(t * Math.PI) * (18 + i * 5), 4.5 - t * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 }
@@ -274,24 +323,51 @@ export class Kmen extends Plosina {
 
   vykresli(ctx) {
     ctx.save();
-    // Kmen: hnědý zaoblený obdélník, na čele letokruhy.
-    ctx.fillStyle = BARVY.kmen;
     ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(this.x, this.y, this.sirka, this.vyska, this.vyska / 2);
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const { x, y, sirka, vyska } = this;
+    // Kmen: kůra se světlým pruhem nahoře (tam se stojí) a stínem dole.
+    const tvar = () => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, sirka, vyska, vyska / 2);
+    };
+    tvar();
+    ctx.fillStyle = BARVY.kmen;
     ctx.fill();
-    ctx.stroke();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = BARVY.kmenSvetly;
+    ctx.fillRect(x, y, sirka, 7);
+    ctx.fillStyle = BARVY.kmenTmavy;
+    ctx.fillRect(x, y + vyska - 7, sirka, 7);
+    ctx.strokeStyle = BARVY.kmenTmavy;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(this.x + this.vyska / 2, this.y + this.vyska / 2, this.vyska / 4, this.vyska / 3, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    // Kůra: pár čárek.
-    ctx.beginPath();
-    for (let x = this.x + 30; x < this.x + this.sirka - 15; x += 28) {
-      ctx.moveTo(x, this.y + 6);
-      ctx.lineTo(x + 12, this.y + 8);
+    for (const [dx, dy, d] of [[34, 10, 16], [58, 13, 12], [44, 16, 10], [76, 10, 12]]) {
+      ctx.moveTo(x + dx, y + dy);
+      ctx.lineTo(x + dx + d, y + dy);
     }
     ctx.stroke();
+    ctx.restore();
+    tvar();
+    ctx.stroke();
+    // Řez s letokruhy.
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x + 11, y + vyska / 2, 9, vyska / 2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = BARVY.hracRez;
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = BARVY.kmenTmavy;
+    ctx.beginPath();
+    ctx.ellipse(x + 11, y + vyska / 2, 4.5, vyska / 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Výhonek s lístkem z boku.
+    ctx.strokeStyle = BARVY.hracObrys;
+    vykresliListek(ctx, x + sirka + 6, y + 5, -0.5, BARVY.mech);
     ctx.restore();
   }
 }

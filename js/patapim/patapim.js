@@ -9,9 +9,8 @@
 //   - útoky (tovarna) jsou v zuřivosti těžší,
 //   - zařízení je mýdlo: dokud leží na zemi, je každý druhý útok
 //     přeběh; šlápne-li na něj, uklouzne (uklouznuti.js),
-//   - kresba: obr se skládá z dílů (chodidla, nohy, tělo, ruce,
-//     hlava), které útoky ovládají přes "animační" vlastnosti
-//     (drep, mezera, naklon, ruka, zvednutiNohy…).
+//   - kresba (kresba.js, pohyb.js): útoky ji ovládají přes
+//     "animační" vlastnosti (drep, mezera, naklon, ruka, zvednutiNohy…).
 //
 // Souřadnice: x, y je levý horní roh obdélníku sirka × vyska, jako
 // u všech objektů. Kreslí se ale od STŘEDU MEZI CHODIDLY u země
@@ -32,6 +31,8 @@ import { Koreny } from './koreny.js';
 import { Kamen } from './kamen.js';
 import { Povoden } from './povoden.js';
 import { Uklouznuti } from './uklouznuti.js';
+import { Pohyb } from './pohyb.js';
+import { vykresliObra } from './kresba.js';
 
 // "Továrna" na útoky: název → funkce, která vytvoří nový objekt útoku.
 const TOVARNA_UTOKU = {
@@ -54,6 +55,7 @@ export class Patapim extends Boss {
     this.jmeno = 'BRR BRR PATAPIM';
     this.plneJmeno = 'Brr Brr Patapim'; // na konečné obrazovce
     this.prostredi = 'les';
+    this.pohyb = new Pohyb(); // houpání nosu, ruce… (jen kresba)
     // Povodeň (voda + klády) přijde nejvýš jednou za fázi: jednou nad
     // polovinou životů a jednou pod ní – a nikdy ne krátce po sobě.
     this.povodenNad = false;
@@ -268,206 +270,10 @@ export class Patapim extends Boss {
   // Kresba
   // ------------------------------------------------------------
 
-  /**
-   * Nakreslí obra z dílů. Počátek souřadnic je bod mezi chodidly
-   * u země, osa y jde nahoru do záporných čísel (hlava je na -440).
-   * @param {CanvasRenderingContext2D} ctx
-   */
+  /** Obr (kresba.js), vodní bublina a text nad hlavou. */
   vykresli(ctx) {
-    const zasazen = this.casZasahu > 0;
-    const mech = zasazen ? BARVY.patapimZasah : BARVY.mech;
-    const mechTmavy = zasazen ? BARVY.patapimZasah : BARVY.mechTmavy;
-    const kuze = zasazen ? BARVY.patapimZasah : BARVY.kuze;
-    const s = this.smer;
-    // Podřep: tělo i hlava jdou dolů, nohy se "zkrátí".
-    const dolu = this.drep * 50;
-    // Třesení a kolébání – jen kresba.
-    const tresX = this.chveni > 0 ? Math.sin(this.cas * 70) * this.chveni : 0;
-    const kolebani = this.kolebani * 0.06;
-
-    // Když se obr naklání (padá, leží), otáčí se kolem bodu mezi
-    // chodidly. Spodní chodidlo by se pak zavrtalo do země – proto
-    // ho úměrně náklonu zvedneme (vleže o půl rozpětí chodidel).
-    const zvednuti = Math.abs(Math.sin(this.naklon)) * this.rozpetiChodidel / 2;
-    ctx.save();
-    ctx.translate(this.stredX + tresX, this.spodek - zvednuti);
-    ctx.rotate(this.naklon);
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
-
-    const chodidla = this.chodidla.map((ch) => ({
-      // Převod do souřadnic kresby (vůči bodu mezi chodidly).
-      x: ch.x - this.stredX,
-      y: ch.y - this.spodek,
-      sirka: ch.sirka,
-      vyska: ch.vyska + this.zaseknuti,
-      strana: ch.strana,
-    }));
-
-    // --- Nohy: hruškovité – u boku tenké, dole mohutná lýtka ---
-    const bokY = -210 + dolu;
-    for (const ch of chodidla) {
-      const dole = ch.x + ch.sirka / 2;
-      const nahore = ch.strana * 40;
-      // Obrys nohy: bok (úzký) → lýtko (nejširší) → kotník.
-      const lytkoY = ch.y - 70;
-      ctx.beginPath();
-      ctx.moveTo(nahore - 16, bokY);
-      ctx.bezierCurveTo(nahore - 18, lytkoY - 60, dole - 86, lytkoY, dole - 44, ch.y + 12);
-      ctx.lineTo(dole + 44, ch.y + 12);
-      ctx.bezierCurveTo(dole + 86, lytkoY, nahore + 18, lytkoY - 60, nahore + 16, bokY);
-      ctx.closePath();
-      ctx.fillStyle = mech;
-      ctx.fill();
-      ctx.stroke();
-      // Pár tmavších chomáčů mechu (na stehně a na lýtku).
-      ctx.fillStyle = mechTmavy;
-      for (const [x, y, r] of [[-6, bokY + 40, 8], [14, lytkoY - 10, 11], [-20, lytkoY + 30, 9]]) {
-        ctx.beginPath();
-        ctx.arc((x > 0 ? dole : (dole + nahore) / 2) + x * ch.strana, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // --- Chodidla: velká, kožová, s prsty vpředu ---
-    for (const ch of chodidla) {
-      ctx.beginPath();
-      ctx.roundRect(ch.x, ch.y, ch.sirka, ch.vyska, [26, 26, 10, 10]);
-      ctx.fillStyle = kuze;
-      ctx.fill();
-      ctx.stroke();
-      // Pět prstů podél spodní hrany.
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath();
-        ctx.arc(ch.x + 14 + i * 23, ch.y + ch.vyska - 12, 11 - Math.abs(i - 2), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Bláto kolem zaseknutých chodidel.
-    if (this.zaseknuti > 0) {
-      ctx.fillStyle = BARVY.hlina;
-      for (const ch of chodidla) {
-        ctx.beginPath();
-        ctx.ellipse(ch.x + ch.sirka / 2, 0, ch.sirka / 2 + 16, this.zaseknuti + 6, 0, Math.PI, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Od boků nahoru se tělo kolébá (při běhu) kolem boků.
-    ctx.translate(0, bokY);
-    ctx.rotate(kolebani);
-    ctx.translate(0, -bokY);
-
-    // --- Ruce (za tělem): visí dolů, nebo jedna zvednutá ---
-    for (const strana of [-1, 1]) {
-      const ramenoX = strana * 66;
-      const ramenoY = -320 + dolu;
-      let rukaX = strana * 104;
-      let rukaY = -205 + dolu;
-      if (this.ruka !== null && this.ruka.strana === strana) {
-        // Zvednutá ruka: od visící polohy nahoru a do strany.
-        const z = this.ruka.zvednuti;
-        rukaX = strana * (104 + 50 * z);
-        rukaY = -205 + dolu - 200 * z;
-      }
-      ctx.beginPath();
-      ctx.moveTo(ramenoX, ramenoY);
-      ctx.lineTo(rukaX, rukaY);
-      ctx.lineWidth = 26;
-      ctx.strokeStyle = BARVY.hracObrys;
-      ctx.stroke();
-      ctx.lineWidth = 20;
-      ctx.strokeStyle = mech;
-      ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = BARVY.hracObrys;
-      ctx.beginPath();
-      ctx.arc(rukaX, rukaY, 17, 0, Math.PI * 2);
-      ctx.fillStyle = kuze;
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // --- Tělo: štíhlý mechový chumel (hlavní je hlava a nohy) ---
-    ctx.beginPath();
-    ctx.ellipse(0, -280 + dolu, 76, 92, 0, 0, Math.PI * 2);
-    ctx.fillStyle = mech;
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = mechTmavy;
-    for (const [x, y] of [[-36, -310], [24, -250], [42, -320], [-14, -228], [-48, -258]]) {
-      ctx.beginPath();
-      ctx.arc(x, y + dolu, 12, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // --- Hlava ---
-    const hlavaY = -370 + dolu;
-    // Chomáče mechu nahoře (vlasy).
-    ctx.fillStyle = mech;
-    for (const [x, y, r] of [[-60, -48, 26], [-25, -62, 28], [15, -64, 28], [52, -50, 26], [75, -25, 20], [-80, -22, 20]]) {
-      ctx.beginPath();
-      ctx.arc(x, hlavaY + y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, hlavaY, 90, 68, 0, 0, Math.PI * 2);
-    ctx.fillStyle = mech;
-    ctx.fill();
-    ctx.stroke();
-    // Obličej (kůže), trochu natočený ke směru pohledu.
-    const tvarX = s * 12;
-    ctx.beginPath();
-    ctx.ellipse(tvarX, hlavaY + 8, 58, 50, 0, 0, Math.PI * 2);
-    ctx.fillStyle = kuze;
-    ctx.fill();
-    ctx.stroke();
-    // Oči: bělmo a zornice posunutá ke směru pohledu.
-    for (const posun of [-24, 22]) {
-      ctx.beginPath();
-      ctx.arc(tvarX + posun, hlavaY - 10, 13, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.zuby;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(tvarX + posun + s * 5, hlavaY - 9, 5, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.hracObrys;
-      ctx.fill();
-    }
-    // Ústa – úsměv (omámený má pusu otevřenou).
-    ctx.beginPath();
-    if (this.omameny || this.lezi) {
-      ctx.ellipse(tvarX - s * 4, hlavaY + 36, 12, 9, 0, 0, Math.PI * 2);
-      ctx.fillStyle = BARVY.hracObrys;
-      ctx.fill();
-    } else {
-      ctx.arc(tvarX - s * 4, hlavaY + 24, 18, 0.2 * Math.PI, 0.8 * Math.PI);
-      ctx.stroke();
-    }
-    // Obří převislý nos – jeho poznávací znamení (kreslí se po ústech,
-    // ať je přes ně). Sahá daleko před obličej a visí přes pusu.
-    ctx.beginPath();
-    ctx.moveTo(tvarX - s * 10, hlavaY - 22);
-    ctx.quadraticCurveTo(tvarX + s * 105, hlavaY - 18, tvarX + s * 80, hlavaY + 46);
-    ctx.quadraticCurveTo(tvarX + s * 40, hlavaY + 66, tvarX + s * 6, hlavaY + 22);
-    ctx.closePath();
-    ctx.fillStyle = kuze;
-    ctx.fill();
-    ctx.stroke();
-
-    // Omámený: hvězdičky kolem hlavy.
-    if (this.omameny) {
-      ctx.fillStyle = BARVY.zablesk;
-      for (let i = 0; i < 3; i++) {
-        const uhel = this.cas * 6 + (i * Math.PI * 2) / 3;
-        vykresliHvezdu(ctx, Math.cos(uhel) * 85, hlavaY - 80 + Math.sin(uhel) * 14, 11);
-      }
-    }
-    ctx.restore();
+    this.pohyb.posun(this);
+    vykresliObra(ctx, this);
     if (this.bublinaVody > 0) this.vykresliBublinuVody(ctx);
 
     // Bublina s textem nad hlavou – kreslí se bez otočení (čitelná).
@@ -479,7 +285,7 @@ export class Patapim extends Boss {
       // Nad tělem: ve stoje nad hlavou, vleže nad ležícím tělem.
       const telo = this.hitboxMicku;
       const x = telo.x + telo.sirka / 2 + Math.sin(this.cas * 50) * 3;
-      ctx.fillText(this.bublina, x, telo.y - 18 + (this.lezi ? 0 : this.drep * 50));
+      ctx.fillText(this.bublina, x, telo.y - (this.lezi ? 30 : 50) + (this.lezi ? 0 : this.drep * 50));
       ctx.restore();
     }
   }
@@ -512,17 +318,4 @@ export class Patapim extends Boss {
     ctx.stroke();
     ctx.restore();
   }
-}
-
-/** Malá pěticípá hvězda (omámení). */
-function vykresliHvezdu(ctx, x, y, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const uhel = -Math.PI / 2 + (i * Math.PI) / 5;
-    const polomer = i % 2 === 0 ? r : r * 0.45;
-    ctx.lineTo(x + Math.cos(uhel) * polomer, y + Math.sin(uhel) * polomer);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
 }
