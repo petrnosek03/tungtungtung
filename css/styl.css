@@ -164,6 +164,24 @@ h2.deska,
 }
 
 /* --- Úvodní menu --- */
+/* Obrázek s postavami: dvě plátna přes celé menu, mezi nimi desky. */
+#menu-pozadi,
+#menu-popredi {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#menu-pozadi {
+  z-index: -2; /* pod deskami i provazy (ty mají -1) */
+}
+
+#menu-popredi {
+  z-index: 1;
+  pointer-events: none; /* kliknutí projde skrz na tlačítka */
+}
+
 #menu h2 {
   margin: calc(var(--j) * 4.5) 0 0;
   padding: calc(var(--j) * 0.8) calc(var(--j) * 4) calc(var(--j) * 1.2);

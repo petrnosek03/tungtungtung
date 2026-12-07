@@ -63,6 +63,7 @@ js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
 js/rozhrani.js  životy (míčky), životy bosse, formát času, prkno s nápisem
 js/deska.js     dřevěná deska: pauza (Esc), prohra, výhra
+js/menu.js      obrázek v úvodním menu (Sahur a bossové kolem dřevěných desek)
 js/rpg.js       RPG: předmět v aréně, raketa (zařízení na Bombardira)
 js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porážka
 js/zebricek.js  jméno hráče a žebříček dokončených běhů (zatím v prohlížeči)

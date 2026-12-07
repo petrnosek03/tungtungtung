@@ -3,7 +3,7 @@
 // =============================================================
 // Tento soubor načítá stránka index.html. Jeho úkolem je jen
 // "poskládat" hru z jednotlivých dílů a řídit, v jakém STAVU hra je:
-//   'menu'    – úvodní menu (HTML přes plátno); za ním se vznáší boss,
+//   'menu'    – úvodní menu (HTML a obrázek přes plátno, viz menu.js),
 //   'uvod'    – úvodní scénka bosse (svět stojí); souboj začne klávesou,
 //   'hra'     – normálně se hraje,
 //   'porazka' – scénka porážky bosse (čas už neběží; přeskočit jde až doběh),
@@ -29,6 +29,7 @@ import {
 } from './svet.js';
 import { vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
 import { pripravDesku, ukazDesku, schovejDesku } from './deska.js';
+import { nakresliMenu } from './menu.js';
 import { vykresliProstredi } from './prostredi.js';
 import { nactiZebricek, zapisBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
@@ -145,8 +146,7 @@ function aktualizuj(dt) {
   }
   hrac.cas += dt; // hodiny pro animace Sahura (dýchá a mrká i ve scénkách)
   if (stav === 'menu') {
-    // V menu se jen houpe boss v pozadí (ovládá se myší v HTML menu).
-    svet.boss.cas += dt;
+    // Menu je nehybný obrázek a ovládá se myší v HTML – není co počítat.
   } else if (stav === 'uvod') {
     // Úvod: hraje scénka a nakonec ukáže jméno bosse s výzvou.
     // Klávesa/kliknutí při výzvě začne souboj; dřív jen přeskočí
@@ -321,6 +321,9 @@ pripravDesku({ pokracovat: pokracuj, znovu: hrajZnovu, menu: zpetDoMenu });
 // Kreslíme jako malíř: nejdřív pozadí, pak věci vpředu.
 // Co se nakreslí později, překryje to, co je pod tím.
 function vykresli() {
+  // Menu má vlastní obrázek přes celé plátno (menu.js).
+  if (stav === 'menu') return;
+
   // 1) Pozadí – vyplníme celé plátno a tím smažeme minulý snímek.
   ctx.fillStyle = BARVY.pozadi;
   ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
@@ -371,9 +374,6 @@ function vykresli() {
     vykresliUzdraveni(ctx, x, y, uzdraveni / DELKA_UZDRAVENI);
   }
 
-  // V menu jen aréna – menu samo je HTML přes plátno.
-  if (stav === 'menu') return;
-
   // 4) Rozhraní: životy hráče, životy bosse a čas.
   vykresliZivoty(ctx, hrac.zivoty);
   vykresliZivotyBosse(ctx, svet.boss);
@@ -415,7 +415,7 @@ const oknoOvladani = document.getElementById('okno-ovladani');
 const oknoZebricek = document.getElementById('okno-zebricek');
 const seznamZebricku = document.getElementById('seznam-zebricku');
 
-/** Ukáže menu; za ním aréna s vznášejícím se bossem. */
+/** Ukáže menu. (Aréna a hráč musí existovat, i když nejsou vidět.) */
 function ukazMenu() {
   svet = vytvorArenu();
   hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
@@ -474,5 +474,6 @@ function naplnZebricek() {
 }
 
 // --- Start: nejdřív menu ---
+nakresliMenu();
 ukazMenu();
 spustSmycku(aktualizuj, vykresli);
