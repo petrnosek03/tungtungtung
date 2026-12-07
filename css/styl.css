@@ -281,7 +281,7 @@ h2.deska,
   top: calc(100% + var(--j) * 1.2);
   left: 50%;
   transform: translateX(-50%);
-  white-space: pre; /* zachová mezery kolem tečky */
+  white-space: pre; /* zachová mezery mezi klávesami */
   font-size: calc(var(--j) * 1.5);
   font-weight: bold;
   /* Tenký světlý obrys, ať je tmavé písmo vidět i v sále Balleriny.

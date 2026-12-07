@@ -272,7 +272,7 @@ function pozastav() {
     pauza: true,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
-    napoveda: 'Mezerník = pokračovat   ·   R = restart   ·   Esc = menu',
+    napoveda: 'Mezerník = pokračovat      R = restart      Esc = menu',
   });
 }
 
@@ -290,7 +290,7 @@ function ukazProhru() {
     text: svet.poradi === 0 ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(svet.cas)}`,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
-    napoveda: 'R = restart   ·   Esc = menu',
+    napoveda: 'R = restart      Esc = menu',
   });
 }
 

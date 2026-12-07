@@ -65,7 +65,7 @@ export function ukazDesku(obsah) {
 export function zeptejSeNaMenu() {
   nadpis.textContent = 'Zpět do menu?';
   text.textContent = 'Rozehraný běh skončí';
-  napoveda.textContent = 'Enter = ano   ·   Esc = ne';
+  napoveda.textContent = 'Enter = ano      Esc = ne';
   pokracovat.hidden = true;
   ukazTlacitkaOtazky(true);
 }
