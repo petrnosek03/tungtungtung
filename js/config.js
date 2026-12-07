@@ -241,7 +241,6 @@ export const STREMHLAV = {
   casZamku: 0.18,         // s – zastaví se a značka ztmavne: teď spadne!
   rychlostPadu: 4500,     // px/s – od zámku po dopad tak uběhne asi 0,28 s
   casNaZemi: [0.9, 0.7], // s – jak dlouho leží (normálně, zuřivý)
-  poskozeniNaZemi: 2,     // násobek poškození, když leží (odměna za riskantní útok)
   rychlostVzletu: 1800,   // px/s
   pocetPadu: [1, 1],   // kolik pádů za útok (1 – ať se útoky víc střídají)
   // Rázové vlny (posílá je jen v zuřivosti).
@@ -347,7 +346,6 @@ export const SESKOK = {
   rychlostPadu: 9000,      // px/s – pád trvá asi 0,08 s; od zámku po dopad asi 0,29 s
   otres: 0.35,             // s – třesení obrazu po dopadu
   zaseknuti: [0.7, 0.5], // s – jak dlouho trčí v zemi (normálně, zuřivý)
-  poskozeniZaseknuty: 2,   // násobek poškození, když trčí v zemi
   vytazeni: 0.2,           // s – vytahování chodidel ze země
   pocetSkoku: [1, 1],   // kolik seskoků za útok (1 – ať se útoky víc střídají)
   odZdi: 40,               // nedopadne až ke zdi – u zdi zůstane místo pro Sahura

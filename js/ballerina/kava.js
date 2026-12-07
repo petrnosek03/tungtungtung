@@ -118,7 +118,7 @@ export class Kava {
         this.poMleku = true;
         boss.omamena = true;
         this.zacniOdtok(KAVA.odtok);
-        boss.zasah(boss.maxZivoty * MLEKO.podilPoskozeni, false);
+        boss.zasah(boss.maxZivoty * MLEKO.podilPoskozeni);
       }
       return false;
     }

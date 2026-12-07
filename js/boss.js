@@ -55,7 +55,6 @@ export class Boss {
     this.vynucenyUtok = null;    // název útoku, který musí přijít jako další
     this.casPauzy = nastaveni.pauzaNaZacatku;
 
-    this.nasobicPoskozeni = 1; // > 1 = právě je zranitelnější (leží, zaseknutý…)
     this.casZasahu = 0;        // krátké probliknutí po zásahu
     this.cas = 0;              // celkový čas – pro animace
     this.nahoda = nahoda;
@@ -255,12 +254,10 @@ export class Boss {
   /**
    * Zásah míčkem (nebo raketou, mýdlem…).
    * @param {number} poskozeni – kolik životů ubrat
-   * @param {boolean} [nasobit] – použít násobič (leží-li boss)?
    */
-  zasah(poskozeni, nasobit = true) {
+  zasah(poskozeni) {
     if (this.porazen) return;
-    const nasobic = nasobit ? this.nasobicPoskozeni : 1;
-    this.zivoty = Math.max(0, this.zivoty - poskozeni * nasobic);
+    this.zivoty = Math.max(0, this.zivoty - poskozeni);
     this.casZasahu = 0.06;
   }
 }

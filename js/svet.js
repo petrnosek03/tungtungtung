@@ -126,9 +126,9 @@ export function aktualizujSvet(dt, svet, hrac) {
     const cil = mic.sestreli ? boss.hitboxTela : boss.hitboxMicku;
     if (mic.zivy && !boss.porazen && prekryvaji(mic.hitbox, cil)) {
       if (mic.sestreli) {
-        // Raketa: desetina životů (bez násobení – i kdyby boss ležel)
+        // Raketa: desetina životů
         // a sestřelení na zem.
-        boss.zasah(boss.maxZivoty * RAKETA.podilPoskozeni, false);
+        boss.zasah(boss.maxZivoty * RAKETA.podilPoskozeni);
         boss.sestrel(svet);
       } else {
         boss.zasah(MIC.poskozeni);

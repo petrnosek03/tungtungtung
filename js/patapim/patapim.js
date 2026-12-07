@@ -165,12 +165,12 @@ export class Patapim extends Boss {
   }
 
   /** Při povodni je nezranitelný: míček se rozbije o vodní bublinu. */
-  zasah(poskozeni, nasobit) {
+  zasah(poskozeni) {
     if (this.nazevUtoku === 'povoden') {
       this.casOdrazu = ODRAZ_BUBLINY;
       return;
     }
-    super.zasah(poskozeni, nasobit);
+    super.zasah(poskozeni);
   }
 
   /**
@@ -244,10 +244,9 @@ export class Patapim extends Boss {
     svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
     const rychlost = this.nazevUtoku === 'prebeh' ? this.utok.rychlost : 0;
     const smer = this.nazevUtoku === 'prebeh' ? this.utok.smer : this.smer;
-    this.zasah(this.maxZivoty * UKLOUZNUTI.podilPoskozeni, false);
+    this.zasah(this.maxZivoty * UKLOUZNUTI.podilPoskozeni);
     this.postoj();
     this.mezera = PATAPIM.mezeraChodidel;
-    this.nasobicPoskozeni = 1;
     this.nazevUtoku = 'uklouznuti';
     this.utok = new Uklouznuti(smer, rychlost);
     this.utok.zacni(this, svet);

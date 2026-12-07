@@ -217,7 +217,6 @@ export class Bombardiro extends Boss {
     svet.strelyBosse = svet.strelyBosse.filter((strela) => !strela.jeZnacka);
     this.varovani = null;
     this.otevreniCelisti = 0; // přerušené mláďata: zavřít tlamu
-    this.nasobicPoskozeni = 1;
     this.utok = new Sestreleni();
     this.nazevUtoku = 'sestreleni';
   }

@@ -9,7 +9,7 @@
 //   'zamek'     – stín se zastaví a ztmavne → teď dopadne!
 //   'pad'       – padá dolů; chodidla zraňují,
 //   'zaseknuty' – po dopadu (otřes obrazu) trčí chodidly v zemi
-//                 a bere dvojnásobné poškození – je nemotorný;
+//                 (snadný cíl) – je nemotorný;
 //                 od poloviny životů pošle do stran rázové vlny,
 //   'vytazeni'  – vytáhne nohy ze země; pak další skok, nebo konec.
 // Při dopadu jde šlápnout na mýdlo (muzeUklouznout).
@@ -111,7 +111,6 @@ export class Seskok {
         this.cas = SESKOK.zaseknuti[boss.vztek];
         svet.otres = SESKOK.otres;
         boss.zaseknuti = 18;
-        boss.nasobicPoskozeni = SESKOK.poskozeniZaseknuty;
         // V okamžiku dopadu může šlápnout na mýdlo.
         boss.muzeUklouznout = true;
         // Rázové vlny do obou stran (až od poloviny životů). Vznikají
@@ -130,7 +129,6 @@ export class Seskok {
       if (this.cas === 0) {
         this.faze = 'vytazeni';
         this.cas = SESKOK.vytazeni;
-        boss.nasobicPoskozeni = 1;
       }
       return false;
     }

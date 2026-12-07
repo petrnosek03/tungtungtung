@@ -9,7 +9,7 @@
 //              kam dopadne,
 //   'zamek'  – zastaví se, nakloní a značka ztmavne → teď spadne,
 //   'pad'    – střemhlav dolů; kdo je pod ním, dostane zásah,
-//   'naZemi' – chvíli leží na zemi (snadný cíl, bere dvojnásobné poškození);
+//   'naZemi' – chvíli leží na zemi (snadný cíl);
 //              od poloviny životů pošle do stran rázové vlny (přeskočit),
 //   'vzlet'  – vzlétne zpátky nahoru; pak buď další pád, nebo konec.
 // =============================================================
@@ -104,7 +104,6 @@ export class Stremhlav {
         this.znacka.zivy = false;
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
-        boss.nasobicPoskozeni = STREMHLAV.poskozeniNaZemi; // leží → bere víc
         // Rázové vlny do obou stran – jen v zuřivosti.
         // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
@@ -121,7 +120,6 @@ export class Stremhlav {
       this.cas = odectiCas(this.cas, dt);
       if (this.cas === 0) {
         this.faze = 'vzlet';
-        boss.nasobicPoskozeni = 1;
       }
       return false;
     }

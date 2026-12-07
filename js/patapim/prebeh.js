@@ -89,7 +89,6 @@ export class Prebeh {
       this.cas = odectiCas(this.cas, dt);
       if (this.cas === 0) {
         boss.omameny = false;
-        boss.nasobicPoskozeni = 1;
         this.zbyva -= 1;
         if (this.zbyva > 0) {
           this.zacniPripravu(boss);
