@@ -393,7 +393,33 @@ dialog td {
 
 #seznam-zebricku li::before {
   content: counter(poradi) ".";
+  min-width: 1.7em; /* jména začínají pod sebou */
 }
+
+/* První tři místa: pořadí je na medaili (obrys, jedna barva, odlesk). */
+#seznam-zebricku li:nth-child(-n + 3):not(.veta) {
+  align-items: center;
+  font-weight: bold;
+}
+
+#seznam-zebricku li:nth-child(-n + 3):not(.veta)::before {
+  content: counter(poradi);
+  box-sizing: border-box;
+  width: 1.7em;
+  height: 1.7em;
+  margin: -0.2em 0; /* ať řádek s medailí není o moc vyšší */
+  line-height: 1.35em;
+  text-align: center;
+  font-variant-numeric: lining-nums; /* stejně vysoké číslice */
+  background: var(--medaile);
+  border: calc(var(--j) * 0.25) solid #2b1a0e;
+  border-radius: 50%;
+  box-shadow: inset 0 calc(var(--j) * 0.25) 0 rgba(255, 255, 255, 0.55);
+}
+
+#seznam-zebricku li:nth-child(1) { --medaile: #f7c933; } /* zlato */
+#seznam-zebricku li:nth-child(2) { --medaile: #cfd6dc; } /* stříbro */
+#seznam-zebricku li:nth-child(3) { --medaile: #b8683a; } /* bronz */
 
 /* Věta místo seznamu (načítá se, prázdno) – bez pořadového čísla. */
 #seznam-zebricku .veta {
