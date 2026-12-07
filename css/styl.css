@@ -222,6 +222,15 @@ h2.deska,
   font-size: calc(var(--j) * 3.6);
 }
 
+/* Jméno autora, malým písmem vlevo dole. */
+#autor {
+  position: absolute;
+  left: calc(var(--j) * 0.8);
+  bottom: calc(var(--j) * 0.5);
+  margin: 0;
+  font-size: calc(var(--j) * 1);
+}
+
 /* --- Deska během hry (pauza, prohra, výhra) --- */
 #deska-hry {
   justify-content: center;
