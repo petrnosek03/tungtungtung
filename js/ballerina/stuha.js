@@ -214,7 +214,7 @@ export class PasStuhy {
     const vyskaStredu = UROVEN_PODLAHY - STUHA.vyskaPasu / 2;
     const zacatek = Math.abs(dlan.x - levy) < Math.abs(dlan.x - pravy) ? levy : pravy;
     const body = bodyStuhy(zacatek, zacatek === levy ? pravy : levy, vyskaStredu, STUHA.vyskaPasu / 2 - 16, this.t * 30);
-    for (const [sirka, barva] of [[12, BARVY.hracObrys], [6, BARVY.stuha]]) {
+    for (const [sirka, barva] of [[10, BARVY.hracObrys], [5, BARVY.stuha]]) {
       ctx.strokeStyle = barva;
       ctx.lineWidth = sirka;
       ctx.beginPath();
@@ -251,11 +251,11 @@ function vykresliStuhu(ctx, body) {
   ctx.translate(konec.x, konec.y);
   ctx.rotate(Math.atan2(konec.y - pred.y, konec.x - pred.x));
   ctx.beginPath();
-  ctx.moveTo(-4, -10);
-  ctx.lineTo(KONEC_STUHY, -12);
+  ctx.moveTo(-4, -7);
+  ctx.lineTo(KONEC_STUHY, -9);
   ctx.lineTo(KONEC_STUHY * 0.45, 0);
-  ctx.lineTo(KONEC_STUHY, 12);
-  ctx.lineTo(-4, 10);
+  ctx.lineTo(KONEC_STUHY, 9);
+  ctx.lineTo(-4, 7);
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.lineWidth = 6;
   ctx.stroke();
@@ -264,10 +264,10 @@ function vykresliStuhu(ctx, body) {
   ctx.restore();
   // Obrys celé stuhy, na něj rub, líc a na líc tenký odlesk.
   for (const [sirka, barva, patri, posun] of [
-    [26, BARVY.hracObrys, () => true, 0],
-    [20, BARVY.stuhaTmava, (bod) => !bod.lic, 0],
-    [20, BARVY.stuha, (bod) => bod.lic, 0],
-    [3, BARVY.stuhaSvetla, (bod) => bod.lic, -5],
+    [20, BARVY.hracObrys, () => true, 0],
+    [14, BARVY.stuhaTmava, (bod) => !bod.lic, 0],
+    [14, BARVY.stuha, (bod) => bod.lic, 0],
+    [3, BARVY.stuhaSvetla, (bod) => bod.lic, -3],
   ]) {
     ctx.strokeStyle = barva;
     ctx.lineWidth = sirka;
