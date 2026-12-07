@@ -853,15 +853,12 @@ export const BARVY = {
   pytel: '#c9b48a',
   sud: '#a8452f',
   // Patapim a les
-  mech: '#86b02f',               // listí obra
-  mechTmavy: '#547a22',
-  mechSvetly: '#b3d24f',
-  vous: '#e3dd8a',
-  vousStin: '#b5a94f',
+  mech: '#83a440',               // listí obra
+  mechTmavy: '#5b7a2e',
+  mechSvetly: '#a9c05c',
+  vous: '#ddd596',
   kuze: '#f0c896',
   kuzeTmava: '#d29f68',
-  nosPatapima: '#f0b98a',
-  spickaNosu: '#e58f73',
   korenNohy: '#8d6136',          // kořeny omotané kolem nohou, obočí
   jazyk: '#d9705f',
   duhovkaPatapima: '#3f8fc4',
@@ -875,7 +872,7 @@ export const BARVY = {
     daleko: '#c3dabb', stred: '#a6c6a2', blizko: '#86ae8b',
     skala: '#8fa096', skalaSvetla: '#a9b8ab', mechSkaly: '#7fa666',
     voda: '#7cc0d8', vodaSvetla: '#dff4f7', breh: '#93ad78', louka: '#b4cf98',
-    ker: '#6f9c63', kerSvetly: '#8db873', kapradi: '#5c8f58',
+    ker: '#6f9c63', kerSvetly: '#8db873',
     kuraTmava: '#523620', korunyTmave: '#305224', korunySvetle: '#5f8f3c',
     hlinaTmava: '#4a351e', hlinaSvetla: '#77593a', travaSvetla: '#97b84c',
   },
@@ -885,7 +882,6 @@ export const BARVY = {
   vodaOkraj: '#d9eef9',
   kapka: '#5b9bd5',
   siska: '#8a5a2e',
-  siskaTmava: '#5f3a1c',
   koren: '#5a3d22',
   korenSvetly: '#9c7245',
   kamen: '#8c8c84',

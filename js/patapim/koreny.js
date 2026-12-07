@@ -19,7 +19,6 @@
 
 import { KORENY, KOTOUL, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
-import { vykresliListek } from './kresba.js';
 
 export class Koreny {
   constructor() {
@@ -212,15 +211,13 @@ export class Koren {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     const V = -KORENY.vyska;
-    // Postranní výhonky.
+    // Postranní výhonek.
     for (const [barva, tloustka] of [[BARVY.hracObrys, 13], [BARVY.koren, 7]]) {
       ctx.strokeStyle = barva;
       ctx.lineWidth = tloustka;
       ctx.beginPath();
       ctx.moveTo(8, V * 0.5);
       ctx.quadraticCurveTo(26, V * 0.55, 25, V * 0.68);
-      ctx.moveTo(-10, V * 0.3);
-      ctx.quadraticCurveTo(-27, V * 0.35, -26, V * 0.46);
       ctx.stroke();
     }
     // Zkroucený trn do špičky.
@@ -236,21 +233,14 @@ export class Koren {
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3.5;
     ctx.stroke();
-    // Světlá vlákna kůry.
+    // Jedno světlé vlákno kůry.
     ctx.strokeStyle = BARVY.korenSvetly;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-pul * 0.4, V * 0.05);
     ctx.bezierCurveTo(-pul * 0.3, V * 0.25, -pul * 0.6, V * 0.38, -pul * 0.15, V * 0.55);
     ctx.quadraticCurveTo(pul * 0.15, V * 0.7, 0, V * 0.83);
-    ctx.moveTo(pul * 0.45, V * 0.06);
-    ctx.quadraticCurveTo(pul * 0.35, V * 0.22, pul * 0.1, V * 0.36);
     ctx.stroke();
-    // Lístky na výhoncích.
-    ctx.strokeStyle = BARVY.hracObrys;
-    ctx.lineWidth = 2;
-    vykresliListek(ctx, 25, V * 0.7, -1.2, BARVY.mechSvetly);
-    vykresliListek(ctx, -26, V * 0.48, -2, BARVY.mech);
     ctx.restore();
     // Rozházená hlína u země.
     ctx.fillStyle = BARVY.hlina;

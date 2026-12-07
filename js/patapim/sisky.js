@@ -11,7 +11,6 @@
 
 import { SISKY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
-import { vykresliListek } from './kresba.js';
 
 /**
  * Náhodná místa dopadu jedné vlny (šišky i kapky z otřepání).
@@ -145,7 +144,7 @@ export class Siska {
     } else {
       ctx.globalAlpha = this.dohasinani / 0.3;
     }
-    // Šiška: řady šupin odspodu nahoru (každá řada překrývá tu pod ní).
+    // Šiška: hnědý ovál.
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.sin(this.cas * 9 + this.x) * 0.22); // ve vzduchu se kolébá
     ctx.strokeStyle = BARVY.hracObrys;
@@ -153,32 +152,26 @@ export class Siska {
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(0, 0, r * 0.78, r * 1.05, 0, 0, Math.PI * 2);
-    ctx.fillStyle = BARVY.siskaTmava;
+    ctx.fillStyle = BARVY.siska;
     ctx.fill();
     ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.fillStyle = BARVY.siska;
-    for (const [y, pul, pocet] of [[0.78, 0.45, 2], [0.4, 0.8, 3], [-0.02, 0.88, 4], [-0.44, 0.75, 3]]) {
-      const sirka = (2 * pul * r) / pocet;
-      for (let i = 0; i < pocet; i++) {
-        const x = -pul * r + i * sirka;
-        ctx.beginPath();
-        ctx.moveTo(x, (y - 0.35) * r);
-        ctx.quadraticCurveTo(x, y * r, x + sirka / 2, (y + 0.25) * r);
-        ctx.quadraticCurveTo(x + sirka, y * r, x + sirka, (y - 0.35) * r);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
+    // Tři řady velkých šupin jako klikaté čáry.
+    ctx.beginPath();
+    for (const y of [-0.45, 0, 0.45]) {
+      const pul = 0.78 * r * Math.sqrt(1 - y * y);
+      ctx.moveTo(-pul, y * r);
+      ctx.lineTo(-pul / 2, y * r + 7);
+      ctx.lineTo(0, y * r);
+      ctx.lineTo(pul / 2, y * r + 7);
+      ctx.lineTo(pul, y * r);
     }
-    // Stopka s lístkem.
+    ctx.stroke();
+    // Stopka.
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(0, -r);
     ctx.lineTo(2, -r * 1.35);
     ctx.stroke();
-    ctx.lineWidth = 2;
-    vykresliListek(ctx, 11, -r * 1.3, -0.4, BARVY.mech);
     ctx.restore();
   }
 }

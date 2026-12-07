@@ -21,8 +21,8 @@ const DELKA_PAZE = 74;  // px – rameno–loket i loket–dlaň
 /** Barvy obra; po zásahu na okamžik celý zbělá. */
 function barvyObra(zasazen) {
   const b = {
-    list: BARVY.mech, tmavy: BARVY.mechTmavy, svetly: BARVY.mechSvetly, vous: BARVY.vous, vousStin: BARVY.vousStin,
-    kuze: BARVY.kuze, kuzeTmava: BARVY.kuzeTmava, nos: BARVY.nosPatapima, spicka: BARVY.spickaNosu, koren: BARVY.korenNohy, nehet: BARVY.zuby,
+    list: BARVY.mech, tmavy: BARVY.mechTmavy, vous: BARVY.vous,
+    kuze: BARVY.kuze, kuzeTmava: BARVY.kuzeTmava, koren: BARVY.korenNohy, nehet: BARVY.zuby,
   };
   if (zasazen) for (const nazev in b) b[nazev] = BARVY.patapimZasah;
   return b;
@@ -183,25 +183,18 @@ function noha(ctx, b, boss, { x, y }, bokX, dolu) {
   chodidlo(ctx, b, x, y);
 
   // Listnatá nohavice: pravá strana shora dolů, levá zpátky nahoru.
-  const kraj = [0, 0.22, 0.42, 0.62, 0.82, 1];
+  const kraj = [0, 0.36, 0.7, 1];
   const body = [
     ...kraj.map((t) => naOse(t, sirka(t))),
-    naOse(1.1, 10), naOse(1.07, -14),
     ...[...kraj].reverse().map((t) => naOse(t, -sirka(t))),
   ];
-  laloky(ctx, body, 0.42);
+  laloky(ctx, body, 0.22);
   vypln(ctx, b.list);
-  // Stín vzadu a obloučky listí.
-  laloky(ctx, [naOse(0.05, -8), naOse(0.35, -6), naOse(0.65, -8), naOse(0.98, -10), naOse(0.95, -27), naOse(0.65, -22), naOse(0.35, -22), naOse(0.05, -28)], 0.2);
-  ctx.fillStyle = b.tmavy;
-  ctx.fill();
-  listecky(ctx, b.svetly, [[...naOse(0.25, 14), 8], [...naOse(0.45, 10), 7], [...naOse(0.7, 17), 7]]);
-
   // Kořeny se kolem nohy kroutí a dole se rozbíhají po nártu.
-  for (const [faze, od, konecX, konecY] of [[0, 0.3, -26, 40], [2.2, 0.2, 58, 32], [4.2, 0.42, 22, 36]]) {
-    cara(ctx, b.koren, 5, 2, () => {
-      ctx.moveTo(...naOse(od, Math.sin(faze + od * 7) * 20));
-      for (let t = od + 0.08; t < 1; t += 0.08) ctx.lineTo(...naOse(t, Math.sin(faze + t * 7) * 21));
+  for (const [faze, od, konecX, konecY] of [[0.4, 0.35, -20, 34], [3.5, 0.35, 48, 30]]) {
+    cara(ctx, b.koren, 8, 2.5, () => {
+      ctx.moveTo(...naOse(od, Math.sin(faze + od * 5) * 20));
+      for (let t = od + 0.08; t < 1; t += 0.08) ctx.lineTo(...naOse(t, Math.sin(faze + t * 5) * 20));
       ctx.quadraticCurveTo(kotnik[0] + konecX * 0.5, kotnik[1] + 4, kotnik[0] + konecX, kotnik[1] + konecY);
     });
   }
@@ -219,37 +212,22 @@ function chodidlo(ctx, b, x, y) {
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.moveTo(8, -76);
-  ctx.bezierCurveTo(6, -48, -11, -38, -8, -16);
+  ctx.moveTo(34, -78);
+  ctx.bezierCurveTo(4, -70, -11, -40, -8, -16);
   ctx.bezierCurveTo(-3, 1, 10, 0, 24, 0);
   ctx.lineTo(112, 0);
   ctx.bezierCurveTo(132, -6, 130, -36, 110, -44);
   ctx.bezierCurveTo(88, -52, 72, -62, 60, -80);
   ctx.closePath();
   vypln(ctx, b.kuze);
-  // Stín u chodidla, kotník a šlachy na nártu.
-  ctx.fillStyle = b.kuzeTmava;
-  ctx.beginPath();
-  ctx.ellipse(22, -7, 24, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.save();
-  ctx.strokeStyle = b.kuzeTmava;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(26, -32, 8, 0.2, Math.PI * 1.1);
-  for (const [ax, ay, kx, ky] of [[72, -50, 66, -28], [87, -44, 83, -29], [101, -41, 99, -32]]) {
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(kx, ky);
-  }
-  ctx.stroke();
-  ctx.restore();
-  // Prsty od malíčku po palec, každý s nehtem.
+  // Prsty od malíčku po palec, nehet má jen palec.
   for (const [px, r] of [[42, 10], [58, 11], [75, 12.5], [94, 14], [115, 18]]) {
     ctx.beginPath();
     ctx.ellipse(px, -r * 0.95, r, r * 0.95, 0, 0, Math.PI * 2);
     vypln(ctx, b.kuze);
+    if (r < 18) continue;
     ctx.save();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(px + r * 0.25, -r * 0.8, r * 0.48, r * 0.42, 0, 0, Math.PI * 2);
     vypln(ctx, b.nehet);
@@ -289,7 +267,7 @@ function ruka(ctx, b, rameno, dlan, strana) {
   const dy = loket[1] - rameno[1];
   const d = Math.hypot(dx, dy) || 1;
   const bod = (t, vedle) => [rameno[0] + dx * t - (dy / d) * vedle, rameno[1] + dy * t + (dx / d) * vedle];
-  laloky(ctx, [bod(-0.2, -14), bod(0.15, -16), bod(0.5, -14), bod(0.8, -8), bod(0.8, 8), bod(0.5, 14), bod(0.15, 16), bod(-0.2, 14)], 0.4);
+  laloky(ctx, [bod(-0.2, -14), bod(0.35, -15), bod(0.8, -11), bod(0.8, 11), bod(0.35, 15), bod(-0.2, 14)], 0.3);
   vypln(ctx, b.list);
 }
 
@@ -302,58 +280,39 @@ function hlava(ctx, b, boss) {
   const houpani = Math.sin(cas * 1.8) * 2;
 
   // Listnatá hmota vzadu.
-  laloky(ctx, [[-66, -412], [-24, -430], [22, -430], [60, -412], [80, -382], [76, -335], [72, -288], [56, -240], [18, -214], [-30, -210], [-66, -226], [-88, -262], [-99, -305], [-101, -350], [-90, -388]], 0.42);
+  laloky(ctx, [[-60, -415], [50, -415], [78, -370], [74, -300], [50, -236], [-8, -212], [-66, -226], [-92, -285], [-96, -352]], 0.28);
   vypln(ctx, b.list);
-  laloky(ctx, [[-60, -350], [-38, -300], [-40, -250], [-28, -222], [-62, -232], [-82, -266], [-92, -308], [-93, -350]], 0.25);
-  ctx.fillStyle = b.tmavy;
-  ctx.fill();
-  listecky(ctx, b.list, [[-68, -322, 9], [-58, -284, 9], [-74, -266, 7], [-48, -246, 8]]);
 
   // Obličej.
   ctx.beginPath();
   ctx.ellipse(30, -344, 60, 50, 0, 0, Math.PI * 2);
   vypln(ctx, b.kuze);
 
-  // Plnovous: špičaté prameny, konce se trochu pohupují.
+  // Plnovous: pět velkých špiček, konce se trochu pohupují.
   const h = houpani;
-  const vous = [[-34, -352], [-46, -318], [-32, -322], [-40, -282], [-22, -290], [-24, -250], [-2, -264], [8 + h, -226], [24, -254], [42 + h, -230], [50, -262], [70, -250], [70, -284], [86, -292], [80, -322], [78, -336]];
   ctx.beginPath();
-  ctx.moveTo(...vous[0]);
-  for (let i = 1; i < vous.length; i++) {
-    const [ax, ay] = vous[i - 1];
-    const [cx, cy] = vous[i];
-    ctx.quadraticCurveTo((ax + cx) / 2 + (i % 2 ? -5 : 3), (ay + cy) / 2 + 4, cx, cy);
-  }
+  ctx.moveTo(-34, -352);
+  for (const [ax, ay, x, y] of [
+    [-50, -320, -48, -290], [-38, -296, -28, -296],
+    [-34, -268, -22 + h, -246], [-8, -258, 0, -268],
+    [4, -240, 22 + h, -222], [36, -244, 38, -266],
+    [50, -252, 64 + h, -240], [66, -262, 64, -288],
+    [78, -284, 90, -284], [84, -310, 78, -336],
+  ]) ctx.quadraticCurveTo(ax, ay, x, y);
   ctx.quadraticCurveTo(58, -326, 26, -326);
   ctx.quadraticCurveTo(-10, -326, -34, -352);
   ctx.closePath();
   vypln(ctx, b.vous);
-  ctx.save();
-  ctx.strokeStyle = b.vousStin;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (const [ax, ay, cx, cy] of [[-22, -322, -26, -300], [-8, -300, -10, -276], [10, -286, 10, -250], [30, -286, 32, -262], [50, -292, 54, -270], [66, -306, 70, -290]]) {
-    ctx.moveTo(ax, ay);
-    ctx.quadraticCurveTo(ax + 4, (ay + cy) / 2, cx, cy);
-  }
-  ctx.stroke();
-  ctx.restore();
 
   pusa(ctx, boss);
   oci(ctx, b, boss);
   nos(ctx, b, boss.pohyb.nos.x);
 
   // Koruna listí: klobouk s třásní do čela.
-  laloky(ctx, [[-98, -356], [-98, -392], [-74, -420], [-40, -438], [0, -446], [40, -440], [76, -422], [100, -394], [92, -376], [66, -386], [40, -390], [12, -388], [-14, -380], [-38, -366], [-54, -344], [-78, -338]], 0.44);
+  laloky(ctx, [[-96, -350], [-92, -402], [-46, -434], [12, -440], [66, -424], [98, -388], [58, -384], [12, -384], [-28, -370], [-54, -340]], 0.36);
   vypln(ctx, b.list);
-  ctx.beginPath();
-  ctx.fillStyle = b.svetly;
-  for (const [x, y, rx, ry, uhel] of [[-46, -420, 24, 9, -0.4], [4, -430, 26, 9, 0], [52, -418, 20, 8, 0.45]]) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, uhel, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  listecky(ctx, b.tmavy, [[-76, -374, 9], [-50, -392, 10], [-18, -402, 10], [16, -408, 10], [50, -404, 10], [-64, -356, 7]]);
+  // Tři obloučky, ať je poznat, že je to listí.
+  listecky(ctx, b.tmavy, [[-58, -384, 12], [-12, -408, 12], [42, -406, 12]]);
   // Lístek na temeni se kýve.
   ctx.save();
   ctx.translate(-12, -452);
@@ -364,18 +323,18 @@ function hlava(ctx, b, boss) {
   ctx.quadraticCurveTo(-2, -26, 0, 0);
   ctx.quadraticCurveTo(4, -22, 24, -24);
   ctx.quadraticCurveTo(20, -6, 0, 0);
-  vypln(ctx, b.svetly);
+  vypln(ctx, b.list);
   ctx.restore();
 }
 
 /** Třáseň listí přes místo, kde se noha napojuje na hlavu. */
 function sukne(ctx, b) {
-  laloky(ctx, [[-88, -262], [-58, -274], [-24, -262], [-2, -240], [-10, -218], [-32, -206], [-56, -208], [-78, -224]], 0.42);
+  const spodek = [[8, -244], [-16, -214], [-60, -210], [-90, -250]];
+  laloky(ctx, [[-60, -280], [-16, -276], ...spodek], 0.3);
   ctx.fillStyle = b.list;
   ctx.fill();
-  laloky(ctx, [[-2, -240], [-10, -218], [-32, -206], [-56, -208], [-78, -224], [-88, -262]], 0.42, false);
+  laloky(ctx, spodek, 0.3, false);
   ctx.stroke();
-  listecky(ctx, b.tmavy, [[-58, -248, 8], [-32, -238, 8], [-54, -226, 7]]);
 }
 
 function pusa(ctx, boss) {
@@ -465,53 +424,27 @@ function oci(ctx, b, boss) {
   });
 }
 
+/** Nos jako pálka: u očí úzký, dopředu se rozšiřuje do kulatého konce. */
 function nos(ctx, b, vychyleni) {
   ctx.save();
-  ctx.translate(46, -332);
-  ctx.rotate(-vychyleni * 0.45);
-  const tvar = () => {
-    ctx.beginPath();
-    ctx.moveTo(-12, -4);
-    ctx.bezierCurveTo(0, -18, 40, -20, 60, 8);
-    ctx.bezierCurveTo(76, 32, 98, 62, 86, 86);
-    ctx.bezierCurveTo(75, 104, 42, 98, 38, 74);
-    ctx.bezierCurveTo(34, 50, 18, 34, 0, 25);
-    ctx.bezierCurveTo(-16, 18, -18, 4, -12, -4);
-    ctx.closePath();
-  };
-  tvar();
-  ctx.fillStyle = b.nos;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = b.spicka;
+  ctx.translate(44, -338);
+  ctx.rotate(0.42 - vychyleni * 0.35);
   ctx.beginPath();
-  ctx.ellipse(68, 84, 34, 27, 0.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  tvar();
-  ctx.stroke();
-  // Odlesk, vrásky u kořene a nosní dírka.
-  ctx.save();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-  ctx.beginPath();
-  ctx.moveTo(38, -4);
-  ctx.quadraticCurveTo(56, 10, 66, 34);
-  ctx.stroke();
+  ctx.moveTo(-4, -11);
+  ctx.bezierCurveTo(22, -13, 44, -27, 70, -28);
+  ctx.bezierCurveTo(112, -28, 112, 30, 70, 30);
+  ctx.bezierCurveTo(44, 29, 22, 15, -4, 13);
+  ctx.bezierCurveTo(-15, 11, -15, -9, -4, -11);
+  ctx.closePath();
+  vypln(ctx, b.kuze);
+  // Dvě vrásky u kořene.
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = b.kuzeTmava;
   ctx.beginPath();
-  ctx.moveTo(8, -12);
-  ctx.quadraticCurveTo(14, -2, 10, 8);
-  ctx.moveTo(20, -13);
-  ctx.quadraticCurveTo(26, -3, 22, 8);
+  ctx.moveTo(12, -8);
+  ctx.quadraticCurveTo(17, 0, 13, 8);
+  ctx.moveTo(24, -10);
+  ctx.quadraticCurveTo(29, 0, 25, 9);
   ctx.stroke();
-  ctx.fillStyle = OBRYS;
-  ctx.beginPath();
-  ctx.ellipse(54, 85, 5, 3.5, 0.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
   ctx.restore();
 }
 

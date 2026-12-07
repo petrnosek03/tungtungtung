@@ -55,7 +55,7 @@ export class Pohyb {
     if (dopadl) {
       this.telo.v = 900;
       this.nos.v += 9;
-      this.pridejListky(boss, 14);
+      this.pridejListky(boss, 7);
     }
     pruzina(this.telo, 0, 300, 15, dt);
 
@@ -73,7 +73,7 @@ export class Pohyb {
 
     // Míček z něj setřese pár lístků.
     const zasazen = boss.casZasahu > 0;
-    if (zasazen && !this.bylZasazen) this.pridejListky(boss, 3);
+    if (zasazen && !this.bylZasazen) this.pridejListky(boss, 1);
     this.bylZasazen = zasazen;
     for (const list of this.listky) {
       list.vy += 260 * dt;

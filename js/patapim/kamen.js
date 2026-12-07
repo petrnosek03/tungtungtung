@@ -260,15 +260,6 @@ export class Balvan {
     ctx.lineWidth = 3.5;
     obrys();
     ctx.stroke();
-    // Prasklina.
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.35, r * 0.75);
-    ctx.lineTo(-r * 0.1, r * 0.45);
-    ctx.lineTo(-r * 0.2, r * 0.25);
-    ctx.moveTo(-r * 0.1, r * 0.45);
-    ctx.lineTo(r * 0.2, r * 0.4);
-    ctx.stroke();
     ctx.restore();
   }
 }
