@@ -395,6 +395,7 @@ export const OTREPANI = {
 // se předem ukáže stín, kam šiška dopadne.
 export const SISKY = {
   uder: 0.35,               // s – nápřah a úder do stromu
+  zpozdeni: 0.1,            // s – po úderu se stromy chvíli jen třesou, pak padají šišky
   pocetVln: [3, 5],
   rozestup: 200,            // px mezi šiškami v jedné vlně (zhruba)
   rozptyl: 25,              // ± px – náhodné posunutí každé šišky

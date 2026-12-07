@@ -2,7 +2,8 @@
 // sisky.js – útok "šišky": obr praští do stromu a z korun padají šišky
 // =============================================================
 // Průběh:
-//   'uder'    – zvedne ruku a praští do stromu (otřes obrazu),
+//   'uder'    – zvedne ruku a praští do stromu (otřes obrazu; první šišky až za
+//               SISKY.zpozdeni),
 //   'padani'  – padá několik vln šišek. Kam šiška dopadne, ukazuje
 //               předem stín na zemi (roste, jak se blíží). Každá vlna
 //               padá jinam (náhodný posun) – nedá se naučit nazpaměť,
@@ -59,8 +60,10 @@ export class Sisky {
       const zvednuti = postup < 0.7 ? postup / 0.7 : 1 - (postup - 0.7) / 0.3 * 0.6;
       boss.ruka = { strana: this.strana, zvednuti };
       if (this.cas === 0) {
-        svet.otres = 0.25;
+        svet.otres = 0.25 + SISKY.zpozdeni;
         this.faze = 'padani';
+        // První vlna až za chvilku – čas na reakci. (+ dt: tenhle krok už proběhl.)
+        this.cas = SISKY.zpozdeni + dt;
       }
       return false;
     }
