@@ -19,6 +19,10 @@
 
 import { NOTY, MIC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
+
+/** Podle zvuku jde poznat, co s notou: skočit, skrčit se, kotoul. */
+const ZVUK_NOTY = { nizka: 'notaNizka', vysoka: 'notaVysoka', velka: 'notaVelka' };
 
 export class Noty {
   constructor() {
@@ -66,6 +70,7 @@ export class Noty {
         boss.otocSeK(hrac);
         this.smer = boss.smer;
         this.faze = 'gesto';
+        zahraj('notyGesto', boss.stredX);
       }
       return false;
     }
@@ -83,6 +88,7 @@ export class Noty {
     if (this.cas === 0 && this.vypusteno < this.druhy.length) {
       const druh = this.druhy[this.vypusteno];
       const x = boss.stredX + this.smer * 70;
+      zahraj(ZVUK_NOTY[druh], x);
       if (druh === 'velka') {
         svet.strelyBosse.push(new VelkaNota(x, this.smer));
         this.cas = NOTY.poKotoulu;

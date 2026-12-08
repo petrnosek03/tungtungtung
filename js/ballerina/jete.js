@@ -16,6 +16,7 @@
 
 import { JETE, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Jete {
   constructor() {
@@ -55,6 +56,7 @@ export class Jete {
     boss.ruce = 'roztazene';
     this.znacka = new StinDopadu(this.cilX);
     svet.strelyBosse.push(this.znacka);
+    zahraj('jete', this.cilX);
   }
 
   aktualizuj(dt, boss, svet, hrac) {
@@ -87,6 +89,7 @@ export class Jete {
         boss.ruce = 'roztazene';
         this.znacka.zivy = false;
         svet.otres = 0.15;
+        zahraj('dopadSpicky', this.cilX);
         this.vysliVlny(svet);
         this.druhaVlna = boss.zurivy;
         this.faze = 'dopad';
@@ -113,6 +116,7 @@ export class Jete {
   /** Jedna vlna doleva a jedna doprava z místa dopadu. */
   vysliVlny(svet) {
     svet.strelyBosse.push(new VlnaParketu(this.cilX, -1), new VlnaParketu(this.cilX, 1));
+    zahraj('vlnaParketu', this.cilX);
   }
 }
 

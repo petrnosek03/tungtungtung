@@ -23,8 +23,11 @@
 
 import { KAVA, MLEKO, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { prekryvaji } from '../kolize.js';
 import { Plosina } from '../plosina.js';
+
+const OPAKOVANI_LITI = 0.5; // s – po kolika znovu zazní zvuk lití
 
 export class Kava {
   constructor() {
@@ -35,6 +38,7 @@ export class Kava {
     this.hladina = null;
     this.dobaOdtoku = 0;
     this.poMleku = false; // vylil Sahur mléko?
+    this.casLiti = 0;     // s, než zase zazní lití
   }
 
   /** @param {import('./ballerina.js').Ballerina} boss */
@@ -61,6 +65,7 @@ export class Kava {
         boss.ruce = 'roztazene';
         this.faze = 'naklon';
         this.cas = KAVA.naklon;
+        zahraj('kavaVarovani');
       }
       return false;
     }
@@ -92,6 +97,11 @@ export class Kava {
     }
 
     if (this.faze === 'liti') {
+      this.casLiti = odectiCas(this.casLiti, dt);
+      if (this.casLiti === 0) {
+        zahraj('liti', boss.stredX);
+        this.casLiti = OPAKOVANI_LITI;
+      }
       // Co je v sále, už není v šálku; čím míň v něm zbývá, tím víc ho klopí.
       const vylito = (UROVEN_PODLAHY - this.hladina.y) / (UROVEN_PODLAHY - KAVA.vrchHladiny);
       boss.kavaVSalku = 1 - vylito;
@@ -117,6 +127,7 @@ export class Kava {
       if (this.cas === 0) {
         this.poMleku = true;
         boss.omamena = true;
+        zahraj('motaniHlavy', boss.stredX);
         this.zacniOdtok(KAVA.odtok);
         boss.zasah(boss.maxZivoty * MLEKO.podilPoskozeni);
       }
@@ -163,6 +174,7 @@ export class Kava {
     this.cas = doba;
     this.dobaOdtoku = doba;
     this.hladina.opadni(doba);
+    zahraj('kavaOdtece');
   }
 
   /** Káva baletku nadnáší: okraj šálku drží kousek nad hladinou. */

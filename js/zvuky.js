@@ -13,8 +13,9 @@ import { vyrobZvuk, VZORKU_ZA_SEKUNDU } from './syntezator.js';
 import { ZVUKY_SAHURA } from './zvuky-sahura.js';
 import { ZVUKY_BOMBARDIRA } from './bombardiro/zvuky.js';
 import { ZVUKY_PATAPIMA } from './patapim/zvuky.js';
+import { ZVUKY_BALLERINY } from './ballerina/zvuky.js';
 
-const RECEPTY = { ...ZVUKY_SAHURA, ...ZVUKY_BOMBARDIRA, ...ZVUKY_PATAPIMA };
+const RECEPTY = { ...ZVUKY_SAHURA, ...ZVUKY_BOMBARDIRA, ...ZVUKY_PATAPIMA, ...ZVUKY_BALLERINY };
 
 const KLIC_HLASITOSTI = 'tungtung-hlasitost';
 const VYCHOZI_HLASITOST = 70; // procent

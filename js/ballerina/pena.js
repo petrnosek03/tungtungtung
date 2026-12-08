@@ -15,6 +15,7 @@
 
 import { PENA, BARVY, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { prekryvaji } from '../kolize.js';
 
 export class Pena {
@@ -65,6 +66,7 @@ export class Pena {
         const rozptyl = (boss.nahoda() - 0.5) * 1.2;
         const vypad = PENA.prvniVypad + this.vypusteno * PENA.odstupVypadu;
         svet.strelyBosse.push(new Bublina(x, y, boss.smer, rozptyl, hrac, vypad, this.skupina));
+        zahraj('bublinaVen', x);
         this.zbyva -= 1;
         this.vypusteno += 1;
         this.cas = PENA.mezi;
@@ -144,6 +146,7 @@ export class Bublina {
   praskni() {
     this.skodi = false;
     this.praskani = 0.2;
+    zahraj('bublinaPraskla', this.x);
   }
 
   aktualizuj(dt) {
@@ -182,6 +185,7 @@ export class Bublina {
     if (this.casPohybu === 0) {
       this.pohyb = 'miri';
       this.casPohybu = PENA.zamireni;
+      zahraj('bublinaMiri', this.x);
       return;
     }
     // Řízení k Sahurovi: rychlost se plynule stáčí k cílové rychlosti

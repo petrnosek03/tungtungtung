@@ -9,6 +9,7 @@
 
 import { SCENKY, SCENKY_BALLERINA, BALLERINA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
+import { zahraj } from '../zvuky.js';
 
 const S = SCENKY_BALLERINA;
 
@@ -44,6 +45,7 @@ export class UvodBalleriny {
       boss.postavNa(SIRKA_PLATNA + 120);
       boss.ruce = 'nahoru';
       boss.noha = { typ: 'passe', mira: 1 };
+      zahraj('prichodBaletky', boss.stredX);
     }
   }
 
@@ -180,6 +182,7 @@ export class PorazkaBalleriny {
         this.faze = 'celo';
         this.cas = 0;
         boss.ruce = 'celo';
+        zahraj('povzdech', boss.stredX);
         boss.bublina = '…';
       }
       return false;
@@ -194,6 +197,7 @@ export class PorazkaBalleriny {
       if (t > 0.5) boss.vyrazScenky = 'omdleva';
       if (t === 1) {
         this.faze = 'kymaceni';
+        zahraj('rinceni', boss.stredX);
         this.cas = 0;
         boss.bublina = null;
       }
@@ -209,6 +213,7 @@ export class PorazkaBalleriny {
       boss.drep = 0.35 * t;
       if (t === 1) {
         this.faze = 'pad';
+        zahraj('padBaletky', boss.stredX);
         this.cas = 0;
       }
       return false;
@@ -225,6 +230,7 @@ export class PorazkaBalleriny {
       boss.drep = 0.35 * (1 - t);
       if (t === 1) {
         this.otres = S.porazka.otres;
+        zahraj('dopadBaletky', boss.stredX);
         this.listky.push(...vytvorListky(24));
         boss.vyrazScenky = 'lezi';
         this.faze = 'lezi';

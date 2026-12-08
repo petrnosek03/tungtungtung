@@ -15,6 +15,7 @@
 
 import { VALCIK, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { prekryvaji } from '../kolize.js';
 
 export class Valcik {
@@ -29,6 +30,7 @@ export class Valcik {
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
     this.cas = VALCIK.uvod;
+    zahraj('valcikUvod', boss.stredX);
     // Při pokloně popojede doprostřed prkna, na kterém stojí.
     this.odX = boss.stredX;
     this.naX = (Math.floor(boss.stredX / VALCIK.sirkaPrkna) + 0.5) * VALCIK.sirkaPrkna;
@@ -100,6 +102,7 @@ export class ParketValciku {
   novaDoba(doba) {
     this.doba = doba;
     this.cas = this.delkaDoby;
+    if (doba < this.pocetDob) zahraj(doba % 3 === 0 ? 'valcikRaz' : 'valcikDvaTri');
     const prkno = Math.floor((this.hrac.x + this.hrac.sirka / 2) / VALCIK.sirkaPrkna);
     const krok = (this.boss.nahoda() < 0.5 ? 1 : 2) * (this.boss.nahoda() < 0.5 ? 1 : -1);
     const smer = Math.sign(krok);
@@ -165,6 +168,7 @@ export class ParketValciku {
   aktualizuj(dt) {
     if (this.doba < 0) return;
     this.cas = odectiCas(this.cas, dt);
+    if (this.hori && !this.skodi) zahraj('plameny');
     this.skodi = this.hori;
     if (this.cas === 0) {
       this.novaDoba(this.doba + 1);

@@ -16,6 +16,7 @@
 
 import { STUHA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { Noty } from './noty.js';
 
 export class Stuha {
@@ -99,6 +100,7 @@ export class Stuha {
   svihni(boss, svet, hrac) {
     this.posledniPas = new PasStuhy(hrac.x + hrac.sirka / 2, boss);
     svet.strelyBosse.push(this.posledniPas);
+    zahraj('stuhaVarovani', this.posledniPas.x);
   }
 }
 
@@ -148,6 +150,7 @@ export class PasStuhy {
       this.faze = 'svih';
       this.cas = STUHA.svih;
       this.skodi = true;
+      zahraj('svihStuhy', this.x);
     } else if (this.faze === 'svih') {
       this.faze = 'dozvuk';
       this.cas = STUHA.dozvuk;

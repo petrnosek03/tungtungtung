@@ -125,6 +125,7 @@ js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   pena.js         útok pěna – bubliny ze šálku plují za Sahurem a vyrážejí na něj, míček je rozprskne
   mleko.js        konvička mléka: předmět a její kreslení
   kresba.js       sdílené drobné kresby (talířek)
+  zvuky.js        recepty na zvuky Balleriny
   scenky.js       úvod (přitančí, poklona, lístky růží) a porážka (dotočí se a usedne)
 favicon.svg     ikona webu
 ```

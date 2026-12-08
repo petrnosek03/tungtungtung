@@ -14,6 +14,7 @@
 
 import { TALIRKY, HRAC, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { prekryvaji } from '../kolize.js';
 import { vykresliTalirek } from './kresba.js';
 
@@ -42,6 +43,7 @@ export class Talirky {
         svet.strelyBosse.push(this.talir);
         this.faze = 'napriah';
         this.cas = TALIRKY.napriah;
+        zahraj('talirMireni', boss.stredX);
       }
       return false;
     }
@@ -64,6 +66,7 @@ export class Talirky {
         this.strepy = new Strepy(this.talir.x, boss, hrac);
         svet.strelyBosse.push(this.strepy);
         svet.otres = TALIRKY.otres;
+        zahraj('roztristeni', this.talir.x);
       }
       return false;
     }
@@ -213,8 +216,10 @@ export class Strepy {
 
   aktualizuj(dt) {
     const tempo = this.tempo;
+    const staloCas = this.zpomaleno;
     if (this.zpomaleno) this.zpomaleni = odectiCas(this.zpomaleni, dt);
     this.t += dt * tempo;
+    if (this.zpomaleno !== staloCas) zahraj(this.zpomaleno ? 'zpomaleni' : 'strepyPadaji');
     // Cestou nahoru od zdi ještě nezraňují (Sahur může stát hned vedle).
     const konec = Math.max(...this.kusy.map((kus) => kus.doba));
     this.skodi = this.vybuchlo && this.t < konec;
