@@ -29,6 +29,7 @@
 
 import { OD_KRAJE, SIRKA_PLATNA } from './config.js';
 import { odectiCas } from './casovac.js';
+import { zahraj } from './zvuky.js';
 
 /** O kolik px za středem bosse musí Sahur být, aby byl "za zády". */
 const ZA_ZADY = 40;
@@ -253,7 +254,9 @@ export class Boss {
    */
   zasah(poskozeni) {
     if (this.porazen) return;
+    const bylZurivy = this.zurivy;
     this.zivoty = Math.max(0, this.zivoty - poskozeni);
     this.casZasahu = 0.06;
+    if (this.zurivy && !bylZurivy && !this.porazen) zahraj('zurivost');
   }
 }

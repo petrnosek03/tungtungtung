@@ -17,6 +17,7 @@
 
 import { BOMBARDIRO, KULOMET, MLADATA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Mladata {
   constructor() {
@@ -80,6 +81,7 @@ export class Mladata {
         const usti = boss.usti('vysoko');
         const druh = this.druhy[this.druhy.length - this.zbyva];
         svet.strelyBosse.push(new Mlade(usti.x, usti.y, boss.smer, hrac, boss.nahoda, druh));
+        zahraj('plivnuti', usti.x);
         this.zbyva -= 1;
         this.otevira = false;
         const [min, max] = MLADATA.mezera;
@@ -200,6 +202,7 @@ export class Mlade {
       if (this.cas === 0 || Math.abs(k) < MLADATA.dosahSkoku) {
         this.faze = 'priprava';
         this.cas = MLADATA.priprava;
+        zahraj(this.druhSkoku === 'oblouk' ? 'mladeOblouk' : 'mladeVypad', this.x);
       }
     } else if (this.faze === 'priprava') {
       this.smer = this.kSahurovi >= 0 ? 1 : -1;

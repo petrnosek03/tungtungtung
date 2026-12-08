@@ -36,6 +36,7 @@ import { PolozeneMydlo, vykresliMydlo } from './patapim/mydlo.js';
 import { vykresliKonvicku } from './ballerina/mleko.js';
 import { vykresliSahura } from './sahur.js';
 import { odectiCas } from './casovac.js';
+import { zahraj } from './zvuky.js';
 
 export class Hrac {
   /**
@@ -108,6 +109,7 @@ export class Hrac {
       return false;
     }
     this.zivoty -= 1;
+    zahraj('zasah', this.x);
     this.casNezranitelnosti = HRAC.nezranitelnostPoZasahu;
     // Malý odskok nahoru – hráč zásah nejen vidí, ale i "cítí".
     this.vy = -HRAC.odskokPoZasahu;
@@ -196,6 +198,7 @@ export class Hrac {
     this.smerKotoulu = smerPohybu !== 0 ? smerPohybu : this.smer;
     this.smer = this.smerKotoulu;
     this.casKotoulu = KOTOUL.trvani;
+    zahraj('kotoul', this.x);
     if (!this.naZemi) {
       this.kotoulVeVzduchuPouzit = true;
     }
@@ -412,6 +415,7 @@ export class Hrac {
       // Mýdlo spadne z ruky na zem přímo pod Sahura.
       svet.mydlo = new PolozeneMydlo(stredX, this.y + this.vyska);
     }
+    zahraj(this.zarizeni === 'raketa' ? 'raketa' : 'pouziti', stredX);
     this.zarizeni = null;
     this.casDoZarizeni = RAKETA.prodleva;
   }

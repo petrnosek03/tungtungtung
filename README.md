@@ -65,6 +65,9 @@ js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
 js/ovladani.js  přenastavení kláves v okně Ovládání
+js/zvuky.js     přehrávání zvuků a hlasitost
+js/syntezator.js  vyrobí zvuky výpočtem podle receptů (žádné zvukové soubory)
+js/zvuky-sahura.js  recepty na zvuky Sahura a společné zvuky
 js/hrac.js      postava hráče (chůze, skok, skrčení, kotoul, střelba, životy)
 js/sahur.js     kresba Sahura (špalek, obličej, ruce, nohy, pálka)
 js/svet.js      aréna: seznam bossů, plošiny, míčky, boss, střely bosse a jejich srážky
@@ -84,6 +87,7 @@ js/zebricek.js  jméno hráče a online žebříček (Supabase)
 databaze/zebricek.sql  tabulky, funkce a anticheat žebříčku
 js/bombardiro/  boss Bombardiro Crocodilo
   bombardiro.js   boss: jeho útoky, ústí hlavní, sestřelení
+  zvuky.js        recepty na zvuky Bombardira
   kresba.js       vzhled letadla-krokodýla a bomby
   pohyb.js        plynulé animace, kouř, prach, nábojnice (jen pro oko)
   rozpad.js       konec Bombardira – exploze a dvě půlky letadla

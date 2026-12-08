@@ -21,6 +21,7 @@
 import { NALET, BOMBA, SIRKA_PLATNA } from '../config.js';
 import { Bomba, Znacka } from './bomba.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Nalet {
   constructor() {
@@ -50,6 +51,7 @@ export class Nalet {
     // pokaždé na stejná místa – jinak by se dalo stát pořád v jedné mezeře.
     this.posun = boss.nahoda() * this.rozestup;
     this.naplanujBomby();
+    zahraj('sirena');
   }
 
   /**
@@ -120,6 +122,7 @@ export class Nalet {
         const znacka = new Znacka(misto, svet, NALET.predstihZnacky);
         this.znacky.push(znacka);
         svet.strelyBosse.push(znacka);
+        zahraj('hvizd', misto);
       }
 
       while (this.dalsiBomba < this.mistaBomb.length) {

@@ -16,6 +16,7 @@
 
 import { ROTACE, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { vykresliKulku } from './kulomet.js';
 
 export class Rotace {
@@ -85,6 +86,7 @@ export class Rotace {
     this.cas = ROTACE.otocka;
     boss.houpe = false;
     boss.varovani = 'stena'; // svítí obě hlavně
+    zahraj('otocka');
   }
 
   /** Věnec kulek ze středu bosse do všech stran. */
@@ -96,6 +98,7 @@ export class Rotace {
       const uhel = ((i + this.posun) / n) * Math.PI * 2;
       svet.strelyBosse.push(new SikmaKulka(stredX, stredY, uhel));
     }
+    zahraj('salva', stredX);
   }
 }
 

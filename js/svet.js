@@ -19,6 +19,7 @@ import { Bombardiro } from './bombardiro/bombardiro.js';
 import { Patapim } from './patapim/patapim.js';
 import { Ballerina } from './ballerina/ballerina.js';
 import { aktualizujPredmet } from './predmety.js';
+import { zahraj } from './zvuky.js';
 
 // Bossové v pořadí, v jakém na ně Sahur narazí.
 export const BOSSOVE = [Bombardiro, Patapim, Ballerina];
@@ -130,8 +131,10 @@ export function aktualizujSvet(dt, svet, hrac) {
         // a sestřelení na zem.
         boss.zasah(boss.maxZivoty * RAKETA.podilPoskozeni);
         boss.sestrel(svet);
+        zahraj('vybuch', mic.x);
       } else {
         boss.zasah(MIC.poskozeni);
+        zahraj('trefa', mic.x);
       }
       mic.zivy = false; // míček se o bosse "rozbije"
       mic.trefila = true;

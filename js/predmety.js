@@ -16,6 +16,7 @@
 
 import { RPG, UROVEN_PODLAHY, SIRKA_PLATNA, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
+import { zahraj } from './zvuky.js';
 
 /**
  * Předmět, který spadne z nebe, leží a dá se sebrat.
@@ -104,5 +105,6 @@ export function aktualizujPredmet(dt, svet, hrac) {
   if (prekryvaji(svet.predmet, hrac)) {
     hrac.zarizeni = svet.predmet.zarizeni;
     svet.predmet = null;
+    zahraj('sebrani', hrac.x);
   }
 }

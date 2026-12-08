@@ -11,6 +11,7 @@
 
 import { SESTRELENI, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Sestreleni {
   constructor() {
@@ -30,6 +31,7 @@ export class Sestreleni {
         this.faze = 'lezi';
         this.cas = SESTRELENI.casNaZemi;
         boss.naklon = 0.15; // leží trochu nakřivo
+        zahraj('dopad', boss.x + boss.sirka / 2);
       }
       return false;
     }

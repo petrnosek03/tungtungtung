@@ -24,6 +24,10 @@
 
 import { BOMBARDIRO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
+
+// Zvuk varování podle druhu dávky.
+const ZVUK_HLAVNE = { vysoko: 'hlavenVysoko', nizko: 'hlavenNizko', stena: 'hlavenStena' };
 
 export class Kulomet {
   constructor() {
@@ -145,6 +149,7 @@ export class Kulomet {
     this.cas = KULOMET.varovani;
     // Boss podle toho rozsvítí tlamu, nebo věžičku (viz vykresli).
     boss.varovani = this.druhDavky;
+    zahraj(ZVUK_HLAVNE[this.druhDavky], boss.x + boss.sirka / 2);
   }
 
   /** Jeden krok právě probíhající dávky. */
@@ -172,9 +177,11 @@ export class Kulomet {
         for (let y = KULOMET.stenaOd; y <= KULOMET.stenaDo; y += KULOMET.rozestupSteny) {
           svet.strelyBosse.push(new Kulka(x, y, boss.smer));
         }
+        zahraj('salva', x);
       } else {
         const usti = boss.usti(this.druhDavky);
         svet.strelyBosse.push(new Kulka(usti.x, usti.y, boss.smer));
+        zahraj('vystrel', usti.x);
       }
       this.zbyvaKulek -= 1;
       if (this.zbyvaKulek > 0) {
@@ -209,6 +216,7 @@ export class Kulomet {
         ? SIRKA_PLATNA - boss.sirka - KULOMET.okraj
         : KULOMET.okraj;
       this.cas = KULOMET.cekaniNahore;
+      zahraj('prulet');
     } else if (this.zbyvaDavek > 0) {
       this.zacniDavku(boss);
     } else {

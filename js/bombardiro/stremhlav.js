@@ -16,6 +16,7 @@
 
 import { STREMHLAV, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Stremhlav {
   constructor() {
@@ -81,6 +82,7 @@ export class Stremhlav {
         this.znacka.zamcena = true;
         boss.houpe = false;
         boss.naklon = 0.3; // nakloní se – chystá se k pádu
+        zahraj('kvileni', this.znacka.x);
       }
       return false;
     }
@@ -101,6 +103,7 @@ export class Stremhlav {
         boss.y = naZemi;
         boss.naklon = 0;
         svet.otres = 0.25; // zem se zatřese
+        zahraj('dopad', this.znacka.x);
         this.znacka.zivy = false;
         this.faze = 'naZemi';
         this.cas = STREMHLAV.casNaZemi[boss.vztek];
@@ -108,6 +111,7 @@ export class Stremhlav {
         // Vznikají UVNITŘ bosse (u jeho okrajů), takže hráče, který
         // stojí těsně vedle, nezasáhnou hned – nejdřív se musí rozjet.
         if (boss.zurivy) {
+          zahraj('razovaVlna', this.znacka.x);
           const pul = STREMHLAV.vlna.sirka / 2;
           svet.strelyBosse.push(new RazovaVlna(boss.x + pul, -1));
           svet.strelyBosse.push(new RazovaVlna(boss.x + boss.sirka - pul, 1));
@@ -146,6 +150,7 @@ export class Stremhlav {
     boss.houpe = true;
     this.znacka = new ZnackaDopadu(boss.x + boss.sirka / 2, boss.sirka);
     svet.strelyBosse.push(this.znacka);
+    zahraj('mireni', this.znacka.x);
   }
 }
 

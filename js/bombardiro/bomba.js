@@ -19,6 +19,7 @@
 
 import { BOMBA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { tvarBomby } from './kresba.js';
+import { zahraj } from '../zvuky.js';
 
 /**
  * Najde nejvyšší povrch pod bodem (x, y): plošinu, nad kterou bod je,
@@ -131,6 +132,7 @@ export class Bomba {
     if (this.y + this.polomer >= this.povrch) {
       this.zivy = false;
       svet.strelyBosse.push(new Vybuch(this.x, this.povrch));
+      zahraj('vybuch', this.x);
     }
   }
 

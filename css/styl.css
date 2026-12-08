@@ -301,6 +301,36 @@ h2.deska,
   display: none;
 }
 
+/* --- Hlasitost, vpravo dole --- */
+#hlasitost {
+  position: absolute;
+  right: calc(var(--j) * 1.2);
+  bottom: calc(var(--j) * 1.2);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--j) * 0.8);
+  padding: calc(var(--j) * 0.4) calc(var(--j) * 1);
+  font-size: calc(var(--j) * 1.5);
+  font-weight: bold;
+  color: #1c0f06;
+  background: #cb9259;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.6);
+}
+
+#hlasitost input {
+  width: calc(var(--j) * 11);
+  margin: 0;
+  accent-color: #2b1a0e;
+  cursor: pointer;
+}
+
+/* Schované menu i deska = hraje se, posuvník zmizí taky.
+   (~ znamená "prvek, který je na stránce až za tímhle".) */
+#menu[hidden] ~ #deska-hry[hidden] ~ #hlasitost {
+  display: none;
+}
+
 /* --- Vyskakovací okna (<dialog>) ---
    Obě stejně velká. Zakryjí celou spodní desku menu, cedule s názvem
    hry zůstane vidět – proto jsou posunutá kousek pod střed. */

@@ -18,6 +18,7 @@ import { vykresliPrkno } from './rozhrani.js';
 import { SCENKY, BOMBARDIRO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from './config.js';
 import { Bomba } from './bombardiro/bomba.js';
 import { Rozpad } from './bombardiro/rozpad.js';
+import { zahraj } from './zvuky.js';
 
 // -------------------------------------------------------------
 // Úvod bosse
@@ -47,6 +48,7 @@ export class UvodBosse {
       this.faze = 'prelet';
       boss.x = SIRKA_PLATNA + 40; // začne za pravým okrajem
       boss.y = SCENKY.uvod.vyskaPreletu;
+      zahraj('prulet');
     }
   }
 
@@ -242,6 +244,7 @@ export class PorazkaBosse {
       boss.naklon = this.startNaklon * (1 - e) + (P.nosDolu + 0.15) * t * t * t;
       if (t === 1) {
         this.faze = 'spirala';
+        zahraj('vyvrtka');
         this.cas = 0;
       }
       return false;
@@ -266,6 +269,7 @@ export class PorazkaBosse {
         this.kour = [];      // exploze kouř rozmetá…
         this.casKoure = 0.8; // …a půlky začnou kouřit až po ní
         this.faze = 'vybuch';
+        zahraj('velkyVybuch', x);
         this.cas = 0;
       }
       return false;

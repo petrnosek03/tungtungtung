@@ -35,6 +35,7 @@ import {
 import { nakresliMenu } from './menu.js';
 import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
 import { vykresliProstredi } from './prostredi.js';
+import { pripravZvuky, zahraj, ztichni } from './zvuky.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
 // --- Plátno ---
@@ -116,6 +117,7 @@ function novaHra(nahoda = Math.random, sUvodem = true) {
  * @param {number} [zivotyHrace] – s kolika životy Sahur začne
  */
 function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHrace = HRAC.zivoty) {
+  ztichni();
   svet = vytvorArenu(nahoda, poradi);
   svet.cas = cas;
   bojOhlasen = false;
@@ -164,6 +166,7 @@ function aktualizuj(dt) {
         zacniSouboj();
       } else if (scenka.faze !== 'jmenovka') {
         scenka.preskoc();
+        ztichni();
       }
     } else {
       scenka.aktualizuj(dt);
@@ -198,7 +201,11 @@ function aktualizuj(dt) {
     if (uzdraveni !== null) {
       uzdraveni += dt;
     }
-    if (scenka.aktualizuj(dt) || odkliknuto) {
+    // Sahur ťuká pálkou: zvuk, jakmile je pálka skoro u země.
+    const minule = hrac.tuknuti;
+    const konecScenky = scenka.aktualizuj(dt);
+    if (hrac.tuknuti >= 0.9 && minule < 0.9) zahraj('tung', hrac.x);
+    if (konecScenky || odkliknuto) {
       if (svet.poradi + 1 < BOSSOVE.length) {
         // Další boss: obraz ztmavne a rozsvítí se v jeho aréně.
         stav = 'prechod';
@@ -254,6 +261,7 @@ document.addEventListener('visibilitychange', sledujBoj);
 function zacniSouboj() {
   scenka = null;
   stav = 'hra';
+  zahraj('tungTungTung', hrac.x);
 }
 
 // --- Dřevěná deska: pauza, prohra, výhra ---
@@ -267,6 +275,7 @@ function zivotyPoRestartu() {
 function pozastav() {
   stavPredPauzou = stav;
   stav = 'pauza';
+  ztichni();
   ukazDesku({
     nadpis: 'Pauza',
     text: `Čas: ${formatujCas(svet.cas)}`,
@@ -473,6 +482,7 @@ const seznamZebricku = document.getElementById('seznam-zebricku');
 
 /** Ukáže menu. (Aréna a hráč musí existovat, i když nejsou vidět.) */
 function ukazMenu() {
+  ztichni();
   svet = vytvorArenu();
   hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
   scenka = null;
@@ -548,6 +558,7 @@ async function naplnZebricek() {
 
 // --- Start: nejdřív menu ---
 pripravOvladani();
+pripravZvuky();
 nakresliMenu();
 ukazMenu();
 spustSmycku((dt) => {
