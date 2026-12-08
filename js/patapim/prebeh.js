@@ -15,6 +15,7 @@
 
 import { PREBEH, PATAPIM, SIRKA_PLATNA } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 const DOBA_SROVNANI = 0.25; // s – nohy zpátky k sobě
 
@@ -40,6 +41,7 @@ export class Prebeh {
     // Běží ke vzdálenější zdi – tedy přes celou arénu.
     this.smer = boss.stredX < SIRKA_PLATNA / 2 ? 1 : -1;
     boss.smer = this.smer;
+    zahraj('odfrknuti', boss.stredX);
     this.mezeraNaZacatku = boss.mezera;
   }
 
@@ -71,7 +73,10 @@ export class Prebeh {
       boss.muzeUklouznout = true;
       boss.x += this.smer * this.rychlost * dt;
       // Kolébání z nohy na nohu (jen kresba).
+      const minule = boss.kolebani;
       boss.kolebani = Math.sin(this.casBehu * 12);
+      // Překlopil se na druhou nohu (změna znaménka) = krok.
+      if (minule * boss.kolebani <= 0) zahraj('krok', boss.stredX);
       // Narazil chodidlem do zdi?
       const stred = boss.omezStred(boss.stredX);
       if (stred !== boss.stredX) {
@@ -80,6 +85,7 @@ export class Prebeh {
         this.faze = 'naraz';
         this.cas = PREBEH.naraz[boss.vztek];
         svet.otres = PREBEH.otres;
+        zahraj('naraz', boss.stredX);
         boss.omameny = this.cas > 0;
       }
       return false;

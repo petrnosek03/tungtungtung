@@ -322,6 +322,7 @@ function hlava(ctx, b, boss) {
   ctx.rotate(houpani * 0.05 + boss.pohyb.nos.x * 0.4);
   vykresliVyhonek(ctx, b.list);
   ctx.restore();
+  if (boss.brek > 0) slzy(ctx, boss);
 }
 
 /** Třáseň listí přes místo, kde se noha napojuje na hlavu. */
@@ -341,6 +342,20 @@ function pusa(ctx, boss) {
   if (boss.omameny || boss.lezi) {
     ctx.ellipse(20, -300, 12, 10, 0, 0, Math.PI * 2);
     vypln(ctx, BARVY.hracPusa);
+  } else if (boss.brek > 0) {
+    // Brečí: pusa do obráceného úsměvu, při slzách dokořán.
+    const o = boss.brek === 2 ? 1 + Math.sin(boss.cas * 20) * 0.12 : 0.45;
+    ctx.moveTo(-12, -284);
+    ctx.bezierCurveTo(-8, -298 - 26 * o, 48, -298 - 26 * o, 52, -284);
+    ctx.quadraticCurveTo(20, -294 + 16 * o, -12, -284);
+    ctx.closePath();
+    vypln(ctx, BARVY.hracPusa);
+    if (boss.brek === 2) {
+      ctx.beginPath();
+      ctx.ellipse(20, -290, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = BARVY.jazyk;
+      ctx.fill();
+    }
   } else if (utoci) {
     // "Brrr": dokořán otevřená pusa, která se chvěje.
     const chveni = boss.chveni > 0 ? Math.sin(boss.cas * 50) * 4 : 0;
@@ -389,6 +404,15 @@ function oci(ctx, b, boss) {
       ctx.restore();
       continue;
     }
+    if (boss.brek > 0) {
+      // Pevně zavřené oko: oblouček dolů.
+      vypln(ctx, b.kuzeTmava);
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.75, y + 5);
+      ctx.quadraticCurveTo(x, y - 9, x + r * 0.75, y + 5);
+      ctx.stroke();
+      continue;
+    }
     if (mrka) {
       vypln(ctx, b.kuzeTmava);
       ctx.beginPath();
@@ -412,13 +436,42 @@ function oci(ctx, b, boss) {
     ctx.fill();
   }
   // Huňatá obočí; v zuřivosti se stáhnou ke kořeni nosu.
-  const mrac = zare * 11;
+  // Když brečí, naopak se u nosu zvednou.
+  const mrac = boss.brek > 0 ? -12 : zare * 11;
   cara(ctx, b.koren, 8, 2.5, () => {
     ctx.moveTo(0, -374 - mrac * 0.2);
     ctx.quadraticCurveTo(20, -385 + mrac * 0.8, 39, -374 + mrac);
     ctx.moveTo(55, -372 + mrac);
     ctx.quadraticCurveTo(67, -382 + mrac * 0.7, 82, -371 - mrac * 0.2);
   });
+}
+
+/**
+ * Drobné slzičky: nejdřív se kutálejí po tvářích, pak jich je víc
+ * a odskakují malým obloukem do stran.
+ */
+function slzy(ctx, boss) {
+  const naplno = boss.brek === 2;
+  const pocet = naplno ? 7 : 2; // z každého oka
+  ctx.lineWidth = 2;
+  for (const [okoX, smer] of [[8, -1], [78, 1]]) {
+    for (let i = 0; i < pocet; i++) {
+      const t = (boss.cas * (naplno ? 1.6 : 1.1) + i / pocet) % 1; // 0 → 1 a znovu
+      // Každá letí trochu jinak daleko, ať netvoří souvislý proud.
+      const daleko = naplno ? 34 + ((i * 3) % 7) * 8 : 5;
+      const x = okoX + smer * daleko * t;
+      const y = -346 + (naplno ? -50 * t + 120 * t * t : 42 * t);
+      const r = 5 * Math.min(t * 6, 1, (1 - t) * 4); // vyroste a zase zmizí
+      if (r < 1) continue; // z tak malé by zbyla jen tečka obrysu
+      ctx.beginPath();
+      ctx.moveTo(x, y - r * 2);
+      ctx.quadraticCurveTo(x + r, y - r * 0.6, x + r, y);
+      ctx.arc(x, y, r, 0, Math.PI);
+      ctx.quadraticCurveTo(x - r, y - r * 0.6, x, y - r * 2);
+      ctx.closePath();
+      vypln(ctx, BARVY.kapka);
+    }
+  }
 }
 
 /** Nos jako pálka: u očí úzký, dopředu se rozšiřuje do kulatého konce. */

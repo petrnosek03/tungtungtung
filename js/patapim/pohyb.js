@@ -47,7 +47,8 @@ export class Pohyb {
 
     // Nos: při běhu ho to táhne dozadu, při třesení plácá ze strany na stranu.
     let cilNosu = -vx * 0.0004 + Math.sin(boss.cas * 1.8) * 0.05;
-    if (boss.chveni > 0) cilNosu += Math.sin(boss.cas * 38) * 1.1;
+    // Když brečí, nos se mu jen chvěje.
+    if (boss.chveni > 0) cilNosu += Math.sin(boss.cas * 38) * (boss.brek > 0 ? 0.25 : 1.1);
     pruzina(this.nos, cilNosu, 190, 9, dt);
 
     // Tělo: dopad ho stlačí, pak se zhoupne zpátky.
@@ -131,6 +132,9 @@ function cilRukou(boss) {
   } else if (boss.nazevUtoku === 'prebeh' && faze === 'beh') {
     zadni = [-165, -265 + Math.sin(c * 24) * 14]; // ruce vlají za ním
     predni = [40, -190];
+  } else if (boss.brek > 0) {
+    zadni = [-122, -272 + Math.sin(c * 16) * 20]; // zoufale mává pěstmi
+    predni = [134, -268 - Math.sin(c * 16) * 20];
   } else if (boss.chveni > 0) {
     zadni = [-138, -250 + Math.sin(c * 45) * 26];
     predni = [134, -250 - Math.sin(c * 45) * 26];

@@ -251,12 +251,14 @@ export class Boss {
   /**
    * Zásah míčkem (nebo raketou, mýdlem…).
    * @param {number} poskozeni – kolik životů ubrat
+   * @returns {boolean} ubralo to?
    */
   zasah(poskozeni) {
-    if (this.porazen) return;
+    if (this.porazen) return false;
     const bylZurivy = this.zurivy;
     this.zivoty = Math.max(0, this.zivoty - poskozeni);
     this.casZasahu = 0.06;
     if (this.zurivy && !bylZurivy && !this.porazen) zahraj('zurivost');
+    return true;
   }
 }

@@ -12,13 +12,16 @@ import { SIRKA_PLATNA } from './config.js';
 import { vyrobZvuk, VZORKU_ZA_SEKUNDU } from './syntezator.js';
 import { ZVUKY_SAHURA } from './zvuky-sahura.js';
 import { ZVUKY_BOMBARDIRA } from './bombardiro/zvuky.js';
+import { ZVUKY_PATAPIMA } from './patapim/zvuky.js';
 
-const RECEPTY = { ...ZVUKY_SAHURA, ...ZVUKY_BOMBARDIRA };
+const RECEPTY = { ...ZVUKY_SAHURA, ...ZVUKY_BOMBARDIRA, ...ZVUKY_PATAPIMA };
 
 const KLIC_HLASITOSTI = 'tungtung-hlasitost';
 const VYCHOZI_HLASITOST = 70; // procent
 const DO_STRANY = 0.6;        // jak moc jde zvuk do strany (1 = úplně)
 const ROZPTYL = 0.04;         // o kolik se náhodně mění výška, ať opakování nenudí
+
+const NAJEDNOU = 20;          // ms – stejný zvuk podruhé tak brzo nezazní
 
 /** Hotové zvuky: název → AudioBuffer. */
 export const zvuky = new Map();
@@ -27,6 +30,7 @@ const posuvnik = document.getElementById('posuvnik-hlasitosti');
 let zarizeni = null;       // AudioContext – vznikne až po prvním kliknutí
 let hlasitost = null;      // uzel, který zesiluje všechno
 const hrajici = new Set(); // právě znějící zvuky
+const naposledy = new Map(); // název → kdy zazněl naposled (ms)
 
 /** Posuvník 0–100 → zesílení. Druhá mocnina, protože tak slyší ucho. */
 function zesileni() {
@@ -64,7 +68,12 @@ function zapni() {
  *   nebo zprava
  */
 export function zahraj(nazev, x = SIRKA_PLATNA / 2) {
-  if (zarizeni === null || zarizeni.state !== 'running') return;
+  if (zarizeni === null || zarizeni.state !== 'running' || !zvuky.has(nazev)) return;
+  // Dopadne-li třeba šest šišek naráz, stačí zvuk jednou.
+  const ted = performance.now();
+  if (ted - (naposledy.get(nazev) ?? -Infinity) < NAJEDNOU) return;
+  naposledy.set(nazev, ted);
+
   const zdroj = zarizeni.createBufferSource();
   zdroj.buffer = zvuky.get(nazev);
   zdroj.playbackRate.value = 1 + (Math.random() * 2 - 1) * ROZPTYL;
@@ -83,14 +92,23 @@ export function ztichni() {
   hrajici.clear();
 }
 
-/** Vyrobí zvuky a oživí posuvník. Volá se jednou při startu. */
-export function pripravZvuky() {
+/**
+ * Vyrobí všechny zvuky. Po každém pustí ke slovu prohlížeč, takže se
+ * menu ukáže hned a nic se nezasekne.
+ */
+async function vyrobZvuky() {
   for (const [nazev, recept] of Object.entries(RECEPTY)) {
     const vzorky = vyrobZvuk(recept);
     const zvuk = new AudioBuffer({ length: vzorky.length, sampleRate: VZORKU_ZA_SEKUNDU });
     zvuk.copyToChannel(vzorky, 0);
     zvuky.set(nazev, zvuk);
+    await new Promise((dal) => setTimeout(dal));
   }
+}
+
+/** Začne vyrábět zvuky a oživí posuvník. Volá se jednou při startu. */
+export function pripravZvuky() {
+  vyrobZvuky();
 
   let ulozena = null;
   try {

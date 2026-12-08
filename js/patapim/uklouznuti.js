@@ -11,6 +11,7 @@
 
 import { UKLOUZNUTI, PATAPIM, SIRKA_PLATNA } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Uklouznuti {
   /**
@@ -28,6 +29,7 @@ export class Uklouznuti {
   /** @param {import('./patapim.js').Patapim} boss */
   zacni(boss) {
     boss.bublina = '?!';
+    zahraj('uklouznuti', boss.stredX);
     // Padá na záda – ale když by tam neměl místo (u zdi), padne
     // na druhou stranu, ať ho jde trefovat.
     if (this.faze === 'pad') this.zvolStranu(boss);
@@ -69,6 +71,7 @@ export class Uklouznuti {
         boss.naklon = cil;
         boss.lezi = true;
         svet.otres = 0.3;
+        zahraj('dopadObra', boss.stredX);
         this.faze = 'lezi';
         this.cas = UKLOUZNUTI.lezi;
       }

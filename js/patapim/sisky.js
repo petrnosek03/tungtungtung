@@ -12,9 +12,10 @@
 
 import { SISKY, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 /**
- * Náhodná místa dopadu jedné vlny (šišky i kapky z otřepání).
+ * Náhodná místa dopadu jedné vlny (šišky i slzy).
  * Místa jsou zhruba po "rozestup" px; celá řada je posunutá o "posun"
  * a každé místo se ještě náhodně hne o ± "rozptyl" px. Mezi sousedy tak
  * zbude nejméně rozestup − 2·rozptyl – rozptyl je v configu nastavený
@@ -61,6 +62,7 @@ export class Sisky {
       boss.ruka = { strana: this.strana, zvednuti };
       if (this.cas === 0) {
         svet.otres = 0.25 + SISKY.zpozdeni;
+        zahraj('uderDoStromu', boss.stredX);
         this.faze = 'padani';
         // První vlna až za chvilku – čas na reakci. (+ dt: tenhle krok už proběhl.)
         this.cas = SISKY.zpozdeni + dt;
@@ -86,6 +88,7 @@ export class Sisky {
   vypustVlnu(boss, svet) {
     const vlna = mistaDopadu(boss.nahoda, SISKY.rozestup, this.posun, SISKY.rozptyl, 15);
     this.posun = vlna.posun;
+    zahraj('siskyPadaji');
     for (const x of vlna.mista) {
       svet.strelyBosse.push(new Siska(x));
     }
@@ -129,6 +132,7 @@ export class Siska {
       this.y = UROVEN_PODLAHY - SISKY.polomer;
       this.skodi = false; // ležící šiška už neškodí
       this.dohasinani = 0.3;
+      zahraj('siskyDopad');
     }
   }
 

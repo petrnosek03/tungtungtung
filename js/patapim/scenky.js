@@ -10,6 +10,7 @@
 import { SCENKY, SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
 import { vykresliListek, vykresliVyhonek } from './kresba.js';
+import { zahraj } from '../zvuky.js';
 
 const S = SCENKY_PATAPIM;
 
@@ -57,6 +58,8 @@ export class UvodPatapima {
         this.faze = 'brrr';
         this.cas = S.uvod.brrr;
         boss.bublina = '!!!';
+        zahraj('dopadObra', boss.stredX);
+        zahraj('jmenoPatapima', boss.stredX);
       }
       return false;
     }
@@ -204,6 +207,7 @@ export class PorazkaPatapima {
       if (t >= 1) {
         this.faze = 'pad';
         this.cas = 0;
+        zahraj('vrzani', boss.stredX);
         this.naklonPredPadem = boss.naklon;
       }
       return false;
@@ -217,6 +221,7 @@ export class PorazkaPatapima {
       if (t === 1) {
         boss.lezi = true;
         this.otres = S.porazka.otres;
+        zahraj('velkyDopad', boss.stredX);
         this.listi.push(...vytvorListi(10));
         // Prach podél celého ležícího těla.
         for (let i = 0; i <= 6; i++) {

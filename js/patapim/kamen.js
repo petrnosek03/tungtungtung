@@ -16,6 +16,7 @@
 
 import { KAMEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Kamen {
   constructor() {
@@ -48,6 +49,7 @@ export class Kamen {
     this.faze = 'naprah';
     this.cas = KAMEN.naprah;
     boss.otocSeK(hrac);
+    zahraj('naprah', boss.stredX);
     this.strana = boss.smer; // kope nohou, která je blíž Sahurovi
   }
 
@@ -70,6 +72,7 @@ export class Kamen {
           : chodidlo.x - KAMEN.polomer;
         const druh = this.druhy[this.druhy.length - this.zbyva];
         svet.strelyBosse.push(new Balvan(x, this.strana, KAMEN.rychlost[boss.vztek], druh, boss.nahoda));
+        zahraj(druh === 'skace' ? 'odskok' : 'kutaleni', x);
         this.zbyva -= 1;
         this.faze = 'kop';
         this.cas = 0.15;
@@ -177,6 +180,7 @@ export class Balvan {
         // Dopad → další oblouk (jinak dlouhý, stejně vysoký).
         this.y = naZemi;
         this.dalsiOblouk();
+        zahraj('odskok', this.x);
       }
     }
     const r = KAMEN.polomer;

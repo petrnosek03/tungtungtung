@@ -25,7 +25,7 @@ import { MydloPredmet } from './mydlo.js';
 import { UvodPatapima, PorazkaPatapima } from './scenky.js';
 import { Seskok } from './seskok.js';
 import { Prebeh } from './prebeh.js';
-import { Otrepani } from './otrepani.js';
+import { Plac } from './plac.js';
 import { Sisky } from './sisky.js';
 import { Koreny } from './koreny.js';
 import { Kamen } from './kamen.js';
@@ -38,7 +38,7 @@ import { vykresliObra } from './kresba.js';
 const TOVARNA_UTOKU = {
   seskok: () => new Seskok(),
   prebeh: () => new Prebeh(),
-  otrepani: () => new Otrepani(),
+  plac: () => new Plac(),
   sisky: () => new Sisky(),
   koreny: () => new Koreny(),
   kamen: () => new Kamen(),
@@ -87,7 +87,8 @@ export class Patapim extends Boss {
     this.zvednutiNohy = null; // zvednutá noha: {strana: -1|1, vyska: px, posun: px}
     this.propadnuti = 0;    // px – jak hluboko se po porážce propadl do země
     this.zaseknuti = 0;     // px – jak hluboko trčí chodidla v zemi
-    this.chveni = 0;        // px – třesení (otřepání)
+    this.chveni = 0;        // px – třesení (úvod, vzlykání)
+    this.brek = 0;          // 0 = nebrečí, 1 = natahuje, 2 = stříkají mu slzy
     this.kolebani = 0;      // -1 až 1 – kolébání při běhu
     this.omameny = false;   // hvězdičky kolem hlavy (po nárazu)
     this.bublina = null;    // znaky v bublině nad hlavou ("!!", "?!")
@@ -185,9 +186,9 @@ export class Patapim extends Boss {
   zasah(poskozeni) {
     if (this.nazevUtoku === 'povoden') {
       this.casOdrazu = ODRAZ_BUBLINY;
-      return;
+      return false;
     }
-    super.zasah(poskozeni);
+    return super.zasah(poskozeni);
   }
 
   /**

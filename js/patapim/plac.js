@@ -1,130 +1,137 @@
 // =============================================================
-// otrepani.js – útok "otřepání" ("brrr"): obr se otřepe jako
-// mokrý pes a do oblouků rozstříkne kapky vody
+// plac.js – útok "brek": obr se rozbrečí a slzy létají po aréně
 // =============================================================
 // Průběh:
-//   'chveni' – třese se a nad hlavou má "!!" (varování),
-//   'sprej'  – vystříkne několik vln kapek Z TĚLA do stran, šikmými
-//              oblouky (jako pes, který se otřepe – ne jako šišky, které
-//              padají z nebe). Kapky jedné vlny dopadnou naráz; blízké
+//   'natahovani' – oči zavřené, popotahuje a nad hlavou má "!!" (varování),
+//   'slzy'   – z očí mu stříkají slzy do stran a v několika vlnách
+//              dopadají šikmými oblouky (ne jako šišky, které padají
+//              z nebe). Slzy jedné vlny dopadnou naráz; blízké
 //              letí strmě, vzdálené daleko do strany. Každá vlna míří jinam →
 //              mezi vlnami je potřeba číst značky a posunout se.
-//              Místo dopadu každé kapky je na zemi vidět po celý let.
+//              Místo dopadu každé slzy je na zemi vidět po celý let.
+// Brečící obličej kreslí kresba.js podle boss.brek.
 // =============================================================
 
-import { OTREPANI, HRAC, UROVEN_PODLAHY, BARVY } from '../config.js';
+import { PLAC, HRAC, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { mistaDopadu } from './sisky.js';
 
-export class Otrepani {
+export class Plac {
   constructor() {
-    this.faze = 'chveni';
+    this.faze = 'natahovani';
     this.cas = 0;
     this.vypustenoVln = 0;
     this.posun = 0; // posun řady dopadů minulé vlny (viz mistaDopadu)
-    this.kapkyVlny = []; // kapky poslední vlny (další vlna čeká na jejich dopad)
+    this.slzyVlny = []; // slzy poslední vlny (další vlna čeká na jejich dopad)
   }
 
   /** @param {import('./patapim.js').Patapim} boss */
   zacni(boss) {
-    this.cas = OTREPANI.chveni;
-    this.posun = boss.nahoda() * OTREPANI.rozestup[boss.vztek];
+    this.cas = PLAC.natahovani;
+    this.posun = boss.nahoda() * PLAC.rozestup[boss.vztek];
     boss.bublina = '!!';
+    boss.brek = 1;
+    zahraj('natahovani', boss.stredX);
   }
 
   aktualizuj(dt, boss, svet, hrac) {
     this.cas = odectiCas(this.cas, dt);
 
-    if (this.faze === 'chveni') {
+    if (this.faze === 'natahovani') {
       boss.otocSeK(hrac);
-      boss.chveni = 5;
+      boss.chveni = 2;
       if (this.cas === 0) {
-        this.faze = 'sprej';
+        this.faze = 'slzy';
+        boss.brek = 2;
       }
       return false;
     }
 
-    // faze === 'sprej'
-    if (this.vypustenoVln < OTREPANI.pocetVln[boss.vztek]) {
-      if (this.kapkyVlny.some((kapka) => kapka.skodi)) {
+    // faze === 'slzy'
+    if (this.vypustenoVln < PLAC.pocetVln[boss.vztek]) {
+      if (this.slzyVlny.some((slza) => slza.skodi)) {
         // Minulá vlna ještě letí – pauza se počítá až od jejího dopadu.
-        this.cas = OTREPANI.mezivlna;
+        this.cas = PLAC.mezivlna;
       } else if (this.cas === 0) {
         this.vypustVlnu(boss, svet);
         this.vypustenoVln += 1;
       }
     }
-    // Konec: všechny vlny venku a poslední kapky dopadly.
-    if (this.vypustenoVln === OTREPANI.pocetVln[boss.vztek]) {
+    // Konec: všechny vlny venku a poslední slzy dopadly.
+    if (this.vypustenoVln === PLAC.pocetVln[boss.vztek]) {
       boss.chveni = 0;
       boss.bublina = null;
-      return !svet.strelyBosse.some((strela) => strela instanceof Kapka && strela.skodi);
+      const dopadly = !svet.strelyBosse.some((strela) => strela instanceof Slza && strela.skodi);
+      if (dopadly) boss.brek = 0;
+      return dopadly;
     }
     return false;
   }
 
-  /** Vystříkne jednu vlnu kapek – pokaždé jinam (viz mistaDopadu). */
+  /** Vystříkne jednu vlnu slz – pokaždé jinam (viz mistaDopadu). */
   vypustVlnu(boss, svet) {
-    const vlna = mistaDopadu(boss.nahoda, OTREPANI.rozestup[boss.vztek], this.posun, OTREPANI.rozptyl, 10);
+    const vlna = mistaDopadu(boss.nahoda, PLAC.rozestup[boss.vztek], this.posun, PLAC.rozptyl, 10);
     this.posun = vlna.posun;
-    // Odkud kapky letí: z boku těla (z ramene na té straně, kam letí).
-    const odY = boss.y + OTREPANI.vyskaVystriku;
-    this.kapkyVlny = [];
+    zahraj('breceni', boss.stredX);
+    // Odkud slzy letí: od hlavy na té straně, kam dopadnou.
+    const odY = boss.y + PLAC.vyskaVystriku;
+    this.slzyVlny = [];
     // Kolem obra nic nepadá (tam stejně kvůli chodidlům nikdo nestojí).
     const [leve, prave] = boss.chodidla;
     for (const x of vlna.mista) {
       if (x > leve.x - 20 && x < prave.x + prave.sirka + 20) continue;
       const odX = x < boss.stredX ? boss.x + 40 : boss.x + boss.sirka - 40;
       // Pravidelná mřížka platí pro STŘEDY ZNAČEK (ne pro místa dopadu):
-      // značky vzdálených kapek jsou protáhlejší, takže kdyby se rovnala
+      // značky vzdálených slz jsou protáhlejší, takže kdyby se rovnala
       // místa dopadu, mezery mezi značkami by byly hodně nestejné.
-      // Zkusmo spočítáme kapku, zjistíme, o kolik je střed její značky
+      // Zkusmo spočítáme slzu, zjistíme, o kolik je střed její značky
       // vedle, a místo dopadu o tolik posuneme.
-      const zkouska = new Kapka(odX, odY, x);
+      const zkouska = new Slza(odX, odY, x);
       const posun = x - (zkouska.znackaOd + zkouska.znackaDo) / 2;
-      const kapka = new Kapka(odX, odY, x + posun);
-      this.kapkyVlny.push(kapka);
-      svet.strelyBosse.push(kapka);
+      const slza = new Slza(odX, odY, x + posun);
+      this.slzyVlny.push(slza);
+      svet.strelyBosse.push(slza);
     }
   }
 }
 
 /**
- * Kapka vody: letí z těla obra ŠIKMÝM OBLOUKEM přímo na místo cilX
+ * Slza: letí od obra ŠIKMÝM OBLOUKEM přímo na místo cilX
  * (šikmý vrh s gravitací). Doba letu je dána v configu (teď pro
- * všechny kapky stejná – dopadnou naráz). Sahura ohrožuje až
+ * všechny slzy stejná – dopadnou naráz). Sahura ohrožuje až
  * na konci letu, u místa dopadu – nahoře přelétá nad ním.
  */
-export class Kapka {
+export class Slza {
   constructor(x, y, cilX) {
     this.x = x;
     this.y = y;
     this.cilX = cilX;
-    const g = OTREPANI.gravitace;
+    const g = PLAC.gravitace;
     const vzdalenost = Math.abs(cilX - x);
     // Doba letu T: základ + kousek za každý px vzdálenosti.
-    const T = OTREPANI.letZaklad + vzdalenost * OTREPANI.letNaPx;
+    const T = PLAC.letZaklad + vzdalenost * PLAC.letNaPx;
     this.dobaLetu = T;
     // Šikmý vrh: za čas T urazí vodorovně (cilX − x) a svisle dopadne
     // na zem:  dy = vy·T + g·T²/2   →   vy = (dy − g·T²/2) / T
-    const dy = UROVEN_PODLAHY - OTREPANI.polomer - y;
+    const dy = UROVEN_PODLAHY - PLAC.polomer - y;
     this.vx = (cilX - x) / T;
     this.vy = (dy - (g * T * T) / 2) / T;
     // Polohu počítáme přímo ze vzorce podle času letu (ne po krocích
-    // "rychlost += gravitace") – jen tak kapka dopadne PŘESNĚ tam,
+    // "rychlost += gravitace") – jen tak slza dopadne PŘESNĚ tam,
     // kam ukazuje značka, a v čase T.
     this.odX = x;
     this.odY = y;
     this.vy0 = this.vy;
     this.cas = 0;
-    // Kapka letí šikmo, takže ve výšce Sahura je ještě kousek PŘED
+    // Slza letí šikmo, takže ve výšce Sahura je ještě kousek PŘED
     // místem dopadu. Spočítáme, kde klesne do výšky jeho hlavy
     // (z rovnice y(t) = vyskaHlavy) – značka na zemi pak pokryje celý
     // pás od tohoto místa až po dopad. Co je mimo značku, je bezpečné.
-    const vyskaHlavy = UROVEN_PODLAHY - HRAC.vyska - OTREPANI.polomer;
+    const vyskaHlavy = UROVEN_PODLAHY - HRAC.vyska - PLAC.polomer;
     const tHlavy = (-this.vy + Math.sqrt(this.vy * this.vy + 2 * g * (vyskaHlavy - y))) / g;
     const xHlavy = x + this.vx * tHlavy;
-    const r = OTREPANI.polomer;
+    const r = PLAC.polomer;
     this.znackaOd = Math.min(xHlavy, cilX) - r;
     this.znackaDo = Math.max(xHlavy, cilX) + r;
     this.zivy = true;
@@ -133,7 +140,7 @@ export class Kapka {
   }
 
   get hitbox() {
-    const r = OTREPANI.polomer;
+    const r = PLAC.polomer;
     return { x: this.x - r, y: this.y - r, sirka: 2 * r, vyska: 2 * r };
   }
 
@@ -145,13 +152,13 @@ export class Kapka {
     }
     // Šikmý vrh: x = x0 + vx·t,  y = y0 + vy0·t + g·t²/2
     this.cas += dt;
-    const g = OTREPANI.gravitace;
+    const g = PLAC.gravitace;
     this.x = this.odX + this.vx * this.cas;
     this.y = this.odY + this.vy0 * this.cas + (g * this.cas * this.cas) / 2;
     this.vy = this.vy0 + g * this.cas; // jen pro natočení kresby
-    if (this.y + OTREPANI.polomer >= UROVEN_PODLAHY) {
+    if (this.y + PLAC.polomer >= UROVEN_PODLAHY) {
       this.x = this.cilX;
-      this.y = UROVEN_PODLAHY - OTREPANI.polomer;
+      this.y = UROVEN_PODLAHY - PLAC.polomer;
       this.skodi = false;
       this.splouchnuti = 0.15;
     }
@@ -165,7 +172,7 @@ export class Kapka {
     if (!this.skodi) {
       // Cáknutí po dopadu: pár kapiček odletí nahoru do stran.
       // Schválně ŽÁDNÁ skvrna na zemi – ta by se pletla se značkami
-      // dalších kapek (na zemi jsou jen značky toho, co teprve dopadne).
+      // dalších slz (na zemi jsou jen značky toho, co teprve dopadne).
       const t = 1 - this.splouchnuti / 0.15; // 0 → 1
       ctx.globalAlpha = 1 - t;
       for (const smer of [-1, -0.4, 0.4, 1]) {
@@ -176,8 +183,8 @@ export class Kapka {
       ctx.restore();
       return;
     }
-    // Značka na zemi: pokrývá celý pás, kudy kapka u země proletí –
-    // protáhlá směrem, odkud kapka přilétá. Vždy stejně výrazná
+    // Značka na zemi: pokrývá celý pás, kudy slza u země proletí –
+    // protáhlá směrem, odkud slza přilétá. Vždy stejně výrazná
     // (žádné blednutí). Ve vzduchu je vždy jen jedna vlna, takže
     // všechny značky na zemi patří k ní.
     ctx.beginPath();
@@ -188,10 +195,10 @@ export class Kapka {
     ctx.globalAlpha = 0.8;
     ctx.stroke();
     ctx.globalAlpha = 1;
-    // Kapka – kruh se špičkou dozadu, natočená po směru letu.
+    // Slza – kruh se špičkou dozadu, natočená po směru letu.
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.atan2(this.vy, this.vx));
-    const r = OTREPANI.polomer;
+    const r = PLAC.polomer;
     ctx.beginPath();
     ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
     ctx.quadraticCurveTo(-r * 0.9, r * 0.7, -r * 2.1, 0);

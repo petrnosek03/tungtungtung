@@ -17,6 +17,7 @@
 
 import { SESKOK, PATAPIM, HRAC, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { Vlna } from '../bombardiro/stremhlav.js';
 
 export class Seskok {
@@ -58,6 +59,7 @@ export class Seskok {
         this.faze = 'vyskok';
         boss.drep = 0;
         boss.mezera = 0; // chodidla k sobě – dopadne "sounož"
+        zahraj('vyskok', boss.stredX);
       }
       return false;
     }
@@ -90,6 +92,7 @@ export class Seskok {
         this.faze = 'zamek';
         this.cas = SESKOK.casZamku;
         this.stin.zamceny = true;
+        zahraj('padShora', this.stin.x);
       }
       return false;
     }
@@ -110,12 +113,14 @@ export class Seskok {
         this.faze = 'zaseknuty';
         this.cas = SESKOK.zaseknuti[boss.vztek];
         svet.otres = SESKOK.otres;
+        zahraj('dopadObra', boss.stredX);
         boss.zaseknuti = 18;
         // V okamžiku dopadu může šlápnout na mýdlo.
         boss.muzeUklouznout = true;
         // Rázové vlny do obou stran (až od poloviny životů). Vznikají
         // uvnitř chodidel, takže hráče těsně vedle nezasáhnou hned.
         if (boss.zurivy) {
+          zahraj('hlinenaVlna', boss.stredX);
           const [leve, prave] = boss.chodidla;
           svet.strelyBosse.push(new Vlna(leve.x + 20, -1));
           svet.strelyBosse.push(new Vlna(prave.x + prave.sirka - 20, 1));

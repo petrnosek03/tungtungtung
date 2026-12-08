@@ -133,8 +133,8 @@ export function aktualizujSvet(dt, svet, hrac) {
         boss.sestrel(svet);
         zahraj('vybuch', mic.x);
       } else {
-        boss.zasah(MIC.poskozeni);
-        zahraj('trefa', mic.x);
+        // Patapim v bublině se zranit nedá – míček se jen odrazí.
+        zahraj(boss.zasah(MIC.poskozeni) ? 'trefa' : 'bublina', mic.x);
       }
       mic.zivy = false; // míček se o bosse "rozbije"
       mic.trefila = true;

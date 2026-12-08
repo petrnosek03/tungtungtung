@@ -333,8 +333,8 @@ export const PATAPIM = {
   // Které útoky umí: normálně / v zuřivosti (stejné, ale těžší –
   // např. kořeny po dvou a na konci past na kotoul).
   utoky: [
-    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
-    ['seskok', 'prebeh', 'otrepani', 'kamen', 'sisky', 'povoden', 'koreny'],
+    ['seskok', 'prebeh', 'plac', 'kamen', 'sisky', 'povoden', 'koreny'],
+    ['seskok', 'prebeh', 'plac', 'kamen', 'sisky', 'povoden', 'koreny'],
   ],
 };
 
@@ -368,18 +368,17 @@ export const PREBEH = {
   otres: 0.25,
 };
 
-// Útok "otřepání" ("brrr"): otřepe se jako mokrý pes a vystříkne
-// kapky vody vysoko nad arénu; odtud padají rovně dolů jako déšť.
-// Každá vlna kapek dopadne naráz; další vlna padá do mezer té
-// minulé – je potřeba se přesunout. Místa dopadu jsou vidět předem.
-export const OTREPANI = {
-  chveni: 0.8,                // s – třese se (varování)
+// Útok "brek": obr se rozbrečí a z očí mu do stran stříkají slzy.
+// Každá vlna slz dopadne naráz; další vlna padá jinam než ta
+// minulá – je potřeba se přesunout. Místa dopadu jsou vidět předem.
+export const PLAC = {
+  natahovani: 0.8,            // s – natahuje a popotahuje (varování)
   pocetVln: [3, 4],
   rozestup: [150, 150],  // px mezi místy dopadu kapek (zhruba)
   // ± px – každá kapka se náhodně hne. Malý rozptyl → mezery jsou
   // skoro stejné (ne úplně, ať to nevypadá jako pravítko).
   rozptyl: 10,
-  vyskaVystriku: 150,         // px od temene – odkud (z ramen) kapky vystříknou
+  vyskaVystriku: 150,         // px od temene – odkud slzy vyletí
   // Doba letu kapky = letZaklad + vzdálenost × letNaPx. Teď je pro
   // všechny stejná (letNaPx 0): kapky jedné vlny dopadnou NARÁZ –
   // vlny se nepřekrývají a dá se mezi nimi přejít.

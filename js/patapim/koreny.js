@@ -21,6 +21,7 @@
 
 import { KORENY, KOTOUL, HRAC, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 
 export class Koreny {
   constructor() {
@@ -60,6 +61,7 @@ export class Koreny {
       if (this.cas === 0) {
         boss.zvednutiNohy = null;
         svet.otres = 0.2;
+        zahraj('dupnuti', boss.stredX);
         this.faze = 'koreny';
       }
       return false;
@@ -144,6 +146,7 @@ export class Koren {
     const pul = KORENY.sirka / 2;
     this.x = Math.min(Math.max(x, pul), SIRKA_PLATNA - pul);
     this.faze = 'prasklina';
+    zahraj('praskani', this.x);
     this.cas = varovani;
     this.vyska = 0; // jak vysoko je právě venku
     this.zivy = true;
@@ -164,6 +167,7 @@ export class Koren {
     if (this.faze === 'prasklina') {
       if (this.cas === 0) {
         this.faze = 'vysunuti';
+        zahraj('koren', this.x);
         this.cas = this.vysunuti;
       }
     } else if (this.faze === 'vysunuti') {

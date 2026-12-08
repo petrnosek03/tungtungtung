@@ -15,6 +15,7 @@
 
 import { POVODEN, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { zahraj } from '../zvuky.js';
 import { vykresliListek } from './kresba.js';
 import { prekryvaji } from '../kolize.js';
 import { Plosina } from '../plosina.js';
@@ -71,10 +72,13 @@ export class Povoden {
       if (postup >= 0.5 && !this.prvniDupnuti) {
         this.prvniDupnuti = true;
         svet.otres = 0.2;
+        zahraj('dupnuti', boss.stredX);
       }
       if (this.cas === 0) {
         boss.zvednutiNohy = null;
         svet.otres = 0.25;
+        zahraj('dupnuti', boss.stredX);
+        zahraj('hukot', SIRKA_PLATNA);
         this.faze = 'predVodou';
         this.cas = POVODEN.predVodou;
         this.voda = new Voda(boss.vztek, this.kmeny);
@@ -90,6 +94,7 @@ export class Povoden {
       if (this.cas === 0) {
         this.faze = 'voda';
         this.voda.vyraz();
+        zahraj('voda');
       }
       return false;
     }
