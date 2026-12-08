@@ -365,17 +365,58 @@ dialog table {
 
 dialog th,
 dialog td {
-  padding: calc(var(--j) * 0.6) 0;
+  padding: calc(var(--j) * 0.35) 0;
   text-align: left;
   border-bottom: calc(var(--j) * 0.1) solid #8f5b2e;
 }
 
 dialog th {
-  white-space: nowrap;
+  text-align: right;
+  font-weight: normal;
 }
 
-dialog td {
-  text-align: right;
+/* Klávesa v okně Ovládání: malé prkno, na které jde kliknout. */
+.klavesa {
+  min-width: calc(var(--j) * 18.5);
+  padding: calc(var(--j) * 0.2) calc(var(--j) * 1);
+  font: inherit;
+  font-weight: bold;
+  color: #1c0f06;
+  background: #e3b677;
+  border: calc(var(--j) * 0.2) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.5);
+  cursor: pointer;
+}
+
+.klavesa:hover,
+.klavesa:focus-visible,
+.klavesa.ceka {
+  background: #f6d365;
+  outline: none;
+}
+
+/* Akce bez klávesy. */
+.klavesa.chybi {
+  color: #fff3dc;
+  background: #a3291c;
+}
+
+/* Spodek okna: věta vlevo, tlačítko vpravo. */
+.pata-okna {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--j) * 2);
+  margin-top: auto;
+}
+
+.pata-okna .poznamka {
+  margin: 0;
+}
+
+.pata-okna .klavesa {
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 #seznam-zebricku {

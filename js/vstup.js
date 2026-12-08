@@ -17,14 +17,19 @@
 
 import { OVLADANI } from './config.js';
 
-// Množina kódů, které hra používá. Jen u nich zablokujeme výchozí
-// chování prohlížeče (např. posouvání stránky). Ostatní klávesy
-// (F5, Ctrl+R, F12…) necháme normálně fungovat.
-const POUZIVANE_KODY = new Set(Object.values(OVLADANI));
+/**
+ * Používá hra tuhle klávesu? Jen u takových zablokujeme výchozí
+ * chování prohlížeče (např. posouvání stránky). Ostatní (F5, F12…)
+ * necháme normálně fungovat. Ptáme se pokaždé znovu, protože hráč
+ * může klávesy změnit (ovladani.js).
+ */
+function pouzivaHra(kod) {
+  return Object.values(OVLADANI).includes(kod);
+}
 
 // Tlačítka myši mají v prohlížeči čísla: 0 = levé, 1 = prostřední,
 // 2 = pravé. Převedeme je na čitelné názvy, které používáme v config.js.
-const TLACITKA_MYSI = { 0: 'MysLeva', 2: 'MysPrava' };
+export const TLACITKA_MYSI = { 0: 'MysLeva', 1: 'MysStredni', 2: 'MysPrava' };
 
 export class Vstup {
   /**
@@ -40,21 +45,20 @@ export class Vstup {
     // Posloucháme na celém okně, aby hra reagovala, i když kurzor
     // není přímo nad plátnem.
     window.addEventListener('keydown', (udalost) => {
-      if (!POUZIVANE_KODY.has(udalost.code)) {
+      // Psaní do políčka (jméno), tlačítka a vyskakovací okna hra nechá
+      // být – jinak by třeba "w" nešlo napsat a Esc by okno nezavřel.
+      // closest() hledá zadaný prvek od cíle události směrem nahoru.
+      if (udalost.target instanceof Element && udalost.target.closest('input, button, dialog')) return;
+      if (!pouzivaHra(udalost.code)) {
         // Ostatní klávesy hra nepoužívá, ale "stiskni libovolnou
         // klávesu" (úvod bosse) je má brát taky. Kromě pomocných
         // kláves (Shift, Ctrl…) a F1–F12 (F5, F12 mají jít normálně).
         const pomocna = /^(Shift|Control|Alt|Meta|Tab|CapsLock|F\d+)/.test(udalost.code);
-        const vPolicku = udalost.target instanceof Element && udalost.target.closest('input, dialog');
-        if (!pomocna && !vPolicku && !udalost.repeat) {
+        if (!pomocna && !udalost.repeat) {
           this.nove.add('JinaKlavesa');
         }
         return;
       }
-      // Psaní do políčka (jméno) a ovládání vyskakovacích oken hra
-      // nechá být – jinak by třeba "w" nešlo napsat a Esc by okno nezavřel.
-      // closest() hledá zadaný prvek od cíle události směrem nahoru.
-      if (udalost.target instanceof Element && udalost.target.closest('input, dialog')) return;
       udalost.preventDefault();
       // Když klávesu držíš, systém posílá "keydown" opakovaně
       // (autorepeat). Ty opakované mají repeat === true a jako

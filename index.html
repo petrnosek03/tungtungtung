@@ -69,17 +69,21 @@
       <h2 id="nadpis-ovladani">Ovládání</h2>
       <button type="button" class="zavrit" aria-label="Zavřít">✕</button>
     </div>
+    <!-- Kliknutím na klávesu si ji hráč změní (js/ovladani.js). -->
     <table>
       <tbody>
-        <tr><th scope="row">A / D</th><td>chůze</td></tr>
-        <tr><th scope="row">W</th><td>skok</td></tr>
-        <tr><th scope="row">S</th><td>skrčení</td></tr>
-        <tr><th scope="row">levé tlačítko myši</th><td>kotoul</td></tr>
-        <tr><th scope="row">pravé tlačítko myši</th><td>použití zařízení</td></tr>
-        <tr><th scope="row">Esc</th><td>pauza</td></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="vlevo">A</button></td><th scope="row">chůze vlevo</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="vpravo">D</button></td><th scope="row">chůze vpravo</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="skok">W</button></td><th scope="row">skok</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="skrceni">S</button></td><th scope="row">skrčení</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="kotoul">levé tlačítko myši</button></td><th scope="row">kotoul</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="zarizeni">pravé tlačítko myši</button></td><th scope="row">použití zařízení</th></tr>
       </tbody>
     </table>
-    <p class="poznamka">Sahur odpaluje míčky automaticky.</p>
+    <div class="pata-okna">
+      <p id="poznamka-ovladani" class="poznamka" aria-live="polite">Klikni na klávesu a změň ji. Esc&nbsp;=&nbsp;pauza, míčky létají samy.</p>
+      <button type="button" id="vychozi-ovladani" class="klavesa">Výchozí ovládání</button>
+    </div>
   </dialog>
 
   <dialog id="okno-zebricek" class="deska" aria-labelledby="nadpis-zebricku">

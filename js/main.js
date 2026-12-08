@@ -33,6 +33,7 @@ import {
   pripravDesku, ukazDesku, prepisTextDesky, schovejDesku, zeptejSeNaMenu, zrusOtazku, ptaSe,
 } from './deska.js';
 import { nakresliMenu } from './menu.js';
+import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
 import { vykresliProstredi } from './prostredi.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
 
@@ -484,6 +485,11 @@ function ukazMenu() {
 formularHry.addEventListener('submit', (udalost) => {
   udalost.preventDefault(); // jinak by prohlížeč stránku znovu načetl
   ulozJmeno(poleJmena.value);
+  // Některá akce nemá klávesu – okno ukáže červeně, která to je.
+  if (!ovladaniKompletni()) {
+    oknoOvladani.showModal();
+    return;
+  }
   menu.hidden = true;
   vstup.konecKroku(); // Enter na tlačítku nemá přeskočit úvod bosse
   // Fokus pryč z formuláře, ať klávesy patří hře.
@@ -541,6 +547,7 @@ async function naplnZebricek() {
 }
 
 // --- Start: nejdřív menu ---
+pripravOvladani();
 nakresliMenu();
 ukazMenu();
 spustSmycku((dt) => {

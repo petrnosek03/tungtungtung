@@ -753,6 +753,7 @@ export const SCENKY_BALLERINA = {
 // Kód označuje FYZICKOU klávesu, takže ovládání funguje stejně
 // na české i anglické klávesnici a nevadí ani zapnutý Caps Lock.
 // Tlačítka myši si pojmenováváme sami (viz vstup.js).
+// Tohle jsou výchozí klávesy, hráč si je může změnit (ovladani.js).
 export const OVLADANI = {
   vlevo: 'KeyA',
   vpravo: 'KeyD',

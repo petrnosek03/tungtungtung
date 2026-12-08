@@ -33,6 +33,9 @@ a bez build kroku. Kód je podrobně komentovaný česky.
 | levé tlačítko myši | kotoul s nezranitelností (na zemi i jednou ve vzduchu) |
 | pravé tlačítko myši | použití zařízení (raketa z RPG, mýdlo, mléko) |
 
+Pohyb, skok, skrčení, kotoul a zařízení si hráč může v menu (Ovládání)
+přenastavit na jiné klávesy. Prohlížeč si je zapamatuje.
+
 Míčky Sahur odpaluje pálkou automaticky, jednou za sekundu.
 
 ## Spuštění na vlastním počítači
@@ -61,6 +64,7 @@ js/nacti.js     spustí hru vždy v nejnovější verzi (kontrola souborů v pro
 js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy)
 js/smycka.js    herní smyčka s pevným časovým krokem
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
+js/ovladani.js  přenastavení kláves v okně Ovládání
 js/hrac.js      postava hráče (chůze, skok, skrčení, kotoul, střelba, životy)
 js/sahur.js     kresba Sahura (špalek, obličej, ruce, nohy, pálka)
 js/svet.js      aréna: seznam bossů, plošiny, míčky, boss, střely bosse a jejich srážky
