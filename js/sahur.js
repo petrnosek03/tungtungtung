@@ -157,7 +157,7 @@ function vykresliSpalek(ctx, telo, barva) {
 // ------------------------------------------------------------
 
 /** Jak se Sahur právě tváří: 'usmev', 'zasah' nebo 'mrtvy'. */
-function vyrazSahura(hrac) {
+export function vyrazSahura(hrac) {
   if (hrac.mrtvy) return 'mrtvy';
   // První půlvteřinu po zásahu se lekne.
   if (hrac.casNezranitelnosti > HRAC.nezranitelnostPoZasahu - 0.5) return 'zasah';
@@ -303,8 +303,11 @@ function vykresliPusu(ctx, vyraz) {
 // Nohy, ruce a pálka
 // ------------------------------------------------------------
 
-/** Dvě lidské nohy s koleny a velkými bosými chodidly. */
-function vykresliNohy(ctx, hrac, telo, naZemi, bezi, krok) {
+/**
+ * Dvě lidské nohy s koleny a velkými bosými chodidly. Stejně se hýbe
+ * i Cappuccino (coop/cappuccino.js), jen má jinou barvu a boty.
+ */
+export function vykresliNohy(ctx, hrac, telo, naZemi, bezi, krok, barva = BARVY.hrac, chodidlo = vykresliChodidlo) {
   // strana -1 = zadní noha, 1 = přední noha
   for (const strana of [-1, 1]) {
     const kycelX = strana * 6.5;
@@ -332,8 +335,8 @@ function vykresliNohy(ctx, hrac, telo, naZemi, bezi, krok) {
     }
     const kolenoX = (kycelX + x) / 2 + koleno;
     const kolenoY = (telo.spodek + y) / 2;
-    koncetina(ctx, [kycelX, telo.spodek, 2.6], [kolenoX, kolenoY, 2.2], [x, y, 1.5]);
-    vykresliChodidlo(ctx, x, y, natoceni);
+    koncetina(ctx, [kycelX, telo.spodek, 2.6], [kolenoX, kolenoY, 2.2], [x, y, 1.5], barva);
+    chodidlo(ctx, x, y, natoceni);
   }
 }
 
@@ -472,9 +475,9 @@ function vykresliPalku(ctx, hrac, telo, vpredu) {
  * Lidská ruka nebo noha ze dvou článků (rameno–loket–zápěstí).
  * Každý bod je [x, y, poloměr] – článek se tak může zužovat.
  */
-function koncetina(ctx, zacatek, kloub, konec) {
-  // Nejdřív celá tmavá a o kousek silnější (obrys), pak dřevem přes ni.
-  for (const [barva, okraj] of [[BARVY.hracObrys, 1.8], [BARVY.hrac, 0]]) {
+export function koncetina(ctx, zacatek, kloub, konec, barvaKuze = BARVY.hrac) {
+  // Nejdřív celá tmavá a o kousek silnější (obrys), pak barvou přes ni.
+  for (const [barva, okraj] of [[BARVY.hracObrys, 1.8], [barvaKuze, 0]]) {
     ctx.fillStyle = barva;
     clanek(ctx, zacatek, kloub, okraj);
     clanek(ctx, kloub, konec, okraj);
@@ -506,19 +509,19 @@ function clanek(ctx, [x1, y1, r1], [x2, y2, r2], okraj) {
 // Malé pomůcky pro kreslení
 // ------------------------------------------------------------
 
-function elipsa(ctx, x, y, rx, ry) {
+export function elipsa(ctx, x, y, rx, ry) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
 }
 
-function usecka(ctx, x1, y1, x2, y2) {
+export function usecka(ctx, x1, y1, x2, y2) {
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
 }
 
-function oblouk(ctx, x1, y1, ohybX, ohybY, x2, y2) {
+export function oblouk(ctx, x1, y1, ohybX, ohybY, x2, y2) {
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.quadraticCurveTo(ohybX, ohybY, x2, y2);

@@ -13,6 +13,7 @@
 
 import { HRAC, OVLADANI, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Hrac } from '../hrac.js';
+import { Cappuccino } from './cappuccino.js';
 import {
   vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from '../svet.js';
@@ -87,7 +88,8 @@ export class Souboj {
     this.svet = vytvorArenu(this.nahoda, 0);
     this.svet.boss.maxZivoty *= NASOBEK_ZIVOTU;
     this.svet.boss.zivoty *= NASOBEK_ZIVOTU;
-    this.hraci = START_X.map((x) => new Hrac(x, UROVEN_PODLAHY - HRAC.vyska));
+    // Zakladatel hry je Sahur, kdo se připojil, je Cappuccino Assassino.
+    this.hraci = [Hrac, Cappuccino].map((Postava, i) => new Postava(START_X[i], UROVEN_PODLAHY - HRAC.vyska));
     this.pripraven = [false, false];
     this.scenka = this.svet.boss.vytvorUvod(this.videlUvod);
     this.videlUvod = true;
@@ -255,7 +257,7 @@ export class Souboj {
     }
   }
 
-  /** Oba hráči zatím vypadají stejně. Padlý je průhledný jako duch. */
+  /** Postava se jménem. Padlý je průhledný jako duch. */
   vykresliHrace(ctx, i) {
     const hrac = this.hraci[i];
     ctx.save();
@@ -263,7 +265,7 @@ export class Souboj {
     hrac.vykresli(ctx);
     ctx.restore();
     if (i === this.ja) return; // jméno jen nad kamarádem, nad vlastní postavou rozptyluje
-    const nadHlavou = hrac.zarizeni === null ? 14 : 62; // nad raketkou
+    const nadHlavou = hrac.zarizeni === null ? 34 : 70; // nad raketkou
     napis(ctx, this.jmena[i], hrac.x + hrac.sirka / 2, hrac.y - nadHlavou, 16, BARVA_JMENA[i]);
   }
 }

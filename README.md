@@ -134,6 +134,7 @@ js/coop/        souboj pro dva
   spojeni.js      spojí dva prohlížeče přes kód (WebRTC, seznámí je Supabase)
   souhra.js       posílá stisky kláves, aby oba počítače počítaly stejnou hru
   souboj.js       samotný souboj dvou hráčů s bossem
+  cappuccino.js   druhá postava Cappuccino Assassino (jen vzhled, pravidla má Sahurova)
 favicon.svg     ikona webu
 ```
 

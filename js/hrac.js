@@ -463,6 +463,11 @@ export class Hrac {
   // Kreslení
   // ------------------------------------------------------------
 
+  /** Samotná postava – viz sahur.js. Cappuccino v coopu má svoji. */
+  vykresliPostavu(ctx) {
+    vykresliSahura(ctx, this);
+  }
+
   /**
    * Nakreslí hráče.
    * @param {CanvasRenderingContext2D} ctx – "štětec" plátna
@@ -476,7 +481,7 @@ export class Hrac {
       return;
     }
 
-    vykresliSahura(ctx, this); // samotná postava – viz sahur.js
+    this.vykresliPostavu(ctx);
 
     ctx.strokeStyle = BARVY.hracObrys;
     ctx.lineWidth = 3;
