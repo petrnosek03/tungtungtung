@@ -40,6 +40,7 @@ export class Souhra {
     this.odBrzdeni = 0;
     this.ceka = 0;          // s – jak dlouho už čekáme na kamarádovy vstupy
     this.odezva = 0;        // ms tam a zpátky
+    this.zaseky = 0;        // kolikrát se hra zastavila, protože vstupy nedorazily včas
     this.posledniZnacka = 0; // čas z jeho poslední zprávy…
     this.prislaV = 0;        // …a kdy přišla
   }
@@ -59,6 +60,7 @@ export class Souhra {
     this.odesli();
 
     if (jeho.length <= this.krok) {
+      if (this.ceka === 0) this.zaseky += 1;
       this.ceka += dt;
       return;
     }

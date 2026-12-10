@@ -29,6 +29,7 @@ export const BIT = {
   skok: 8, kotoul: 16, zarizeni: 32,       // právě stiskl
   menu: 64, cokoli: 128,
   pokracovat: 256, znovu: 512,             // tlačítka na desce
+  pryc: 1024,                              // má hru minimalizovanou
 };
 
 /**
@@ -76,6 +77,7 @@ export class Souboj {
     this.jmena = jmena;
     this.ja = ja;
     this.videlUvod = false;
+    this.pryc = [false, false]; // kdo má hru minimalizovanou
     this.zacni();
   }
 
@@ -105,17 +107,18 @@ export class Souboj {
   krok(dt, bity) {
     const vstupy = bity.map((cislo) => new VstupHrace(cislo));
     const nekdo = (akce) => vstupy.some((vstup) => vstup.ma(akce));
+    this.pryc = vstupy.map((vstup) => vstup.ma('pryc'));
 
     if (this.stav === 'pauza') {
       if (nekdo('znovu')) this.zacni();
-      else if (nekdo('pokracovat')) this.stav = this.stavPredPauzou;
+      else if (nekdo('pokracovat') && !nekdo('pryc')) this.stav = this.stavPredPauzou;
       return;
     }
     if (this.stav === 'prohra' || this.stav === 'vyhra') {
       if (nekdo('znovu')) this.zacni();
       return;
     }
-    if (nekdo('menu') && this.stav !== 'porazka') {
+    if ((nekdo('menu') || nekdo('pryc')) && this.stav !== 'porazka') {
       this.stavPredPauzou = this.stav;
       this.stav = 'pauza';
       ztichni();
@@ -252,11 +255,10 @@ export class Souboj {
     }
   }
 
-  /** Druhý hráč má zatím jen jinou barvu. Padlý je průhledný jako duch. */
+  /** Oba hráči zatím vypadají stejně. Padlý je průhledný jako duch. */
   vykresliHrace(ctx, i) {
     const hrac = this.hraci[i];
     ctx.save();
-    if (i === 1) ctx.filter = 'hue-rotate(175deg)';
     if (hrac.mrtvy) ctx.globalAlpha = 0.35;
     hrac.vykresli(ctx);
     ctx.restore();

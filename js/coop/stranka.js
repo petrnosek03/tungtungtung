@@ -36,6 +36,7 @@ let spojeni = null;
 let souhra = null;
 let bityDesky = 0;        // zmáčknutá tlačítka desky, čekají na další krok
 let videnyStav = null;    // pro jaký stav souboje je nastavená deska
+let posledniTik = 0;      // ms – kdy naposledy proběhl krok hry
 let pingy = [];
 let mojeJmeno = '';
 let jmenoKamarada = '';
@@ -56,7 +57,10 @@ function zahaj(kod, zaklada) {
       spojeni.posliZpravu({ jmeno: mojeJmeno });
     },
     zprava: (zprava) => prislaZprava(zprava, zaklada),
-    vstupy: (data) => souhra?.prijmi(data),
+    vstupy(data) {
+      souhra?.prijmi(data);
+      if (document.hidden) krokujNaPozadi();
+    },
     konec: (duvod) => zpatkyDoMenu(duvod),
   });
   spojeni = tohle;
@@ -123,7 +127,7 @@ function zpatkyDoMenu(duvod = '') {
 
 /** Co jsem od minulého kroku zmáčkl, jako jedno číslo (viz BIT). */
 function ctiVstup() {
-  let bity = bityDesky;
+  let bity = bityDesky | (document.hidden ? BIT.pryc : 0);
   bityDesky = 0;
   for (const akce of ['vlevo', 'vpravo', 'skrceni']) if (vstup.drzi(OVLADANI[akce])) bity |= BIT[akce];
   for (const akce of ['skok', 'kotoul', 'zarizeni', 'menu']) if (vstup.stiskl(OVLADANI[akce])) bity |= BIT[akce];
@@ -150,15 +154,20 @@ window.addEventListener('keydown', (udalost) => {
 /** Deska se mění podle stavu souboje – ten je na obou počítačích stejný. */
 function srovnejDesku() {
   const { souboj } = souhra;
-  if (souboj.stav === videnyStav) return;
-  videnyStav = souboj.stav;
+  const kdoJePryc = souboj.pryc.indexOf(true);
+  const ted = `${souboj.stav} ${kdoJePryc}`;
+  if (ted === videnyStav) return;
+  videnyStav = ted;
+  const { stav } = souboj;
   const text = `Čas: ${formatujCas(souboj.svet.cas)}`;
   const spolecne = { znovu: 'Znovu od začátku' };
-  if (videnyStav === 'pauza') {
+  if (stav === 'pauza' && kdoJePryc >= 0) {
+    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} má hru minimalizovanou` });
+  } else if (stav === 'pauza') {
     ukazDesku({ ...spolecne, nadpis: 'Pauza', text, pauza: true, napoveda: 'Mezerník = pokračovat      R = znovu' });
-  } else if (videnyStav === 'prohra') {
+  } else if (stav === 'prohra') {
     ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text, napoveda: 'R = znovu' });
-  } else if (videnyStav === 'vyhra') {
+  } else if (stav === 'vyhra') {
     ukazDesku({ ...spolecne, nadpis: 'Bombardiro poražen!', text: `${souboj.jmena.join(' & ')}   ·   ${text}` });
   } else {
     schovejDesku();
@@ -183,18 +192,42 @@ pripravOvladani();
 pripravZvuky();
 poleJmena.value = nactiJmeno();
 
-spustSmycku((dt) => {
+function krok(dt) {
   if (souhra === null) return;
+  posledniTik = performance.now();
   souhra.tik(dt);
-  if (souhra !== null) srovnejDesku();
-}, () => {
+  if (souhra !== null) srovnejDesku(); // tik mohl hru ukončit
+}
+
+/**
+ * Minimalizovanému oknu prohlížeč herní smyčku zastaví. Kamarád by
+ * pak na naše vstupy marně čekal. Zprávy ale chodí dál, a tak nás
+ * krokují ony: oběma se zapne pauza (BIT.pryc) a spojení vydrží.
+ */
+function krokujNaPozadi() {
+  const kroku = Math.round((performance.now() - posledniTik) * KROKU_ZA_SEKUNDU / 1000);
+  for (let i = 0; i < Math.min(kroku, 5); i++) krok(1 / KROKU_ZA_SEKUNDU);
+}
+
+// Měření pro hledání lagu: snímky za sekundu (pomalý počítač) vedle
+// odezvy a záseků (internet).
+let snimku = 0;
+let fps = 0;
+setInterval(() => {
+  fps = snimku;
+  snimku = 0;
+}, 1000);
+
+spustSmycku(krok, () => {
+  snimku += 1;
   if (souhra === null) {
     ctx.fillStyle = BARVY.pozadi;
     ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
     return;
   }
   souhra.souboj.vykresli(ctx);
-  napis(ctx, `odezva ${Math.round(souhra.odezva)} ms`, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
+  const mereni = `odezva ${Math.round(souhra.odezva)} ms · záseky ${souhra.zaseky} · ${fps} fps`;
+  napis(ctx, mereni, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
   if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda…', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
 });
 
