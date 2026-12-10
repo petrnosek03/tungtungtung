@@ -1,0 +1,40 @@
+/* coop.css – jen to, co má stránka coop.html navíc proti styl.css. */
+
+#menu h2 {
+  margin-top: calc(var(--j) * 2.5);
+}
+
+#formular-hry {
+  gap: calc(var(--j) * 0.7);
+}
+
+#menu {
+  background: #7d8a66;
+}
+
+#kod {
+  width: calc(var(--j) * 26);
+  padding: calc(var(--j) * 0.5) calc(var(--j) * 1);
+  font: inherit;
+  font-size: calc(var(--j) * 1.8);
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #2b1a0e;
+  background: #f3e8cc;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.6);
+}
+
+#hlaseni {
+  min-height: 1.3em;
+  max-width: calc(var(--j) * 40);
+  margin: 0;
+  font-size: calc(var(--j) * 1.6);
+  font-weight: bold;
+}
+
+.prkno:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

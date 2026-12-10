@@ -91,7 +91,7 @@ export class Bombardiro extends Boss {
   /** Jeden krok: útoky (zděděné z Boss); dotek zase zraňuje, až se rozejdou. */
   aktualizuj(dt, svet, hrac) {
     super.aktualizuj(dt, svet, hrac);
-    if (!prekryvaji(this.hitboxMicku, hrac)) this.bezDoteku = false;
+    if (!svet.hraci.some((nekdo) => prekryvaji(this.hitboxMicku, nekdo))) this.bezDoteku = false;
     // Oko sleduje Sahura.
     const dx = (hrac.x + hrac.sirka / 2 - this.x - this.sirka / 2) * this.smer;
     const dy = hrac.y - this.y;

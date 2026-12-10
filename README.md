@@ -127,6 +127,13 @@ js/ballerina/   boss Ballerina Cappuccina – finální boss v bálovém sále
   kresba.js       sdílené drobné kresby (talířek)
   zvuky.js        recepty na zvuky Balleriny
   scenky.js       úvod (přitančí, poklona, lístky růží) a porážka (dotočí se a usedne)
+coop.html       POKUS: souboj pro dva přes internet (zatím jen Bombardiro)
+css/coop.css    vzhled navíc pro coop.html
+js/coop/        souboj pro dva
+  stranka.js      stránka coop.html: připojení a průběh hry
+  spojeni.js      spojí dva prohlížeče přes kód (WebRTC, seznámí je Supabase)
+  souhra.js       posílá stisky kláves, aby oba počítače počítaly stejnou hru
+  souboj.js       samotný souboj dvou hráčů s bossem
 favicon.svg     ikona webu
 ```
 

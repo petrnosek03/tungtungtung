@@ -410,7 +410,9 @@ export class Hrac {
     const stredX = this.x + this.sirka / 2;
     if (this.zarizeni === 'raketa') {
       // Raketa vyletí od hlavy šikmo nahoru.
-      svet.micky.push(new Raketa(stredX, this.y + MIC.odTemene, this.smer));
+      const raketa = new Raketa(stredX, this.y + MIC.odTemene, this.smer);
+      raketa.strelec = this; // když mine, vrátí se mu (svet.js)
+      svet.micky.push(raketa);
     } else if (this.zarizeni === 'mydlo') {
       // Mýdlo spadne z ruky na zem přímo pod Sahura.
       svet.mydlo = new PolozeneMydlo(stredX, this.y + this.vyska);

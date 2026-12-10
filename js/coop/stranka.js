@@ -1,0 +1,204 @@
+// =============================================================
+// coop/stranka.js – stránka coop.html: připojení a průběh hry
+// =============================================================
+// POKUS: dva hráči proti Bombardirovi. Skládá dohromady spojení
+// (spojeni.js), souhru (souhra.js) a souboj (souboj.js).
+// =============================================================
+
+import { SIRKA_PLATNA, VYSKA_PLATNA, OVLADANI, OVLADANI_DESKY, BARVY, KROKU_ZA_SEKUNDU } from '../config.js';
+import { spustSmycku } from '../smycka.js';
+import { Vstup } from '../vstup.js';
+import { pripravOvladani, ovladaniKompletni } from '../ovladani.js';
+import { pripravZvuky, ztichni } from '../zvuky.js';
+import { nactiJmeno, ulozJmeno, MAX_DELKA_JMENA } from '../zebricek.js';
+import { pripravDesku, ukazDesku, schovejDesku } from '../deska.js';
+import { formatujCas } from '../rozhrani.js';
+import { Spojeni, novyKod, DELKA_KODU } from './spojeni.js';
+import { Souhra } from './souhra.js';
+import { Souboj, BIT, napis } from './souboj.js';
+
+const PINGU = 8; // kolikrát změřit odezvu před začátkem
+
+const platno = document.getElementById('platno');
+const ctx = platno.getContext('2d');
+platno.width = SIRKA_PLATNA;
+platno.height = VYSKA_PLATNA;
+
+const menu = document.getElementById('menu');
+const poleJmena = document.getElementById('jmeno');
+const poleKodu = document.getElementById('kod');
+const tlacitkaPripojeni = [document.getElementById('zalozit'), document.getElementById('pripojit')];
+const hlaseni = document.getElementById('hlaseni');
+const oknoOvladani = document.getElementById('okno-ovladani');
+
+const vstup = new Vstup(platno);
+let spojeni = null;
+let souhra = null;
+let bityDesky = 0;        // zmáčknutá tlačítka desky, čekají na další krok
+let videnyStav = null;    // pro jaký stav souboje je nastavená deska
+let pingy = [];
+let mojeJmeno = '';
+let jmenoKamarada = '';
+
+// --- Připojení ---
+
+function zahaj(kod, zaklada) {
+  mojeJmeno = ulozJmeno(poleJmena.value) || 'Sahur';
+  if (!ovladaniKompletni()) {
+    oknoOvladani.showModal();
+    return;
+  }
+  for (const tlacitko of tlacitkaPripojeni) tlacitko.disabled = true;
+  hlaseni.textContent = zaklada ? `Kód pro kamaráda: ${kod}. Čekám, až se připojí…` : 'Připojuji…';
+  const tohle = new Spojeni(kod, zaklada, {
+    spojeno() {
+      hlaseni.textContent = 'Spojeno, začínáme…';
+      spojeni.posliZpravu({ jmeno: mojeJmeno });
+    },
+    zprava: (zprava) => prislaZprava(zprava, zaklada),
+    vstupy: (data) => souhra?.prijmi(data),
+    konec: (duvod) => zpatkyDoMenu(duvod),
+  });
+  spojeni = tohle;
+}
+
+function prislaZprava(zprava, zaklada) {
+  if (zprava.jmeno !== undefined) {
+    jmenoKamarada = String(zprava.jmeno).slice(0, MAX_DELKA_JMENA);
+    // Zakladatel změří odezvu a podle ní určí zpoždění stisků.
+    if (zaklada) {
+      pingy = [];
+      spojeni.posliZpravu({ ping: performance.now() });
+    }
+  } else if (zprava.ping !== undefined) {
+    spojeni.posliZpravu({ pong: zprava.ping });
+  } else if (zprava.pong !== undefined) {
+    pingy.push(performance.now() - zprava.pong);
+    if (pingy.length < PINGU) {
+      spojeni.posliZpravu({ ping: performance.now() });
+      return;
+    }
+    const odezva = pingy.sort((a, b) => a - b)[PINGU >> 1]; // prostřední hodnota
+    const cesta = (odezva / 2 / 1000) * KROKU_ZA_SEKUNDU;   // kolik kroků letí zpráva
+    const zpozdeni = Math.min(Math.max(Math.ceil(cesta + 1.5), 2), 8);
+    const zacatek = {
+      seminko: crypto.getRandomValues(new Int32Array(1))[0],
+      zpozdeni,
+      jmena: [mojeJmeno, jmenoKamarada],
+    };
+    spojeni.posliZpravu({ zacatek });
+    zacniHru(zacatek, 0);
+  } else if (zprava.zacatek !== undefined) {
+    zacniHru(zprava.zacatek, 1);
+  }
+}
+
+function zacniHru({ seminko, zpozdeni, jmena }, ja) {
+  souhra = new Souhra({
+    souboj: new Souboj(seminko, jmena, ja),
+    ja,
+    zpozdeni,
+    posli: (data) => spojeni.posliVstupy(data),
+    ctiVstup,
+    rozeslySe: () => spojeni.ukonci('Hry se rozešly (každý počítač spočítal něco jiného). Řekni to prosím Petrovi.'),
+  });
+  videnyStav = null;
+  bityDesky = 0;
+  menu.hidden = true;
+  document.activeElement?.blur();
+  vstup.konecKroku();
+}
+
+function zpatkyDoMenu(duvod = '') {
+  souhra = null;
+  spojeni = null;
+  ztichni();
+  schovejDesku();
+  menu.hidden = false;
+  for (const tlacitko of tlacitkaPripojeni) tlacitko.disabled = false;
+  hlaseni.textContent = duvod;
+}
+
+// --- Vstup a deska ---
+
+/** Co jsem od minulého kroku zmáčkl, jako jedno číslo (viz BIT). */
+function ctiVstup() {
+  let bity = bityDesky;
+  bityDesky = 0;
+  for (const akce of ['vlevo', 'vpravo', 'skrceni']) if (vstup.drzi(OVLADANI[akce])) bity |= BIT[akce];
+  for (const akce of ['skok', 'kotoul', 'zarizeni', 'menu']) if (vstup.stiskl(OVLADANI[akce])) bity |= BIT[akce];
+  if (vstup.stisklCokoli()) bity |= BIT.cokoli;
+  vstup.konecKroku();
+  return bity;
+}
+
+pripravDesku({
+  pokracovat() { bityDesky |= BIT.pokracovat; },
+  znovu() { bityDesky |= BIT.znovu; },
+  menu() { spojeni?.ukonci('Hra skončila.'); },
+  ne() {},
+});
+
+window.addEventListener('keydown', (udalost) => {
+  if (souhra === null || udalost.repeat || udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
+  const { stav } = souhra.souboj;
+  if (!['pauza', 'prohra', 'vyhra'].includes(stav)) return;
+  if (udalost.code === OVLADANI_DESKY.restart) bityDesky |= BIT.znovu;
+  if (udalost.code === OVLADANI_DESKY.pokracovat && !(udalost.target instanceof HTMLButtonElement)) bityDesky |= BIT.pokracovat;
+});
+
+/** Deska se mění podle stavu souboje – ten je na obou počítačích stejný. */
+function srovnejDesku() {
+  const { souboj } = souhra;
+  if (souboj.stav === videnyStav) return;
+  videnyStav = souboj.stav;
+  const text = `Čas: ${formatujCas(souboj.svet.cas)}`;
+  const spolecne = { znovu: 'Znovu od začátku' };
+  if (videnyStav === 'pauza') {
+    ukazDesku({ ...spolecne, nadpis: 'Pauza', text, pauza: true, napoveda: 'Mezerník = pokračovat      R = znovu' });
+  } else if (videnyStav === 'prohra') {
+    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text, napoveda: 'R = znovu' });
+  } else if (videnyStav === 'vyhra') {
+    ukazDesku({ ...spolecne, nadpis: 'Bombardiro poražen!', text: `${souboj.jmena.join(' & ')}   ·   ${text}` });
+  } else {
+    schovejDesku();
+  }
+}
+
+// --- Formulář ---
+
+document.getElementById('formular-hry').addEventListener('submit', (udalost) => {
+  udalost.preventDefault();
+  const kod = poleKodu.value.trim().toUpperCase();
+  if (kod.length === DELKA_KODU) zahaj(kod, false);
+  else hlaseni.textContent = `Kód má ${DELKA_KODU} znaků.`;
+});
+document.getElementById('zalozit').addEventListener('click', () => zahaj(novyKod(), true));
+document.getElementById('tlacitko-ovladani').addEventListener('click', () => oknoOvladani.showModal());
+oknoOvladani.querySelector('.zavrit').addEventListener('click', () => oknoOvladani.close());
+window.addEventListener('pagehide', () => spojeni?.ukonci(''));
+
+// --- Start ---
+pripravOvladani();
+pripravZvuky();
+poleJmena.value = nactiJmeno();
+
+spustSmycku((dt) => {
+  if (souhra === null) return;
+  souhra.tik(dt);
+  if (souhra !== null) srovnejDesku();
+}, () => {
+  if (souhra === null) {
+    ctx.fillStyle = BARVY.pozadi;
+    ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
+    return;
+  }
+  souhra.souboj.vykresli(ctx);
+  napis(ctx, `odezva ${Math.round(souhra.odezva)} ms`, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
+  if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda…', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
+});
+
+// Jen na vlastním počítači: přístup pro zkoušení z konzole.
+if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+  window.ladeni = { get souhra() { return souhra; }, get spojeni() { return spojeni; }, vstup };
+}

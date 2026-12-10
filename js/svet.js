@@ -36,6 +36,8 @@ export const BOSSOVE = [Bombardiro, Patapim, Ballerina];
  *     dalsiPrah: který práh životů bosse přijde na řadu (viz predmety.js).
  *   - mydlo: mýdlo položené na zemi (nebo null) – na něm Patapim uklouzne.
  *   - otres: jak dlouho (s) se ještě třese obraz (dopad obra…).
+ *   - hraci: živí hráči (doplní aktualizujSvet); naRade: na kolikátého
+ *     z nich boss právě útočí (v coopu se po každém útoku střídají).
  *   - cas: jak dlouho běh trvá (s) – pro výsledný čas. Při dalším bossovi
  *     nebo novém pokusu se čas nenuluje, ale pokračuje (viz main.js).
  * @param {function():number} [nahoda] – zdroj náhody pro bosse (pro testy)
@@ -56,6 +58,9 @@ export function vytvorArenu(nahoda = Math.random, poradi = 0) {
     dalsiPrah: 0,
     mydlo: null,
     otres: 0,
+    hraci: [],
+    naRade: 0,
+    nahoda,
     cas: 0,
   };
 }
@@ -76,9 +81,11 @@ export function uklidArenu(svet) {
  * Posune všechno v aréně o jeden krok a vyřeší srážky.
  * @param {number} dt
  * @param {ReturnType<typeof vytvorArenu>} svet
- * @param {import('./hrac.js').Hrac} hrac
+ * @param {import('./hrac.js').Hrac[]} hraci – živí hráči (ve hře pro
+ *   jednoho je v seznamu jen Sahur, v coopu dva)
  */
-export function aktualizujSvet(dt, svet, hrac) {
+export function aktualizujSvet(dt, svet, hraci) {
+  svet.hraci = hraci;
   svet.cas += dt;
   const boss = svet.boss;
 
@@ -90,31 +97,38 @@ export function aktualizujSvet(dt, svet, hrac) {
     plosina.posunX = 0;
     plosina.posunY = 0;
     plosina.aktualizuj(dt);
-    if (hrac.podlozka === plosina) {
-      hrac.x += plosina.posunX;
-      hrac.y += plosina.posunY;
+    for (const hrac of hraci) {
+      if (hrac.podlozka === plosina) {
+        hrac.x += plosina.posunX;
+        hrac.y += plosina.posunY;
+      }
     }
   }
   svet.plosiny = svet.plosiny.filter((plosina) => plosina.zivy);
   // Stál Sahur na plošině, která právě zmizela? Pak spadne.
-  if (hrac.podlozka !== null && hrac.podlozka !== 'podlaha' && !hrac.podlozka.zivy) {
-    hrac.podlozka = null;
-    hrac.naZemi = false;
+  for (const hrac of hraci) {
+    if (hrac.podlozka !== null && hrac.podlozka !== 'podlaha' && !hrac.podlozka.zivy) {
+      hrac.podlozka = null;
+      hrac.naZemi = false;
+    }
   }
 
   // --- Boss (vybírá a provádí útoky, může přidávat střely) ---
-  boss.aktualizuj(dt, svet, hrac);
+  // Útočí vždy na jednoho hráče; po každém útoku přijde na řadu další.
+  const utocil = boss.utok !== null;
+  boss.aktualizuj(dt, svet, hraci[svet.naRade % hraci.length]);
+  if (utocil && boss.utok === null) svet.naRade += 1;
 
   // Dotek s bossem zraňuje – ale jen ty části, které boss určí
   // (Bombardiro celé tělo, Patapim jen chodidla; sestřelený nic).
   for (const plocha of boss.hitboxyDotyku) {
-    if (prekryvaji(plocha, hrac)) {
-      hrac.zasah();
+    for (const hrac of hraci) {
+      if (prekryvaji(plocha, hrac)) hrac.zasah();
     }
   }
 
   // --- Zařízení: spadnutí, ležení, sebrání (viz predmety.js) ---
-  aktualizujPredmet(dt, svet, hrac);
+  aktualizujPredmet(dt, svet, hraci);
   if (svet.mydlo !== null) {
     svet.mydlo.aktualizuj(dt);
   }
@@ -140,9 +154,10 @@ export function aktualizujSvet(dt, svet, hrac) {
       mic.trefila = true;
     }
     // Raketa, která vyletěla z obrazovky bez zásahu, se vrátí
-    // Sahurovi – spotřebuje se jen trefou.
+    // tomu, kdo ji vystřelil – spotřebuje se jen trefou.
     if (mic.sestreli && !mic.zivy && !mic.trefila) {
-      hrac.zarizeni = 'raketa';
+      const strelec = hraci.includes(mic.strelec) ? mic.strelec : hraci[0];
+      strelec.zarizeni = 'raketa';
     }
   }
 
@@ -155,9 +170,11 @@ export function aktualizujSvet(dt, svet, hrac) {
     // Když je hráč nezranitelný, zasah() nic neudělá – o to se
     // stará hrac.zasah(), ne my tady.
     // Některé střely si zásah posuzují samy (voda: na kmeni nezraní).
-    const trefa = strela.zasahuje ? strela.zasahuje(hrac) : prekryvaji(strela.hitbox, hrac);
-    if (strela.zivy && strela.skodi && trefa) {
-      hrac.zasah();
+    for (const hrac of hraci) {
+      const trefa = strela.zasahuje ? strela.zasahuje(hrac) : prekryvaji(strela.hitbox, hrac);
+      if (strela.zivy && strela.skodi && trefa) {
+        hrac.zasah();
+      }
     }
   }
 

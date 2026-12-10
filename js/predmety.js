@@ -80,21 +80,21 @@ export class PadajiciPredmet {
  * Hlídá spadnutí předmětu, jeho ležení a sebrání. Volá se každý krok ze svet.js.
  * @param {number} dt
  * @param {object} svet – drží svet.predmet (předmět nebo null) a svet.dalsiPrah
- * @param {import('./hrac.js').Hrac} hrac
+ * @param {import('./hrac.js').Hrac[]} hraci
  */
-export function aktualizujPredmet(dt, svet, hrac) {
+export function aktualizujPredmet(dt, svet, hraci) {
   const boss = svet.boss;
 
   // --- Spadnutí nového předmětu ---
-  // Jen když žádný neleží, Sahur žádné zařízení nemá a nic nepoložil
+  // Jen když žádný neleží, nikdo žádné zařízení nemá a nic nepoložil
   // (vždy jen jedno najednou). Boss ho může i odložit (odlozPredmet).
   const prah = boss.prahyZarizeni[svet.dalsiPrah];
-  const volno = svet.predmet === null && hrac.zarizeni === null && svet.mydlo === null;
+  const volno = svet.predmet === null && hraci.every((hrac) => hrac.zarizeni === null) && svet.mydlo === null;
   if (prah !== undefined && boss.podilZivotu <= prah && volno && !boss.porazen && !boss.odlozPredmet) {
     svet.dalsiPrah += 1;
     // Kolem středu arény: náhodně až o RPG.odStredu vlevo nebo vpravo.
-    // (Math.random() * 2 - 1 dává číslo od -1 do 1.)
-    const stredX = SIRKA_PLATNA / 2 + (Math.random() * 2 - 1) * RPG.odStredu;
+    // (nahoda() * 2 - 1 dává číslo od -1 do 1.)
+    const stredX = SIRKA_PLATNA / 2 + (svet.nahoda() * 2 - 1) * RPG.odStredu;
     svet.predmet = boss.vytvorPredmet(stredX - RPG.sirka / 2);
   }
 
@@ -102,7 +102,8 @@ export function aktualizujPredmet(dt, svet, hrac) {
 
   // --- Ležení a sebrání ---
   svet.predmet.aktualizuj(dt);
-  if (prekryvaji(svet.predmet, hrac)) {
+  const hrac = hraci.find((nekdo) => prekryvaji(svet.predmet, nekdo)); // kdo dřív přijde
+  if (hrac !== undefined) {
     hrac.zarizeni = svet.predmet.zarizeni;
     svet.predmet = null;
     zahraj('sebrani', hrac.x);

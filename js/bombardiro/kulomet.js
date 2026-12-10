@@ -24,6 +24,7 @@
 
 import { BOMBARDIRO, KULOMET, SIRKA_PLATNA, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
+import { ohrozujeNekoho } from '../boss.js';
 import { zahraj } from '../zvuky.js';
 
 // Zvuk varování podle druhu dávky.
@@ -88,9 +89,7 @@ export class Kulomet {
         // Visení se odpočítává, až když Sahura nic neohrožuje – jinak
         // by se musel krčit před kulkami a nestihl by utéct z místa,
         // kam boss sletí.
-        const nicNeleti = !svet.strelyBosse.some(
-          (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
-        );
+        const nicNeleti = !svet.strelyBosse.some((strela) => ohrozujeNekoho(strela, svet.hraci));
         if (nicNeleti) {
           this.cas = odectiCas(this.cas, dt);
         }

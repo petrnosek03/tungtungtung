@@ -34,6 +34,12 @@ import { zahraj } from './zvuky.js';
 /** O kolik px za středem bosse musí Sahur být, aby byl "za zády". */
 const ZA_ZADY = 40;
 
+/** Může střela ještě někoho z hráčů zranit? */
+export function ohrozujeNekoho(strela, hraci) {
+  if (!strela.skodi) return false;
+  return !strela.ohrozuje || hraci.some((hrac) => strela.ohrozuje(hrac));
+}
+
 export class Boss {
   /**
    * @param {object} nastaveni – čísla bosse z config.js (sirka, vyska,
@@ -127,7 +133,8 @@ export class Boss {
   vyberUtok(hrac, svet) {
     // 1) Útok kvůli zařízení (raketa, mýdlo, mléko) – pokud nebyl
     //    mezi dvěma posledními. Jinak počká a přijde, hned jak to půjde.
-    const kvuliZarizeni = this.utokKvuliZarizeni(hrac, svet);
+    const sZarizenim = svet.hraci.find((nekdo) => nekdo.zarizeni !== null) ?? hrac;
+    const kvuliZarizeni = this.utokKvuliZarizeni(sZarizenim, svet);
     if (kvuliZarizeni !== null && !this.posledniUtoky.includes(kvuliZarizeni)) {
       return kvuliZarizeni;
     }
@@ -184,9 +191,7 @@ export class Boss {
     // zranit (padající bomby, kulky, kapky…). Kouř a věci, které už
     // jsou za hráčem, nevadí. "ohrozuje" mají jen některé střely;
     // ostatní ohrožují vždy, dokud škodí.
-    const nicNeleti = !svet.strelyBosse.some(
-      (strela) => strela.skodi && (strela.ohrozuje ? strela.ohrozuje(hrac) : true),
-    );
+    const nicNeleti = !svet.strelyBosse.some((strela) => ohrozujeNekoho(strela, svet.hraci));
     if (nicNeleti) {
       this.casPauzy = odectiCas(this.casPauzy, dt);
     }

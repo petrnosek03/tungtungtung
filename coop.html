@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tung Tung Tung Sahur – 2D plošinovka s boss souboji proti brainrot postavám. Hraj přímo v prohlížeči.">
+  <title>Coop (pokus) – tungtungtung.cz</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styl.css">
+  <link rel="stylesheet" href="css/coop.css">
+  <!-- Pokus: souboj pro dva. Hra pro jednoho je v index.html. -->
+  <script type="module" src="js/coop/stranka.js"></script>
+</head>
+<body>
+  <!-- Nadpis je vizuálně skrytý (viz styl.css), ale stránka ho má
+       mít kvůli čtečkám obrazovky a vyhledávačům. -->
+  <h1>Dobrodružství Tung Tung Tung Sahura – coop</h1>
+
+  <!-- Obal drží plátno a úvodní menu přes sebe (menu leží nad plátnem). -->
+  <div id="obal">
+    <!-- Text uvnitř <canvas> se zobrazí jen v prohlížeči,
+         který plátno vůbec nepodporuje. -->
+    <canvas id="platno" width="1280" height="720">
+      Tvůj prohlížeč nepodporuje element canvas, hru proto nelze spustit.
+    </canvas>
+
+    <!-- Úvodní menu. Atribut "hidden" ho schová (dělá to main.js). -->
+    <section id="menu" aria-labelledby="menu-nadpis">
+      <!-- Dvě dřevěné desky pod sebou: cedule s názvem a pod ní menu. -->
+      <h2 id="menu-nadpis" class="deska visi">Souboj ve dvou <span>Coop (pokus)</span></h2>
+
+      <!-- Enter = připojit se s kódem (js/coop/stranka.js). -->
+      <form id="formular-hry" class="deska visi">
+        <label for="jmeno">Tvoje jméno</label>
+        <input id="jmeno" name="jmeno" type="text" maxlength="16" autocomplete="nickname" placeholder="Sahur">
+        <button type="button" id="zalozit" class="prkno">Založit hru</button>
+        <label for="kod">Nebo kód od kamaráda</label>
+        <input id="kod" name="kod" type="text" maxlength="5" autocomplete="off" spellcheck="false">
+        <button type="submit" id="pripojit" class="prkno">Připojit se</button>
+        <button type="button" id="tlacitko-ovladani" class="prkno">Ovládání</button>
+        <p id="hlaseni" role="status"></p>
+      </form>
+
+      <p id="autor">Petr Nosek</p>
+    </section>
+
+    <!-- Deska během hry: pauza (Esc), prohra i výhra. Texty a to,
+         která tlačítka jsou vidět, nastavuje js/deska.js. -->
+    <section id="deska-hry" aria-labelledby="deska-nadpis" hidden>
+      <div class="deska visi">
+        <h2 id="deska-nadpis">Pauza</h2>
+        <p id="deska-text"></p>
+        <button type="button" id="deska-pokracovat" class="prkno">Pokračovat</button>
+        <button type="button" id="deska-znovu" class="prkno"></button>
+        <button type="button" id="deska-menu" class="prkno">Zpět do menu</button>
+        <!-- Jen u otázky "Opravdu do menu?" (Esc na desce). -->
+        <button type="button" id="deska-ano" class="prkno" hidden>Ano</button>
+        <button type="button" id="deska-ne" class="prkno" hidden>Ne</button>
+        <p id="deska-napoveda"></p>
+      </div>
+    </section>
+
+    <!-- Hlasitost (js/zvuky.js). Je vidět v menu a na desce, při hře ne. -->
+    <label id="hlasitost">Zvuk <input id="posuvnik-hlasitosti" type="range" min="0" max="100" step="5" value="70"></label>
+  </div>
+
+  <!-- Vyskakovací okna. <dialog> umí prohlížeč sám: zavírá se i klávesou Esc. -->
+  <dialog id="okno-ovladani" class="deska" aria-labelledby="nadpis-ovladani">
+    <div class="hlavicka-okna">
+      <h2 id="nadpis-ovladani">Ovládání</h2>
+      <button type="button" class="zavrit" aria-label="Zavřít">✕</button>
+    </div>
+    <!-- Kliknutím na klávesu si ji hráč změní (js/ovladani.js). -->
+    <table>
+      <tbody>
+        <tr><td><button type="button" class="klavesa" data-akce="vlevo">A</button></td><th scope="row">chůze vlevo</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="vpravo">D</button></td><th scope="row">chůze vpravo</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="skok">W</button></td><th scope="row">skok</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="skrceni">S</button></td><th scope="row">skrčení</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="kotoul">levé tlačítko myši</button></td><th scope="row">kotoul</th></tr>
+        <tr><td><button type="button" class="klavesa" data-akce="zarizeni">pravé tlačítko myši</button></td><th scope="row">použití zařízení</th></tr>
+      </tbody>
+    </table>
+    <div class="pata-okna">
+      <p id="poznamka-ovladani" class="poznamka" aria-live="polite">Klikni na klávesu a změň ji. Esc&nbsp;=&nbsp;pauza, míčky létají samy.</p>
+      <button type="button" id="vychozi-ovladani" class="klavesa">Výchozí ovládání</button>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p class="upozorneni">Hra potřebuje zapnutý JavaScript. Zapni ho prosím v nastavení prohlížeče.</p>
+  </noscript>
+</body>
+</html>

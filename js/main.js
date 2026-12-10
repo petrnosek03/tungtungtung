@@ -173,7 +173,7 @@ function aktualizuj(dt) {
     }
   } else if (stav === 'hra') {
     hrac.aktualizuj(dt, vstup, svet);
-    aktualizujSvet(dt, svet, hrac);
+    aktualizujSvet(dt, svet, [hrac]);
     // Výhra má přednost: když hráč dá bossovi poslední ránu ve stejném
     // kroku, ve kterém sám přijde o poslední život, počítá se výhra.
     if (svet.boss.porazen) {
