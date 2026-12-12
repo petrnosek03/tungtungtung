@@ -146,12 +146,13 @@ export function vykresliPrkno(ctx, stredX, y, sirka, vyska, text, velikost) {
  * @param {number} x – střed nad Sahurem
  * @param {number} y – výška nad hlavou Sahura
  * @param {number} postup – 0 (začátek) až 1 (zmizelo)
+ * @param {Function} [ikona] – čím se kreslí život (v coopu má Cappuccino zrno)
  */
-export function vykresliUzdraveni(ctx, x, y, postup) {
+export function vykresliUzdraveni(ctx, x, y, postup, ikona = vykresliMicekZivota) {
   const vyska = y - 20 - postup * 50; // stoupá
   ctx.save();
   ctx.globalAlpha = 1 - postup;       // mizí
-  vykresliMicekZivota(ctx, x - 16, vyska, 14, true);
+  ikona(ctx, x - 16, vyska, 14, true);
   ctx.font = 'bold 30px Georgia, serif';
   ctx.textAlign = 'left';
   ctx.lineWidth = 5;

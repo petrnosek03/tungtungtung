@@ -242,7 +242,7 @@ export class Patapim extends Boss {
     // Běží-li ke zdi (před kameny a kořeny), nebo je povodeň (kmen Sahura klidně
     // donese až k němu), nezraní, dokud se nerozejdou.
     if (this.nazevUtoku === 'povoden' || this.utok?.faze === 'posun') this.bezDoteku = true;
-    else if (!this.chodidla.some((chodidlo) => prekryvaji(chodidlo, hrac))) this.bezDoteku = false;
+    else if (!this.chodidla.some((chodidlo) => svet.hraci.some((nekdo) => prekryvaji(chodidlo, nekdo)))) this.bezDoteku = false;
 
     const mydlo = svet.mydlo;
     if (mydlo !== null && mydlo.naZemi && this.muzeUklouznout

@@ -29,6 +29,14 @@ import { Plosina } from '../plosina.js';
 
 const OPAKOVANI_LITI = 0.5; // s – po kolika znovu zazní zvuk lití
 
+/**
+ * Kdo nese mléko? V coopu to nemusí být ten, na koho Ballerina zrovna
+ * útočí. Když ho nikdo nemá, vrátí cíl útoku.
+ */
+function drzitelMleka(svet, cil) {
+  return svet.hraci.find((nekdo) => nekdo.zarizeni === 'mleko') ?? cil;
+}
+
 export class Kava {
   constructor() {
     this.faze = 'odstup';
@@ -43,8 +51,9 @@ export class Kava {
 
   /** @param {import('./ballerina.js').Ballerina} boss */
   zacni(boss, svet, hrac) {
-    // Ke zdi dál od Sahura; kostky do zbytku sálu.
-    const sahur = hrac.x + hrac.sirka / 2;
+    // Ke zdi dál od Sahura (v coopu od toho, kdo nese mléko); kostky do zbytku sálu.
+    const drzitel = drzitelMleka(svet, hrac);
+    const sahur = drzitel.x + drzitel.sirka / 2;
     const vpravo = sahur < SIRKA_PLATNA / 2;
     this.cilX = vpravo ? SIRKA_PLATNA - KAVA.odZdi : KAVA.odZdi;
     const oblast = vpravo ? [40, SIRKA_PLATNA - KAVA.volnoUBaletky] : [KAVA.volnoUBaletky, SIRKA_PLATNA - 40];
@@ -57,7 +66,8 @@ export class Kava {
     svet.strelyBosse.push(this.hladina);
   }
 
-  aktualizuj(dt, boss, svet, hrac) {
+  aktualizuj(dt, boss, svet, cil) {
+    const hrac = drzitelMleka(svet, cil);
     if (this.faze === 'odstup') {
       if (boss.klouzej(this.cilX, dt)) {
         boss.toceni = 0;

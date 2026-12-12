@@ -97,9 +97,9 @@ export class Kamen {
       this.zacniNaprah(boss, hrac);
       return false;
     }
-    // Hotovo, až žádný balvan už Sahura neohrožuje.
+    // Hotovo, až žádný balvan už nikoho neohrožuje.
     return this.zbyva === 0
-      && !svet.strelyBosse.some((strela) => strela instanceof Balvan && strela.ohrozuje(hrac));
+      && !svet.strelyBosse.some((strela) => strela instanceof Balvan && svet.hraci.some((nekdo) => strela.ohrozuje(nekdo)));
   }
 
   /** Kterým směrem útočí (viz Boss.jeZaZady). */

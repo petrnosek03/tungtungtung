@@ -1,5 +1,5 @@
 // =============================================================
-// coop/souboj.js – souboj dvou hráčů s jedním bossem
+// coop/souboj.js – běh dvou hráčů přes všechny bosse
 // =============================================================
 // Tenhle soubor neví nic o internetu. Dostane "semínko" náhody a pak
 // každý krok vstupy obou hráčů. Dva počítače, které mu dají totéž,
@@ -7,22 +7,38 @@
 // Ze stejného důvodu tu nesmí být Math.random ani skutečný čas
 // (v kreslení to nevadí, to hru neovlivní).
 //
-// Stavy: 'uvod' → 'hra' → 'porazka' (scénka) → 'vyhra', nebo 'prohra'.
-//        Z úvodu a hry jde kdykoli do 'pauza' a zpátky.
+// Stavy jako ve hře pro jednoho (main.js):
+//   'uvod' → 'hra' → 'porazka' (scénka) → 'prechod' → další boss…
+//   … po posledním bossovi 'vyhra'; když padnou oba, 'prohra'.
+//   Z úvodu a hry jde kdykoli do 'pauza' a zpátky.
+//
+// Pravidla běhu pro dva:
+//   - padne-li jeden, druhý dohraje souboj sám; k dalšímu bossovi se
+//     padlý vrátí se 2 životy,
+//   - po poraženém bossovi dostane každý živý +1 život (jako Sahur sám),
+//   - padnou-li oba, boss se opakuje a oba mají 2 životy (u prvního
+//     bosse je to nový běh od 0:00 s plnými životy, jako ve hře pro jednoho).
 // =============================================================
 
 import { HRAC, OVLADANI, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { Hrac } from '../hrac.js';
-import { Cappuccino } from './cappuccino.js';
+import { Cappuccino, vykresliZrnkoZivota } from './cappuccino.js';
 import {
-  vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
+  BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from '../svet.js';
 import { vykresliProstredi } from '../prostredi.js';
-import { vykresliZivotyBosse, vykresliCas, vykresliMicekZivota } from '../rozhrani.js';
+import { vykresliZivotyBosse, vykresliCas, vykresliMicekZivota, vykresliUzdraveni } from '../rozhrani.js';
 import { zahraj, ztichni } from '../zvuky.js';
 
 const NASOBEK_ZIVOTU = 2; // boss má dvakrát tolik životů (střílejí dva)
 const START_X = [60, 130];
+const DELKA_PRECHODU = 0.7;  // s – ztmavnutí mezi bossy (jako main.js)
+const DELKA_UZDRAVENI = 1.0;
+
+/** Sahur má životy jako míčky, Cappuccino jako kávová zrna. */
+function ikonaZivota(hrac) {
+  return hrac instanceof Cappuccino ? vykresliZrnkoZivota : vykresliMicekZivota;
+} // s – "+1" nad hlavou
 
 /** Co hráč v jednom kroku dělá: každá akce je jeden bit jednoho čísla. */
 export const BIT = {
@@ -72,29 +88,57 @@ export class Souboj {
    * @param {number} seminko – na obou počítačích stejné
    * @param {[string, string]} jmena
    * @param {number} ja – který z hráčů sedí u tohohle počítače (jen pro kresbu)
+   * @param {number} [prvniBoss] – pro zkoušení: začít u N-tého bosse (0 = první)
    */
-  constructor(seminko, jmena, ja) {
+  constructor(seminko, jmena, ja, prvniBoss = 0) {
     this.nahoda = nahodaZeSeminka(seminko);
     this.jmena = jmena;
     this.ja = ja;
-    this.videlUvod = false;
+    this.prvniBoss = prvniBoss;
+    this.videneUvody = new Set();
     this.pryc = [false, false]; // kdo má hru minimalizovanou
-    this.zacni();
+    this.novyBeh();
   }
 
-  /** Nový pokus od začátku. */
-  zacni() {
+  /** Nový běh od prvního bosse, čas od nuly. */
+  novyBeh() {
+    this.zacniBosse(this.prvniBoss, 0, [HRAC.zivoty, HRAC.zivoty]);
+  }
+
+  /**
+   * Souboj s jedním bossem (začátek běhu, další boss, opakování).
+   * @param {number} poradi – kolikátý boss
+   * @param {number} cas – čas běhu, pokračuje
+   * @param {[number, number]} zivoty – s kolika životy hráči začnou
+   */
+  zacniBosse(poradi, cas, zivoty) {
     ztichni();
-    this.svet = vytvorArenu(this.nahoda, 0);
+    this.svet = vytvorArenu(this.nahoda, poradi);
+    this.svet.cas = cas;
     this.svet.boss.maxZivoty *= NASOBEK_ZIVOTU;
     this.svet.boss.zivoty *= NASOBEK_ZIVOTU;
     // Zakladatel hry je Sahur, kdo se připojil, je Cappuccino Assassino.
     this.hraci = [Hrac, Cappuccino].map((Postava, i) => new Postava(START_X[i], UROVEN_PODLAHY - HRAC.vyska));
+    this.hraci.forEach((hrac, i) => {
+      hrac.zivoty = zivoty[i];
+    });
     this.pripraven = [false, false];
-    this.scenka = this.svet.boss.vytvorUvod(this.videlUvod);
-    this.videlUvod = true;
+    this.scenka = this.svet.boss.vytvorUvod(this.videneUvody.has(poradi));
+    this.videneUvody.add(poradi);
     this.stav = 'uvod';
     this.stavPredPauzou = 'uvod';
+    this.uzdraveni = null;    // čas animace "+1", nebo null
+    this.uzdraveniHraci = [];     // komu se život přidal
+  }
+
+  /** Tlačítko "Restart bosse": u prvního bosse nový běh, jinak znovu tentýž se 2 životy. */
+  restart() {
+    if (this.svet.poradi === 0) this.novyBeh();
+    else this.zacniBosse(this.svet.poradi, this.svet.cas, [HRAC.zivotyPoRestartu, HRAC.zivotyPoRestartu]);
+  }
+
+  get dalsiBoss() {
+    return this.svet.poradi + 1 < BOSSOVE.length;
   }
 
   get zivi() {
@@ -112,15 +156,19 @@ export class Souboj {
     this.pryc = vstupy.map((vstup) => vstup.ma('pryc'));
 
     if (this.stav === 'pauza') {
-      if (nekdo('znovu')) this.zacni();
+      if (nekdo('znovu')) this.restart();
       else if (nekdo('pokracovat') && !nekdo('pryc')) this.stav = this.stavPredPauzou;
       return;
     }
-    if (this.stav === 'prohra' || this.stav === 'vyhra') {
-      if (nekdo('znovu')) this.zacni();
+    if (this.stav === 'prohra') {
+      if (nekdo('znovu')) this.restart();
       return;
     }
-    if ((nekdo('menu') || nekdo('pryc')) && this.stav !== 'porazka') {
+    if (this.stav === 'vyhra') {
+      if (nekdo('znovu')) this.novyBeh();
+      return;
+    }
+    if ((nekdo('menu') || nekdo('pryc')) && (this.stav === 'uvod' || this.stav === 'hra')) {
       this.stavPredPauzou = this.stav;
       this.stav = 'pauza';
       ztichni();
@@ -130,11 +178,50 @@ export class Souboj {
     for (const hrac of this.hraci) hrac.cas += dt; // hodiny pro animace
     if (this.stav === 'uvod') this.krokUvodu(dt, vstupy);
     else if (this.stav === 'hra') this.krokHry(dt, vstupy);
-    else if (this.scenka.aktualizuj(dt)) {
+    else if (this.stav === 'porazka') this.krokPorazky(dt, nekdo('cokoli'));
+    else if (this.stav === 'prechod') this.krokPrechodu(dt);
+    if (this.stav !== 'hra') this.usad(dt);
+  }
+
+  /** Scénka porážky bosse. Jako v main.js: dohraný konec jde odkliknout. */
+  krokPorazky(dt, cokoli) {
+    const { scenka } = this;
+    const odkliknuto = scenka.dohrano && cokoli;
+    // Boss leží → každý živý si vyléčí 1 život (když přijde další boss).
+    if (this.uzdraveni === null && scenka.faze === 'lezi' && this.dalsiBoss) {
+      this.uzdraveniHraci = this.zivi.filter((hrac) => hrac.zivoty < HRAC.zivoty);
+      for (const hrac of this.uzdraveniHraci) hrac.zivoty += 1;
+      this.uzdraveni = 0;
+    }
+    if (this.uzdraveni !== null) this.uzdraveni += dt;
+    const tluce = this.scenka.hrac ?? this.hraci[0];
+    const minule = tluce.tuknuti;
+    const konec = scenka.aktualizuj(dt);
+    if (tluce.tuknuti >= 0.9 && minule < 0.9) zahraj('tung', tluce.x);
+    if (!konec && !odkliknuto) return;
+    if (this.dalsiBoss) {
+      this.stav = 'prechod';
+      this.casPrechodu = 0;
+      this.prechodPrepnut = false;
+    } else {
       this.scenka = null;
       this.stav = 'vyhra';
     }
-    if (this.stav !== 'hra') this.usad(dt);
+  }
+
+  /** Obraz ztmavne a rozsvítí se u dalšího bosse. Padlý se vrátí se 2 životy. */
+  krokPrechodu(dt) {
+    this.casPrechodu += dt;
+    if (!this.prechodPrepnut && this.casPrechodu >= DELKA_PRECHODU / 2) {
+      this.prechodPrepnut = true;
+      const zivoty = this.hraci.map((hrac) => (hrac.mrtvy ? HRAC.zivotyPoRestartu : hrac.zivoty));
+      const casPrechodu = this.casPrechodu;
+      this.zacniBosse(this.svet.poradi + 1, this.svet.cas, zivoty);
+      this.stav = 'prechod'; // úvod počká na konec přechodu
+      this.casPrechodu = casPrechodu;
+      this.prechodPrepnut = true;
+    }
+    if (this.casPrechodu >= DELKA_PRECHODU) this.stav = 'uvod';
   }
 
   /** Úvod: souboj začne, až když klávesu stisknou oba. */
@@ -205,7 +292,7 @@ export class Souboj {
    */
   otisk() {
     const { svet } = this;
-    const cisla = [svet.cas, svet.boss.x, svet.boss.y, svet.boss.zivoty, svet.strelyBosse.length, svet.micky.length];
+    const cisla = [svet.poradi, svet.cas, svet.boss.x, svet.boss.y, svet.boss.zivoty, svet.strelyBosse.length, svet.micky.length];
     for (const hrac of this.hraci) cisla.push(hrac.x, hrac.y, hrac.zivoty);
     let otisk = this.stav.length;
     for (const cislo of cisla) otisk = (Math.imul(otisk, 31) + Math.round(cislo * 1000)) | 0;
@@ -237,23 +324,43 @@ export class Souboj {
     }
     vykresliProstredi(ctx, svet);
     vykresliPozadiSveta(ctx, svet);
+    svet.boss.vykresliZaHracem(ctx, this.hraci[this.ja]); // opona Balleriny jde za mnou
     // Vlastní postava až nakonec, ať ji kamarád nezakryje.
     for (const i of [1 - this.ja, this.ja]) this.vykresliHrace(ctx, i);
     vykresliPoprediSveta(ctx, svet);
     scenka?.vykresli(ctx);
     ctx.restore();
 
+    // "+1" nad hlavou po poraženém bossovi (přepočet přes kameru jako v main.js).
+    if (this.uzdraveni !== null && this.uzdraveni < DELKA_UZDRAVENI && this.stav !== 'prechod') {
+      for (const hrac of this.uzdraveniHraci) {
+        let x = hrac.x + hrac.sirka / 2;
+        // Nad kamarádem visí jméno – "+1" jde nad něj, ať se nepřekrývají.
+        let y = hrac === this.hraci[this.ja] ? hrac.y : hrac.y - (hrac.zarizeni === null ? 24 : 60);
+        if (kamera !== undefined) {
+          x = kamera.x + (x - kamera.x) * kamera.zoom;
+          y = kamera.y + (y - kamera.y) * kamera.zoom;
+        }
+        vykresliUzdraveni(ctx, Math.min(Math.max(x, 40), SIRKA_PLATNA - 60), y, this.uzdraveni / DELKA_UZDRAVENI, ikonaZivota(hrac));
+      }
+    }
+
     vykresliZivotyBosse(ctx, svet.boss);
     vykresliCas(ctx, svet.cas);
     this.hraci.forEach((hrac, i) => {
       const y = 62 + i * 46;
       napis(ctx, this.jmena[i], 24, y + 6, 18, BARVA_JMENA[i], 'left');
-      for (let j = 0; j < HRAC.zivoty; j++) vykresliMicekZivota(ctx, 190 + j * 34, y, 13, j < hrac.zivoty);
+      for (let j = 0; j < HRAC.zivoty; j++) ikonaZivota(hrac)(ctx, 190 + j * 34, y, 13, j < hrac.zivoty);
     });
     if (this.stav === 'uvod' && scenka.cekaNaKlavesu && this.pripraven.some(Boolean)) {
       const chybi = this.pripraven.indexOf(false);
       const text = chybi === this.ja ? 'Kamarád je připravený, čeká se na tebe' : `Čeká se na hráče ${this.jmena[chybi]}`;
       napis(ctx, text, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 100, 24, BARVY.pozadi);
+    }
+    if (this.stav === 'prechod') {
+      const t = this.casPrechodu / DELKA_PRECHODU;
+      ctx.fillStyle = `rgba(0, 0, 0, ${1 - Math.abs(t * 2 - 1)})`;
+      ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
     }
   }
 

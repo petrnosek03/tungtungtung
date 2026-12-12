@@ -508,3 +508,36 @@ function vykresliKatanu(ctx, x, y, uhel, ohyb) {
   for (const prst of [-1.8, 0.6, 3]) usecka(ctx, -1, prst, 3, prst);
   ctx.restore();
 }
+
+/**
+ * Život Cappuccina v rohu obrazovky: kávové zrno místo Sahurova míčku.
+ * Stejná velikost i průhlednost ztraceného života jako u míčku.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x – střed
+ * @param {number} y – střed
+ * @param {number} r – poloměr (jako u míčku)
+ * @param {boolean} plny – false = ztracený život
+ */
+export function vykresliZrnkoZivota(ctx, x, y, r, plny) {
+  ctx.save();
+  ctx.globalAlpha = plny ? 1 : 0.25;
+  ctx.translate(x, y);
+  ctx.rotate(-0.5);
+  ctx.fillStyle = BARVY.kava;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.lineWidth = 3;
+  elipsa(ctx, 0, 0, r * 0.8, r * 1.05);
+  ctx.fill();
+  ctx.stroke();
+  // Odlesk na pražené slupce.
+  ctx.fillStyle = BARVY.kavaSvetla;
+  elipsa(ctx, -r * 0.38, -r * 0.45, r * 0.16, r * 0.3);
+  ctx.fill();
+  // Rýha uprostřed zrna – mírné „S“.
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.85);
+  ctx.bezierCurveTo(-r * 0.45, -r * 0.3, r * 0.45, r * 0.3, 0, r * 0.85);
+  ctx.stroke();
+  ctx.restore();
+}

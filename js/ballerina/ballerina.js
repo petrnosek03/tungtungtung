@@ -256,7 +256,7 @@ export class Ballerina extends Boss {
     this.pohled.y += (Math.min(Math.max(kY, -1), 1) - this.pohled.y) * k;
     const odklouzava = this.utok !== null && this.utok.faze === 'odstup';
     if (odklouzava || this.utok instanceof Kava || this.utok instanceof Valcik) this.bezDoteku = true;
-    else if (!prekryvaji(this.pruhDoteku, hrac)) this.bezDoteku = false;
+    else if (!svet.hraci.some((nekdo) => prekryvaji(this.pruhDoteku, nekdo))) this.bezDoteku = false;
     const cil = this.omamena ? 0 : BALLERINA.tma[this.vztek];
     const krok = dt * BALLERINA.rychlostTmy;
     this.tma += Math.sign(cil - this.tma) * Math.min(Math.abs(cil - this.tma), krok);

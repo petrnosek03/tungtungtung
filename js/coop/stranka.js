@@ -1,7 +1,7 @@
 // =============================================================
 // coop/stranka.js – stránka coop.html: připojení a průběh hry
 // =============================================================
-// POKUS: dva hráči proti Bombardirovi. Skládá dohromady spojení
+// POKUS: celý běh pro dva hráče. Skládá dohromady spojení
 // (spojeni.js), souhru (souhra.js) a souboj (souboj.js).
 // =============================================================
 
@@ -18,6 +18,9 @@ import { Souhra } from './souhra.js';
 import { Souboj, BIT, napis } from './souboj.js';
 
 const PINGU = 8; // kolikrát změřit odezvu před začátkem
+// Na zkoušení: coop.html?boss=2 začne u Patapima (rozhoduje ten, kdo hru založí).
+const parametrBoss = Number(new URLSearchParams(window.location.search).get('boss'));
+const PRVNI_BOSS = [1, 2, 3].includes(parametrBoss) ? parametrBoss - 1 : 0;
 
 const platno = document.getElementById('platno');
 const ctx = platno.getContext('2d');
@@ -37,6 +40,15 @@ let souhra = null;
 let bityDesky = 0;        // zmáčknutá tlačítka desky, čekají na další krok
 let videnyStav = null;    // pro jaký stav souboje je nastavená deska
 let posledniTik = 0;      // ms – kdy naposledy proběhl krok hry
+let posledniSnimek = 0;   // ms – kdy se naposledy kreslilo
+
+/**
+ * Nevidí hráč hru? Buď je schovaná (minimalizace, jiná karta), nebo ji
+ * prohlížeč přestal kreslit, aniž by to řekl (třeba zakryté okno).
+ */
+function jsemPryc() {
+  return document.hidden || performance.now() - posledniSnimek > 500;
+}
 let pingy = [];
 let mojeJmeno = '';
 let jmenoKamarada = '';
@@ -59,7 +71,7 @@ function zahaj(kod, zaklada) {
     zprava: (zprava) => prislaZprava(zprava, zaklada),
     vstupy(data) {
       souhra?.prijmi(data);
-      if (document.hidden) krokujNaPozadi();
+      if (jsemPryc()) krokujNaPozadi();
     },
     konec: (duvod) => zpatkyDoMenu(duvod),
   });
@@ -89,6 +101,7 @@ function prislaZprava(zprava, zaklada) {
       seminko: crypto.getRandomValues(new Int32Array(1))[0],
       zpozdeni,
       jmena: [mojeJmeno, jmenoKamarada],
+      prvniBoss: PRVNI_BOSS,
     };
     spojeni.posliZpravu({ zacatek });
     zacniHru(zacatek, 0);
@@ -97,9 +110,9 @@ function prislaZprava(zprava, zaklada) {
   }
 }
 
-function zacniHru({ seminko, zpozdeni, jmena }, ja) {
+function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0 }, ja) {
   souhra = new Souhra({
-    souboj: new Souboj(seminko, jmena, ja),
+    souboj: new Souboj(seminko, jmena, ja, prvniBoss),
     ja,
     zpozdeni,
     posli: (data) => spojeni.posliVstupy(data),
@@ -127,7 +140,7 @@ function zpatkyDoMenu(duvod = '') {
 
 /** Co jsem od minulého kroku zmáčkl, jako jedno číslo (viz BIT). */
 function ctiVstup() {
-  let bity = bityDesky | (document.hidden ? BIT.pryc : 0);
+  let bity = bityDesky | (jsemPryc() ? BIT.pryc : 0);
   bityDesky = 0;
   for (const akce of ['vlevo', 'vpravo', 'skrceni']) if (vstup.drzi(OVLADANI[akce])) bity |= BIT[akce];
   for (const akce of ['skok', 'kotoul', 'zarizeni', 'menu']) if (vstup.stiskl(OVLADANI[akce])) bity |= BIT[akce];
@@ -160,15 +173,19 @@ function srovnejDesku() {
   videnyStav = ted;
   const { stav } = souboj;
   const text = `Čas: ${formatujCas(souboj.svet.cas)}`;
-  const spolecne = { znovu: 'Znovu od začátku' };
+  const prvni = souboj.svet.poradi === 0;
+  const spolecne = { znovu: prvni ? 'Znovu od začátku' : 'Restart bosse' };
   if (stav === 'pauza' && kdoJePryc >= 0) {
     ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} má hru minimalizovanou` });
   } else if (stav === 'pauza') {
-    ukazDesku({ ...spolecne, nadpis: 'Pauza', text, pauza: true, napoveda: 'Mezerník = pokračovat      R = znovu' });
+    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: prvni ? text : `${text}   ·   restart: oba 2 životy`, pauza: true, napoveda: 'Mezerník = pokračovat      R = restart' });
   } else if (stav === 'prohra') {
-    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text, napoveda: 'R = znovu' });
+    const dal = prvni ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(souboj.svet.cas)}`;
+    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text: dal, napoveda: 'R = restart' });
   } else if (stav === 'vyhra') {
-    ukazDesku({ ...spolecne, nadpis: 'Bombardiro poražen!', text: `${souboj.jmena.join(' & ')}   ·   ${text}` });
+    const { boss } = souboj.svet;
+    const nadpis = `${boss.plneJmeno} ${boss.zenskyRod ? 'poražena' : 'poražen'}!`;
+    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: `${souboj.jmena.join(' & ')}   ·   ${text}` });
   } else {
     schovejDesku();
   }
@@ -220,6 +237,7 @@ setInterval(() => {
 
 spustSmycku(krok, () => {
   snimku += 1;
+  posledniSnimek = performance.now();
   if (souhra === null) {
     ctx.fillStyle = BARVY.pozadi;
     ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
