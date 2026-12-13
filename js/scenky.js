@@ -227,7 +227,7 @@ export class PorazkaBosse {
     if (hrac.y + hrac.vyska < UROVEN_PODLAHY) {
       hrac.y = Math.min(hrac.y + 900 * dt, UROVEN_PODLAHY - hrac.vyska);
     }
-    hrac.tuknuti = this.uderPalky;
+    oslavuj(hrac, this.faze === 'lezi' ? this.cas : null);
 
     this.aktualizujKour(dt);
 
@@ -371,6 +371,17 @@ export class PorazkaBosse {
 }
 
 /**
+ * Oslava po porážce bosse: nastaví hráči ťuknutí pálkou (Sahur) i čas
+ * oslavy (Cappuccino podle něj žongluje). Ťuknutí jsou pro obě postavy
+ * stejná – podle nich zní zvuk (tung / cink).
+ * @param {number|null} cas – s od začátku oslavy, null = neoslavuje
+ */
+export function oslavuj(hrac, cas) {
+  hrac.tuknuti = cas === null ? 0 : uderPalky(cas);
+  hrac.casOslavy = cas;
+}
+
+/**
  * Úhel ťuknutí pálkou (0 = zvednutá, 1 = u země) podle času od dopadu
  * bosse. Každé ťuknutí: pálka jde dolů a zase nahoru (půlvlna sinu).
  * @param {number} cas – s od dopadu bosse
@@ -388,6 +399,7 @@ export function uderPalky(cas) {
  * @param {number} cas – s od dopadu bosse
  */
 export function vykresliTung(ctx, hrac, cas) {
+  if (!hrac.napisOslavy) return; // Cappuccino neťuká, jen žongluje
   SCENKY.porazka.tuknuti.forEach((zacatek, i) => {
     // Nápis se objeví v polovině ťuknutí (pálka je u země)
     // a 0,5 s stoupá a mizí.

@@ -221,7 +221,7 @@ function aktualizuj(dt) {
     // Sahur ťuká pálkou: zvuk, jakmile je pálka skoro u země.
     const minule = hrac.tuknuti;
     const konecScenky = scenka.aktualizuj(dt);
-    if (hrac.tuknuti >= 0.9 && minule < 0.9) zahraj('tung', hrac.x);
+    if (hrac.tuknuti >= 0.9 && minule < 0.9) zahraj(hrac.zvukOslavy, hrac.x);
     if (konecScenky || odkliknuto) {
       if (svet.poradi + 1 < BOSSOVE.length) {
         // Další boss: obraz ztmavne a rozsvítí se v jeho aréně.

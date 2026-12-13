@@ -16,6 +16,15 @@ function tung(start, vyska) {
 
 export const ZVUKY_SAHURA = {
   tung: { hlasitost: 0.6, vrstvy: tung(0, 300) },
+  // Cappuccino chytil katanu (oslava po porážce bosse): krátké kovové cinknutí.
+  cink: {
+    hlasitost: 0.35,
+    vrstvy: [
+      { delka: 0.22, vyska: 2350, tvar: 'trojuhelnik', utlum: 3 },
+      { delka: 0.14, vyska: 3520, utlum: 3, sila: 0.4 },
+      { delka: 0.015, filtr: 6000, utlum: 2, sila: 0.4 },
+    ],
+  },
   // Začátek souboje. Musí skončit dřív, než boss poprvé zaútočí (0,6 s).
   tungTungTung: { hlasitost: 0.6, vrstvy: [...tung(0, 270), ...tung(0.16, 270), ...tung(0.32, 340)] },
 

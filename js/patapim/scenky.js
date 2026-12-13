@@ -8,7 +8,7 @@
 // =============================================================
 
 import { SCENKY, SCENKY_PATAPIM, PATAPIM, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
-import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
+import { vykresliJmenovku, oslavuj, vykresliTung } from '../scenky.js';
 import { vykresliListek, vykresliVyhonek } from './kresba.js';
 import { zahraj } from '../zvuky.js';
 
@@ -176,7 +176,7 @@ export class PorazkaPatapima {
     if (hrac.y + hrac.vyska < UROVEN_PODLAHY) {
       hrac.y = Math.min(hrac.y + 900 * dt, UROVEN_PODLAHY - hrac.vyska);
     }
-    hrac.tuknuti = this.faze === 'lezi' ? uderPalky(this.casTuknuti) : 0;
+    oslavuj(hrac, this.faze === 'lezi' ? this.casTuknuti : null);
     for (const ptak of this.ptaci) {
       ptak.x += ptak.vx * dt;
       ptak.y += ptak.vy * dt;

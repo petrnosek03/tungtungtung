@@ -39,6 +39,9 @@ const KELIMEK = {
 const KELIMEK_KOTOUL = { ...KELIMEK, papir: '#fff4d6', cerna: '#a58a78', cernaSvetla: '#c9b2a0', plech: '#e3e6e2' };
 
 export class Cappuccino extends Hrac {
+  zvukOslavy = 'cink';
+  napisOslavy = false;
+
   vykresliPostavu(ctx) {
     vykresliCappuccina(ctx, this);
   }
@@ -428,6 +431,11 @@ function vykresliBotu(ctx, x, y, natoceni) {
 function vykresliZadniRuku(ctx, hrac, telo, vpredu) {
   const sirka = telo.nahore + telo.dole;
   const rameno = [-sirka / 2 + 1.5, telo.spodek - telo.vyska * 0.31];
+  if (hrac.casOslavy !== null) {
+    const { zadni } = zonglovani(hrac.casOslavy, sirka, rameno[1]);
+    vykresliRukuOslavy(ctx, rameno, zadni, -1);
+    return;
+  }
   let x = -sirka / 2 - 8 + vpredu * (sirka + 10);
   let y = rameno[1] + (hrac.skrceny ? 3 : 8) + hrac.tuknuti * 14;
   let uhel = hrac.uhelPalky - 0.25;
@@ -444,6 +452,13 @@ function vykresliZadniRuku(ctx, hrac, telo, vpredu) {
 function vykresliPredniRuku(ctx, hrac, telo, naZemi, bezi, krok) {
   const sirka = telo.nahore + telo.dole;
   const rameno = [sirka / 2 - 0.5, telo.spodek - telo.vyska * 0.31];
+  if (hrac.casOslavy !== null) {
+    const { predni, letici } = zonglovani(hrac.casOslavy, sirka, rameno[1]);
+    vykresliRukuOslavy(ctx, rameno, predni, 1);
+    // Katany ve vzduchu až nakonec – letí před postavou.
+    for (const k of letici) vykresliKatanu(ctx, k.x, k.y, k.uhel, k.ohyb);
+    return;
+  }
   let x = sirka / 2 + 8;
   let y = rameno[1] + (hrac.skrceny ? 4 : 10);
   let uhel = 0.95;
@@ -457,6 +472,99 @@ function vykresliPredniRuku(ctx, hrac, telo, naZemi, bezi, krok) {
   }
   koncetina(ctx, [...rameno, 2.4], [(rameno[0] + x) / 2 + 2, Math.max((rameno[1] + y) / 2 + 3, rameno[1] + 6), 2], [x, y, 1.6], KELIMEK.cerna);
   vykresliKatanu(ctx, x, y, uhel, 1);
+}
+
+// ------------------------------------------------------------
+// Oslava po porážce bosse: žonglování katanami
+// ------------------------------------------------------------
+// Místo Sahurových tří ťuknutí pálkou třikrát chytí katanu – vždy
+// přesně v okamžiku, kdy by Sahur ťukl (zazní "cink"):
+//   1) katana A letí ze zadní ruky do přední (0 → 0,4 s),
+//   2) katana B letí z přední do zadní (0,15 → 0,65 s),
+//   3) obě vyletí nahoru a chytí je zvednutýma rukama tak, že se
+//      čepele zkříží nad hlavou (0,68 → 0,9 s).
+// Pak tak drží katany až do konce scénky.
+
+const ZONGL = {
+  a: [0, 0.4],          // s – let katany A (zadní → přední ruka)
+  b: [0.15, 0.65],      // s – let katany B (přední → zadní ruka)
+  krizem: [0.68, 0.9],  // s – obě nahoru a chytit zkřížené
+  vyska: 78,            // px – jak vysoko letí přes hlavu
+  vyskaKrizem: 46,
+};
+
+/** 0 → 1 mezi časy od a do (předtím 0, potom 1). */
+function prubeh(cas, [od, ddo]) {
+  return Math.min(Math.max((cas - od) / (ddo - od), 0), 1);
+}
+
+/** Bod na oblouku z jedné ruky do druhé (p = 0 → 1). */
+function oblouk2(z, kam, p, vyska) {
+  return [z[0] + (kam[0] - z[0]) * p, z[1] + (kam[1] - z[1]) * p - 4 * vyska * p * (1 - p)];
+}
+
+/**
+ * Kde jsou ruce a katany v čase oslavy. Ruka je {x, y, katana} –
+ * katana je {uhel, ohyb} nebo null (prázdná ruka); letici = katany
+ * ve vzduchu {x, y, uhel, ohyb}.
+ */
+function zonglovani(cas, sirka, ramenoY) {
+  const vysoko = ramenoY - 2; // ruce zvednuté před tělem
+  const Z = [-sirka / 2 - 4, vysoko];
+  const P = [sirka / 2 + 6, vysoko];
+  // Na konci ruce zvednuté po stranách, čepele zkřížené nad hlavou (X).
+  const krizem = prubeh(cas, ZONGL.krizem);
+  const Zk = [Z[0] - 3 * krizem, vysoko - 32 * krizem];
+  const Pk = [P[0] + 3 * krizem, vysoko - 32 * krizem];
+  const otacka = Math.PI * 2;
+  const letici = [];
+  let zadni = { x: Zk[0], y: Zk[1], katana: null };
+  let predni = { x: Pk[0], y: Pk[1], katana: null };
+
+  // Katana A (patří k zadní ruce, ohyb -1)
+  const pa = prubeh(cas, ZONGL.a);
+  if (pa === 0) zadni.katana = { uhel: -0.3, ohyb: -1 };
+  else if (pa < 1) {
+    const [x, y] = oblouk2(Z, P, pa, ZONGL.vyska);
+    letici.push({ x, y, uhel: -0.3 + (0.6 + otacka) * pa, ohyb: -1 });
+  } else if (krizem === 0) predni.katana = { uhel: 0.3, ohyb: -1 };
+  else if (krizem < 1) {
+    const [x, y] = oblouk2(P, Pk, krizem, ZONGL.vyskaKrizem);
+    letici.push({ x, y, uhel: 0.3 + (otacka - 1.05) * krizem, ohyb: -1 });
+  } else predni.katana = { uhel: -0.75, ohyb: -1 };
+
+  // Katana B (patří k přední ruce, ohyb 1)
+  const pb = prubeh(cas, ZONGL.b);
+  if (pb === 0) predni.katana = { uhel: 0.3, ohyb: 1 };
+  else if (pb < 1) {
+    const [x, y] = oblouk2(P, Z, pb, ZONGL.vyska + 14);
+    letici.push({ x, y, uhel: 0.3 - (0.6 + otacka) * pb, ohyb: 1 });
+  } else if (krizem === 0) zadni.katana = { uhel: -0.3, ohyb: 1 };
+  else if (krizem < 1) {
+    const [x, y] = oblouk2(Z, Zk, krizem, ZONGL.vyskaKrizem);
+    letici.push({ x, y, uhel: -0.3 - (otacka - 1.05) * krizem, ohyb: 1 });
+  } else zadni.katana = { uhel: 0.75, ohyb: 1 };
+
+  return { zadni, predni, letici };
+}
+
+/** Ruka při oslavě: zvednutá pěst, případně s katanou. */
+function vykresliRukuOslavy(ctx, rameno, ruka, strana) {
+  // Loket vždy kus do strany a níž než pěst – i u ruky zvednuté nad hlavu.
+  const loket = [(rameno[0] + ruka.x) / 2 + strana * 6, Math.max((rameno[1] + ruka.y) / 2 + 4, ruka.y + 8)];
+  koncetina(ctx, [...rameno, 2.4], [...loket, 2], [ruka.x, ruka.y, 1.6], KELIMEK.cerna);
+  if (ruka.katana !== null) vykresliKatanu(ctx, ruka.x, ruka.y, ruka.katana.uhel, ruka.katana.ohyb);
+  else {
+    // Prázdná ruka: jen pěst (stejná jako na jílci).
+    ctx.save();
+    ctx.fillStyle = KELIMEK.cerna;
+    ctx.beginPath();
+    ctx.roundRect(ruka.x - 4.2, ruka.y - 4.4, 8.4, 9.2, 3);
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /**

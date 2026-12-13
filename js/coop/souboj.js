@@ -203,7 +203,7 @@ export class Souboj {
     const tluce = this.scenka.hrac ?? this.hraci[0];
     const minule = tluce.tuknuti;
     const konec = scenka.aktualizuj(dt);
-    if (tluce.tuknuti >= 0.9 && minule < 0.9) zahraj('tung', tluce.x);
+    if (tluce.tuknuti >= 0.9 && minule < 0.9) zahraj(tluce.zvukOslavy, tluce.x);
     if (!konec && !odkliknuto) return;
     if (this.dalsiBoss) {
       this.stav = 'prechod';

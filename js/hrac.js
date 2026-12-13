@@ -39,6 +39,11 @@ import { odectiCas } from './casovac.js';
 import { zahraj } from './zvuky.js';
 
 export class Hrac {
+  // Oslava po porážce bosse: zvuk při každém ťuknutí a nápis "TUNG!".
+  // Cappuccino má místo toho "cink" chycené katany a žádný nápis.
+  zvukOslavy = 'tung';
+  napisOslavy = true;
+
   /**
    * @param {number} x – počáteční vodorovná pozice
    * @param {number} y – počáteční svislá pozice
@@ -69,6 +74,9 @@ export class Hrac {
     // Ťuknutí pálkou o zem (0 = pálka zvednutá, 1 = u země) – nastavuje
     // ho scénka po porážce bosse ("tung tung tung").
     this.tuknuti = 0;
+    // s od začátku oslavy po porážce bosse (null = neoslavuje). Sahur
+    // ťuká podle tuknuti, Cappuccino podle tohohle žongluje katanami.
+    this.casOslavy = null;
     this.casKotoulu = 0;     // > 0 = právě se kutálí; kolik kotoulu zbývá
     this.casDoKotoulu = 0;   // prodleva, než smí udělat další kotoul
 

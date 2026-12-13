@@ -8,7 +8,7 @@
 // =============================================================
 
 import { SCENKY, SCENKY_BALLERINA, BALLERINA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
-import { vykresliJmenovku, uderPalky, vykresliTung } from '../scenky.js';
+import { vykresliJmenovku, oslavuj, vykresliTung } from '../scenky.js';
 import { zahraj } from '../zvuky.js';
 
 const S = SCENKY_BALLERINA;
@@ -171,7 +171,7 @@ export class PorazkaBalleriny {
     if (hrac.y + hrac.vyska < UROVEN_PODLAHY) {
       hrac.y = Math.min(hrac.y + 900 * dt, UROVEN_PODLAHY - hrac.vyska);
     }
-    hrac.tuknuti = this.faze === 'lezi' ? uderPalky(this.cas) : 0;
+    oslavuj(hrac, this.faze === 'lezi' ? this.cas : null);
 
     if (this.faze === 'presun') {
       const t = Math.min(this.cas / S.porazka.presun, 1);
