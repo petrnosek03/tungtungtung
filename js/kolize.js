@@ -27,3 +27,15 @@ export function prekryvaji(a, b) {
     a.y + a.vyska > b.y    // spodní hrana A je pod horní hranou B
   );
 }
+
+/**
+ * Útok, který si pamatuje svůj cíl (pěna, mláďata, valčík): padl-li ten
+ * hráč v coopu, přejde na živého. Ve hře pro jednoho je cíl vždy živý.
+ * @param {{hraci?: object[]}} [svet] – svet.hraci = živí hráči
+ * @param {object} hrac – dosavadní cíl
+ */
+export function zivyCil(svet, hrac) {
+  const zivi = svet?.hraci;
+  if (!zivi || zivi.length === 0 || zivi.includes(hrac)) return hrac;
+  return zivi[0];
+}

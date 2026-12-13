@@ -16,7 +16,7 @@
 import { VALCIK, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { zahraj } from '../zvuky.js';
-import { prekryvaji } from '../kolize.js';
+import { prekryvaji, zivyCil } from '../kolize.js';
 
 export class Valcik {
   constructor() {
@@ -165,7 +165,9 @@ export class ParketValciku {
     return false;
   }
 
-  aktualizuj(dt) {
+  aktualizuj(dt, svet) {
+    // Padne-li v coopu ten, podle koho se prkna losují, řídí se živým.
+    this.hrac = zivyCil(svet, this.hrac);
     if (this.doba < 0) return;
     this.cas = odectiCas(this.cas, dt);
     if (this.hori && !this.skodi) zahraj('plameny');

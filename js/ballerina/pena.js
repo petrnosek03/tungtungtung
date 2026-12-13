@@ -16,7 +16,7 @@
 import { PENA, BARVY, SIRKA_PLATNA, UROVEN_PODLAHY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { zahraj } from '../zvuky.js';
-import { prekryvaji } from '../kolize.js';
+import { prekryvaji, zivyCil } from '../kolize.js';
 
 export class Pena {
   constructor() {
@@ -149,7 +149,8 @@ export class Bublina {
     zahraj('bublinaPraskla', this.x);
   }
 
-  aktualizuj(dt) {
+  aktualizuj(dt, svet) {
+    this.hrac = zivyCil(svet, this.hrac);
     this.t += dt;
     if (this.trefila && this.skodi) this.praskni();
     if (!this.skodi) {

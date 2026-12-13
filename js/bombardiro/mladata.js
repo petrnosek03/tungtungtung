@@ -18,6 +18,7 @@
 import { BOMBARDIRO, KULOMET, MLADATA, SIRKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { odectiCas } from '../casovac.js';
 import { zahraj } from '../zvuky.js';
+import { zivyCil } from '../kolize.js';
 
 export class Mladata {
   constructor() {
@@ -183,7 +184,8 @@ export class Mlade {
     return false;
   }
 
-  aktualizuj(dt) {
+  aktualizuj(dt, svet) {
+    this.hrac = zivyCil(svet, this.hrac);
     this.animace += dt;
     this.cas = odectiCas(this.cas, dt);
 
