@@ -21,6 +21,9 @@ const PINGU = 8; // kolikrát změřit odezvu před začátkem
 // Na zkoušení: coop.html?boss=2 začne u Patapima (rozhoduje ten, kdo hru založí).
 const parametrBoss = Number(new URLSearchParams(window.location.search).get('boss'));
 const PRVNI_BOSS = [1, 2, 3].includes(parametrBoss) ? parametrBoss - 1 : 0;
+// coop.html?zivoty=10 – bossové začnou na 10 % životů (jako ve hře pro jednoho).
+const parametrZivoty = Number(new URLSearchParams(window.location.search).get('zivoty'));
+const PROCENTO_ZIVOTU = parametrZivoty >= 1 && parametrZivoty <= 100 ? parametrZivoty : 100;
 
 const platno = document.getElementById('platno');
 const ctx = platno.getContext('2d');
@@ -102,6 +105,7 @@ function prislaZprava(zprava, zaklada) {
       zpozdeni,
       jmena: [mojeJmeno, jmenoKamarada],
       prvniBoss: PRVNI_BOSS,
+      procentoZivotu: PROCENTO_ZIVOTU,
     };
     spojeni.posliZpravu({ zacatek });
     zacniHru(zacatek, 0);
@@ -110,9 +114,9 @@ function prislaZprava(zprava, zaklada) {
   }
 }
 
-function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0 }, ja) {
+function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 100 }, ja) {
   souhra = new Souhra({
-    souboj: new Souboj(seminko, jmena, ja, prvniBoss),
+    souboj: new Souboj(seminko, jmena, ja, prvniBoss, procentoZivotu),
     ja,
     zpozdeni,
     posli: (data) => spojeni.posliVstupy(data),

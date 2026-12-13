@@ -90,7 +90,8 @@ export class Souboj {
    * @param {number} ja – který z hráčů sedí u tohohle počítače (jen pro kresbu)
    * @param {number} [prvniBoss] – pro zkoušení: začít u N-tého bosse (0 = první)
    */
-  constructor(seminko, jmena, ja, prvniBoss = 0) {
+  constructor(seminko, jmena, ja, prvniBoss = 0, procentoZivotu = 100) {
+    this.procentoZivotu = procentoZivotu; // na zkoušení: bossové začnou oslabení
     this.nahoda = nahodaZeSeminka(seminko);
     this.jmena = jmena;
     this.ja = ja;
@@ -116,7 +117,7 @@ export class Souboj {
     this.svet = vytvorArenu(this.nahoda, poradi);
     this.svet.cas = cas;
     this.svet.boss.maxZivoty *= NASOBEK_ZIVOTU;
-    this.svet.boss.zivoty *= NASOBEK_ZIVOTU;
+    this.svet.boss.zivoty = this.svet.boss.maxZivoty * this.procentoZivotu / 100;
     // Zakladatel hry je Sahur, kdo se připojil, je Cappuccino Assassino.
     this.hraci = [Hrac, Cappuccino].map((Postava, i) => new Postava(START_X[i], UROVEN_PODLAHY - HRAC.vyska));
     this.hraci.forEach((hrac, i) => {
