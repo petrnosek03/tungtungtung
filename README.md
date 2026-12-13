@@ -62,9 +62,12 @@ css/styl.css    vycentrování a škálování plátna
 js/main.js      vstupní bod – poskládá hru, řídí stavy (hra / prohra / výhra), spustí smyčku
 js/nacti.js     spustí hru vždy v nejnovější verzi (kontrola souborů v prohlížeči)
 js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy)
-js/smycka.js    herní smyčka s pevným časovým krokem
+js/smycka.js    herní smyčka s pevným časovým krokem, limit FPS
+js/plynulost.js plynulé kreslení mezi kroky (rychlé monitory)
+js/nastaveni.js okno Nastavení: záložky a uložené volby
+js/postavy.js   za koho se hraje (Sahur, Cappuccino)
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
-js/ovladani.js  přenastavení kláves v okně Ovládání
+js/ovladani.js  přenastavení kláves (Nastavení → Ovládání)
 js/zvuky.js     přehrávání zvuků a hlasitost
 js/syntezator.js  vyrobí zvuky výpočtem podle receptů (žádné zvukové soubory)
 js/zvuky-sahura.js  recepty na zvuky Sahura a společné zvuky
@@ -80,7 +83,7 @@ js/kolize.js    překryv dvou obdélníků (hitboxů)
 js/casovac.js   přesné odpočítávání časovačů
 js/rozhrani.js  životy (míčky), životy bosse, formát času, prkno s nápisem
 js/deska.js     dřevěná deska: pauza (Esc), prohra, výhra
-js/menu.js      obrázek v úvodním menu (Sahur ve večerní krajině)
+js/menu.js      obrázek v úvodním menu (postavy ve večerní krajině)
 js/rpg.js       RPG: předmět v aréně, raketa (zařízení na Bombardira)
 js/scenky.js    scénky: úvod bosse (jméno + "stiskni klávesu") a jeho porážka
 js/zebricek.js  jméno hráče a online žebříček (Supabase)

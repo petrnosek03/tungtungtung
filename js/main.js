@@ -24,6 +24,7 @@
 
 import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, OVLADANI_DESKY, HRAC, BARVY } from './config.js';
 import { spustSmycku, aktualniFps } from './smycka.js';
+import { objektySveta, zapamatujPolohy, kresliPlynule } from './plynulost.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
 import {
@@ -736,9 +737,10 @@ spustSmycku((dt) => {
     krokCoop(dt);
     return;
   }
+  zapamatujPolohy(objektySveta(svet, [hrac])); // pro plynulé kreslení
   aktualizuj(dt);
   sledujBoj();
-}, () => {
-  if (stav === 'coop') vykresliCoop(ctx);
-  else vykresli();
-});
+}, (alfa) => {
+  if (stav === 'coop') vykresliCoop(ctx, alfa);
+  else kresliPlynule(objektySveta(svet, [hrac]), alfa, vykresli);
+}, () => Number(nastaveni.limitFps));

@@ -47,12 +47,17 @@ export function aktualniFps() {
 /**
  * Spustí nekonečnou herní smyčku.
  * @param {function(number):void} aktualizuj – zavolá se s délkou kroku (v sekundách)
- * @param {function():void} vykresli – zavolá se jednou za snímek obrazovky
+ * @param {function(number):void} vykresli – zavolá se jednou za snímek obrazovky;
+ *   dostane, jak daleko je čas mezi minulým a příštím krokem (0 až 1) –
+ *   podle toho se pohyb kreslí plynule (viz plynulost.js)
+ * @param {function():number} [limitFps] – nejvýš kolik snímků za sekundu
+ *   kreslit (0 = kolik zvládne monitor)
  */
-export function spustSmycku(aktualizuj, vykresli) {
+export function spustSmycku(aktualizuj, vykresli, limitFps = () => 0) {
   // performance.now() vrací přesný čas v milisekundách od načtení stránky.
   let posledniCas = performance.now();
   let zasobnik = 0; // nastřádaný, zatím nezpracovaný čas (v sekundách)
+  let dalsiSnimek = 0; // kdy nejdřív smí přijít další snímek (při limitu FPS)
 
   // Tato funkce se zavolá při každém snímku. Prohlížeč jí předá
   // aktuální čas jako parametr "ted".
@@ -74,9 +79,23 @@ export function spustSmycku(aktualizuj, vykresli) {
       zasobnik -= KROK;
     }
 
+    // Limit FPS: snímek, který přišel moc brzo, vynecháme. Hlídáme
+    // průměr (dalsiSnimek roste o celý interval), takže 60 na 144Hz
+    // monitoru je opravdu 60, ne jen každý třetí snímek.
+    const limit = limitFps();
+    if (limit > 0) {
+      const interval = 1000 / limit;
+      if (ted < dalsiSnimek - 1) {
+        requestAnimationFrame(snimek);
+        return;
+      }
+      dalsiSnimek += interval;
+      if (dalsiSnimek < ted) dalsiSnimek = ted + interval; // hodně pozadu – začneme znovu
+    }
+
     // Vykreslujeme jen jednou za snímek – kreslit vícekrát by
     // nemělo smysl, uživatel by stejně viděl jen ten poslední.
-    vykresli();
+    vykresli(zasobnik / KROK);
     snimku += 1;
 
     // Požádáme prohlížeč o další snímek → tím vzniká nekonečná smyčka.

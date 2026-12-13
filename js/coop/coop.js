@@ -14,6 +14,7 @@ import { nastaveni, nastaveniOtevrene } from '../nastaveni.js';
 import { POSTAVY, druhaPostava } from '../postavy.js';
 import { formatujCas, vykresliUkazatele } from '../rozhrani.js';
 import { aktualniFps } from '../smycka.js';
+import { objektySveta, zapamatujPolohy, kresliPlynule } from '../plynulost.js';
 import { Spojeni, novyKod } from './spojeni.js';
 import { Souhra } from './souhra.js';
 import { Souboj, BIT, napis } from './souboj.js';
@@ -227,6 +228,9 @@ window.addEventListener('pagehide', () => spojeni?.ukonci(''));
 /** Jeden krok hry pro dva (volá herní smyčka v main.js). */
 export function krokCoop(dt) {
   if (souhra === null) return;
+  // Pro plynulé kreslení. Když se čeká na kamaráda, krok neproběhne –
+  // polohy se pak nezmění a obraz stojí.
+  zapamatujPolohy(objektySveta(souhra.souboj.svet, souhra.souboj.hraci));
   posledniTik = performance.now();
   souhra.tik(dt);
   if (souhra !== null) srovnejDesku(); // tik mohl hru ukončit
@@ -246,10 +250,11 @@ function krokujNaPozadi() {
 // odezvy a záseků (internet).
 
 /** Nakreslí hru pro dva (volá herní smyčka v main.js). */
-export function vykresliCoop(ctx) {
+export function vykresliCoop(ctx, alfa = 1) {
   posledniSnimek = performance.now();
   if (souhra === null) return;
-  souhra.souboj.vykresli(ctx);
+  const { souboj } = souhra;
+  kresliPlynule(objektySveta(souboj.svet, souboj.hraci), alfa, () => souboj.vykresli(ctx));
   if (MERENI || nastaveni.ukazatele === 'ano') {
     vykresliUkazatele(ctx, `${aktualniFps()} FPS   odezva ${Math.round(souhra.odezva)} ms   záseky ${souhra.zaseky}`);
   }
