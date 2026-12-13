@@ -29,7 +29,7 @@ import {
 import { vykresliProstredi } from '../prostredi.js';
 import { vykresliZivotyBosse, vykresliCas, vykresliUzdraveni, vykresliSipkuCile } from '../rozhrani.js';
 
-const SIPKA_CILE = { doba: 1, nadHlavou: 22 }; // s, px nad hlavou (hrot šipky)
+const SIPKA_CILE = { doba: 1, nadHlavou: 30 }; // s, px nad hlavou (hrot šipky)
 import { zahraj, ztichni } from '../zvuky.js';
 
 const NASOBEK_ZIVOTU = 2; // boss má dvakrát tolik životů (střílejí dva)

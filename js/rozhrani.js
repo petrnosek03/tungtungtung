@@ -202,17 +202,17 @@ export function vykresliSipkuCile(ctx, x, y) {
   ctx.translate(x, y);
   ctx.beginPath();
   ctx.moveTo(0, 0);        // hrot
-  ctx.lineTo(-15, -16);
-  ctx.lineTo(-6, -16);
-  ctx.lineTo(-6, -32);
-  ctx.lineTo(6, -32);
-  ctx.lineTo(6, -16);
-  ctx.lineTo(15, -16);
+  ctx.lineTo(-9, -11);
+  ctx.lineTo(-3.5, -11);
+  ctx.lineTo(-3.5, -24);
+  ctx.lineTo(3.5, -24);
+  ctx.lineTo(3.5, -11);
+  ctx.lineTo(9, -11);
   ctx.closePath();
   ctx.fillStyle = '#e0352b';
   ctx.fill();
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.strokeStyle = BARVY.hracObrys;
   ctx.stroke();
   ctx.restore();
