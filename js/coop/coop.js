@@ -1,43 +1,34 @@
 // =============================================================
-// coop/stranka.js – stránka coop.html: připojení a průběh hry
+// coop/coop.js – hra pro dva: připojení a průběh hry
 // =============================================================
-// POKUS: celý běh pro dva hráče. Skládá dohromady spojení
-// (spojeni.js), souhru (souhra.js) a souboj (souboj.js).
+// Skládá dohromady spojení (spojeni.js), souhru (souhra.js) a souboj
+// (souboj.js). Menu a herní smyčku má main.js: ten sem pošle, kdo hru
+// zakládá nebo se připojuje, a pak volá krokCoop a vykresliCoop.
 // =============================================================
 
-import { SIRKA_PLATNA, VYSKA_PLATNA, OVLADANI, OVLADANI_DESKY, BARVY, KROKU_ZA_SEKUNDU } from '../config.js';
-import { spustSmycku } from '../smycka.js';
-import { Vstup } from '../vstup.js';
-import { pripravOvladani, ovladaniKompletni } from '../ovladani.js';
-import { pripravZvuky, ztichni } from '../zvuky.js';
-import { nactiJmeno, ulozJmeno, MAX_DELKA_JMENA } from '../zebricek.js';
-import { pripravDesku, ukazDesku, schovejDesku } from '../deska.js';
+import { SIRKA_PLATNA, OVLADANI, OVLADANI_DESKY, BARVY, KROKU_ZA_SEKUNDU, HRAC } from '../config.js';
+import { ztichni } from '../zvuky.js';
+import { MAX_DELKA_JMENA } from '../zebricek.js';
+import { ukazDesku, schovejDesku } from '../deska.js';
 import { formatujCas } from '../rozhrani.js';
-import { Spojeni, novyKod, DELKA_KODU } from './spojeni.js';
+import { Spojeni, novyKod } from './spojeni.js';
 import { Souhra } from './souhra.js';
 import { Souboj, BIT, napis } from './souboj.js';
 
 const PINGU = 8; // kolikrát změřit odezvu před začátkem
-// Na zkoušení: coop.html?boss=2 začne u Patapima (rozhoduje ten, kdo hru založí).
-const parametrBoss = Number(new URLSearchParams(window.location.search).get('boss'));
+// Na zkoušení (rozhoduje ten, kdo hru založí), stejně jako ve hře pro jednoho:
+//   ?boss=2    začne u Patapima,
+//   ?zivoty=10 bossové začnou na 10 % životů,
+//   ?mereni    ukáže odezvu, záseky a snímky za sekundu (hledání lagu).
+const parametry = new URLSearchParams(window.location.search);
+const parametrBoss = Number(parametry.get('boss'));
 const PRVNI_BOSS = [1, 2, 3].includes(parametrBoss) ? parametrBoss - 1 : 0;
-// coop.html?zivoty=10 – bossové začnou na 10 % životů (jako ve hře pro jednoho).
-const parametrZivoty = Number(new URLSearchParams(window.location.search).get('zivoty'));
+const parametrZivoty = Number(parametry.get('zivoty'));
 const PROCENTO_ZIVOTU = parametrZivoty >= 1 && parametrZivoty <= 100 ? parametrZivoty : 100;
+const MERENI = parametry.has('mereni');
 
-const platno = document.getElementById('platno');
-const ctx = platno.getContext('2d');
-platno.width = SIRKA_PLATNA;
-platno.height = VYSKA_PLATNA;
-
-const menu = document.getElementById('menu');
-const poleJmena = document.getElementById('jmeno');
-const poleKodu = document.getElementById('kod');
-const tlacitkaPripojeni = [document.getElementById('zalozit'), document.getElementById('pripojit')];
-const hlaseni = document.getElementById('hlaseni');
-const oknoOvladani = document.getElementById('okno-ovladani');
-
-const vstup = new Vstup(platno);
+let vstup = null;         // klávesnice a myš (dostaneme od main.js)
+let ui = null;            // co main.js chce vědět (viz pripravCoop)
 let spojeni = null;
 let souhra = null;
 let bityDesky = 0;        // zmáčknutá tlačítka desky, čekají na další krok
@@ -56,19 +47,42 @@ let pingy = [];
 let mojeJmeno = '';
 let jmenoKamarada = '';
 
+/**
+ * Volá main.js jednou při startu.
+ * @param {object} nastaveni
+ * @param {import('../vstup.js').Vstup} nastaveni.vstup
+ * @param {function()} nastaveni.zacalo – spojeno, hra běží (schovat menu)
+ * @param {function(string)} nastaveni.konec – spojení skončilo (s důvodem)
+ */
+export function pripravCoop(nastaveni) {
+  vstup = nastaveni.vstup;
+  ui = nastaveni;
+}
+
+
+/** Založí hru. Vrátí kód, který se pošle kamarádovi. */
+export function zalozHru(jmeno) {
+  const kod = novyKod();
+  zahaj(kod, true, jmeno);
+  return kod;
+}
+
+/** Připojí se ke hře kamaráda. */
+export function pripojSe(kod, jmeno) {
+  zahaj(kod, false, jmeno);
+}
+
+/** Zruší rozjednané spojení nebo hru (Zpět v menu, zavření stránky). */
+export function zrusCoop() {
+  spojeni?.ukonci('');
+}
+
 // --- Připojení ---
 
-function zahaj(kod, zaklada) {
-  mojeJmeno = ulozJmeno(poleJmena.value) || 'Sahur';
-  if (!ovladaniKompletni()) {
-    oknoOvladani.showModal();
-    return;
-  }
-  for (const tlacitko of tlacitkaPripojeni) tlacitko.disabled = true;
-  hlaseni.textContent = zaklada ? `Kód pro kamaráda: ${kod}. Čekám, až se připojí…` : 'Připojuji…';
+function zahaj(kod, zaklada, jmeno) {
+  mojeJmeno = jmeno;
   const tohle = new Spojeni(kod, zaklada, {
     spojeno() {
-      hlaseni.textContent = 'Spojeno, začínáme…';
       spojeni.posliZpravu({ jmeno: mojeJmeno });
     },
     zprava: (zprava) => prislaZprava(zprava, zaklada),
@@ -76,7 +90,7 @@ function zahaj(kod, zaklada) {
       souhra?.prijmi(data);
       if (jsemPryc()) krokujNaPozadi();
     },
-    konec: (duvod) => zpatkyDoMenu(duvod),
+    konec: (duvod) => konec(tohle, duvod),
   });
   spojeni = tohle;
 }
@@ -121,23 +135,24 @@ function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 10
     zpozdeni,
     posli: (data) => spojeni.posliVstupy(data),
     ctiVstup,
-    rozeslySe: () => spojeni.ukonci('Hry se rozešly (každý počítač spočítal něco jiného). Řekni to prosím Petrovi.'),
+    rozeslySe: () => spojeni.ukonci('Hry se rozešly, řekni to Petrovi'),
   });
   videnyStav = null;
   bityDesky = 0;
-  menu.hidden = true;
-  document.activeElement?.blur();
   vstup.konecKroku();
+  ui.zacalo();
 }
 
-function zpatkyDoMenu(duvod = '') {
+function konec(tohle, duvod) {
+  if (tohle !== spojeni) return; // staré spojení, už nás nezajímá
+  const bezela = souhra !== null;
   souhra = null;
   spojeni = null;
-  ztichni();
-  schovejDesku();
-  menu.hidden = false;
-  for (const tlacitko of tlacitkaPripojeni) tlacitko.disabled = false;
-  hlaseni.textContent = duvod;
+  if (bezela) {
+    ztichni();
+    schovejDesku();
+  }
+  ui.konec(duvod);
 }
 
 // --- Vstup a deska ---
@@ -153,12 +168,12 @@ function ctiVstup() {
   return bity;
 }
 
-pripravDesku({
+/** Tlačítka desky během hry pro dva (main.js je sem přepošle). */
+export const deskaCoop = {
   pokracovat() { bityDesky |= BIT.pokracovat; },
   znovu() { bityDesky |= BIT.znovu; },
-  menu() { spojeni?.ukonci('Hra skončila.'); },
-  ne() {},
-});
+  menu() { spojeni?.ukonci(''); },
+};
 
 window.addEventListener('keydown', (udalost) => {
   if (souhra === null || udalost.repeat || udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
@@ -176,44 +191,28 @@ function srovnejDesku() {
   if (ted === videnyStav) return;
   videnyStav = ted;
   const { stav } = souboj;
-  const text = `Čas: ${formatujCas(souboj.svet.cas)}`;
-  const prvni = souboj.svet.poradi === 0;
-  const spolecne = { znovu: prvni ? 'Znovu od začátku' : 'Restart bosse' };
+  const cas = formatujCas(souboj.svet.cas);
+  // Restart jako ve hře pro jednoho: u prvního bosse plné životy, dál dva.
+  const spolecne = { znovu: 'Restart bosse', zivoty: souboj.svet.poradi === 0 ? HRAC.zivoty : HRAC.zivotyPoRestartu };
   if (stav === 'pauza' && kdoJePryc >= 0) {
-    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} má hru minimalizovanou` });
+    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} je mimo hru` });
   } else if (stav === 'pauza') {
-    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: prvni ? text : `${text}   ·   restart: oba 2 životy`, pauza: true, napoveda: 'Mezerník = pokračovat      R = restart' });
+    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: cas, pauza: true, napoveda: 'Mezerník = pokračovat      R = restart' });
   } else if (stav === 'prohra') {
-    const dal = prvni ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(souboj.svet.cas)}`;
-    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text: dal, napoveda: 'R = restart' });
+    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text: cas, napoveda: 'R = restart' });
   } else if (stav === 'vyhra') {
     const { boss } = souboj.svet;
     const nadpis = `${boss.plneJmeno} ${boss.zenskyRod ? 'poražena' : 'poražen'}!`;
-    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: `${souboj.jmena.join(' & ')}   ·   ${text}` });
+    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: cas });
   } else {
     schovejDesku();
   }
 }
 
-// --- Formulář ---
-
-document.getElementById('formular-hry').addEventListener('submit', (udalost) => {
-  udalost.preventDefault();
-  const kod = poleKodu.value.trim().toUpperCase();
-  if (kod.length === DELKA_KODU) zahaj(kod, false);
-  else hlaseni.textContent = `Kód má ${DELKA_KODU} znaků.`;
-});
-document.getElementById('zalozit').addEventListener('click', () => zahaj(novyKod(), true));
-document.getElementById('tlacitko-ovladani').addEventListener('click', () => oknoOvladani.showModal());
-oknoOvladani.querySelector('.zavrit').addEventListener('click', () => oknoOvladani.close());
 window.addEventListener('pagehide', () => spojeni?.ukonci(''));
 
-// --- Start ---
-pripravOvladani();
-pripravZvuky();
-poleJmena.value = nactiJmeno();
-
-function krok(dt) {
+/** Jeden krok hry pro dva (volá herní smyčka v main.js). */
+export function krokCoop(dt) {
   if (souhra === null) return;
   posledniTik = performance.now();
   souhra.tik(dt);
@@ -227,7 +226,7 @@ function krok(dt) {
  */
 function krokujNaPozadi() {
   const kroku = Math.round((performance.now() - posledniTik) * KROKU_ZA_SEKUNDU / 1000);
-  for (let i = 0; i < Math.min(kroku, 5); i++) krok(1 / KROKU_ZA_SEKUNDU);
+  for (let i = 0; i < Math.min(kroku, 5); i++) krokCoop(1 / KROKU_ZA_SEKUNDU);
 }
 
 // Měření pro hledání lagu: snímky za sekundu (pomalý počítač) vedle
@@ -239,21 +238,20 @@ setInterval(() => {
   snimku = 0;
 }, 1000);
 
-spustSmycku(krok, () => {
+/** Nakreslí hru pro dva (volá herní smyčka v main.js). */
+export function vykresliCoop(ctx) {
   snimku += 1;
   posledniSnimek = performance.now();
-  if (souhra === null) {
-    ctx.fillStyle = BARVY.pozadi;
-    ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
-    return;
-  }
+  if (souhra === null) return;
   souhra.souboj.vykresli(ctx);
-  const mereni = `odezva ${Math.round(souhra.odezva)} ms · záseky ${souhra.zaseky} · ${fps} fps`;
-  napis(ctx, mereni, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
-  if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda…', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
-});
+  if (MERENI) {
+    const mereni = `odezva ${Math.round(souhra.odezva)} ms   záseky ${souhra.zaseky}   ${fps} fps`;
+    napis(ctx, mereni, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
+  }
+  if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
+}
 
 // Jen na vlastním počítači: přístup pro zkoušení z konzole.
 if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-  window.ladeni = { get souhra() { return souhra; }, get spojeni() { return spojeni; }, vstup };
+  window.ladeniCoop = { get souhra() { return souhra; }, get spojeni() { return spojeni; } };
 }

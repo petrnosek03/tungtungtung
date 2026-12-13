@@ -185,13 +185,18 @@ h2.deska,
   line-height: 1.1;
 }
 
+/* Deska menu má pořád stejnou velikost, ať při přepínání obrazovek
+   neposkakuje. Obsah je uprostřed. */
 #formular-hry {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: calc(var(--j) * 1);
+  width: calc(var(--j) * 38);
+  min-height: calc(var(--j) * 23);
   margin-top: calc(var(--j) * 2.5);
-  padding: calc(var(--j) * 1.5) calc(var(--j) * 4) calc(var(--j) * 2);
+  padding: calc(var(--j) * 2) calc(var(--j) * 5.5);
 }
 
 /* Provazy spodní desky vedou jen k ceduli nad ní. */
@@ -199,12 +204,56 @@ h2.deska,
   height: calc(var(--j) * 2.9);
 }
 
-#formular-hry label {
-  font-size: calc(var(--j) * 1.5);
-  font-weight: bold;
+/* Jedna obrazovka menu (hlavní, Hrát, pro dva). */
+.obrazovka {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--j) * 1);
 }
 
-#jmeno {
+.obrazovka[hidden] {
+  display: none;
+}
+
+/* Popisek jen pro čtečky obrazovky (vidět je zástupný text v poli). */
+.skryte {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Šipka zpět v levém horním rohu desky. */
+.zpet {
+  position: absolute;
+  top: calc(var(--j) * 1.6);
+  left: calc(var(--j) * 1.2);
+  padding: 0 calc(var(--j) * 0.6);
+  font: inherit;
+  font-size: calc(var(--j) * 2.6);
+  font-weight: bold;
+  line-height: 1.2;
+  color: #1c0f06;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.zpet[hidden] {
+  display: none;
+}
+
+.zpet:hover,
+.zpet:focus-visible {
+  color: #f6d365;
+  outline: none;
+}
+
+#jmeno,
+#kod {
   width: calc(var(--j) * 26);
   padding: calc(var(--j) * 0.5) calc(var(--j) * 1);
   font: inherit;
@@ -214,6 +263,59 @@ h2.deska,
   background: #f3e8cc;
   border: calc(var(--j) * 0.3) solid #2b1a0e;
   border-radius: calc(var(--j) * 0.6);
+}
+
+#kod {
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+/* Prázdné pole ukáže zástupný text normálně, bez proložení. */
+#kod:placeholder-shown {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* Vlastní kód po založení hry: velký, vedle něj tlačítko na odkaz. */
+#muj-kod {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--j) * 1);
+}
+
+#muj-kod[hidden] {
+  display: none;
+}
+
+#kod-hry {
+  font-size: calc(var(--j) * 3.6);
+  font-weight: bold;
+  letter-spacing: 0.15em;
+}
+
+#kopirovat {
+  width: auto;
+  font-size: calc(var(--j) * 1.8);
+}
+
+#hlaseni {
+  max-width: calc(var(--j) * 30);
+  margin: 0;
+  font-size: calc(var(--j) * 1.6);
+  font-weight: bold;
+}
+
+#hlaseni:empty {
+  display: none;
+}
+
+.prkno:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.prkno:disabled:hover {
+  background: #e3b677;
 }
 
 /* Velké hlavní tlačítko. */

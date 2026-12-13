@@ -336,8 +336,7 @@ export class Souboj {
     if (this.uzdraveni !== null && this.uzdraveni < DELKA_UZDRAVENI && this.stav !== 'prechod') {
       for (const hrac of this.uzdraveniHraci) {
         let x = hrac.x + hrac.sirka / 2;
-        // Nad kamarádem visí jméno – "+1" jde nad něj, ať se nepřekrývají.
-        let y = hrac === this.hraci[this.ja] ? hrac.y : hrac.y - (hrac.zarizeni === null ? 24 : 60);
+        let y = hrac.y;
         if (kamera !== undefined) {
           x = kamera.x + (x - kamera.x) * kamera.zoom;
           y = kamera.y + (y - kamera.y) * kamera.zoom;
@@ -355,7 +354,7 @@ export class Souboj {
     });
     if (this.stav === 'uvod' && scenka.cekaNaKlavesu && this.pripraven.some(Boolean)) {
       const chybi = this.pripraven.indexOf(false);
-      const text = chybi === this.ja ? 'Kamarád je připravený, čeká se na tebe' : `Čeká se na hráče ${this.jmena[chybi]}`;
+      const text = chybi === this.ja ? 'Čeká se na tebe' : 'Čeká se na kamaráda';
       napis(ctx, text, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 100, 24, BARVY.pozadi);
     }
     if (this.stav === 'prechod') {
@@ -365,16 +364,13 @@ export class Souboj {
     }
   }
 
-  /** Postava se jménem. Padlý je průhledný jako duch. */
+  /** Postava (bez jména – Sahur a Cappuccino se nepletou). Padlý je průhledný jako duch. */
   vykresliHrace(ctx, i) {
     const hrac = this.hraci[i];
     ctx.save();
     if (hrac.mrtvy) ctx.globalAlpha = 0.35;
     hrac.vykresli(ctx);
     ctx.restore();
-    if (i === this.ja) return; // jméno jen nad kamarádem, nad vlastní postavou rozptyluje
-    const nadHlavou = hrac.zarizeni === null ? 34 : 70; // nad raketkou
-    napis(ctx, this.jmena[i], hrac.x + hrac.sirka / 2, hrac.y - nadHlavou, 16, BARVA_JMENA[i]);
   }
 }
 

@@ -33,14 +33,37 @@
       <!-- Dvě dřevěné desky pod sebou: cedule s názvem a pod ní menu. -->
       <h2 id="menu-nadpis" class="deska visi">Dobrodružství <span>Tung Tung Tung Sahura</span></h2>
 
-      <!-- Formulář: Enter v políčku jména = Hrát. Odeslání stránku
-           nepřenačte, to zařídí main.js (preventDefault). -->
+      <!-- Menu má tři obrazovky na jedné desce; přepíná je main.js.
+           Enter odešle formulář: na obrazovce Hrát = Jeden hráč,
+           na obrazovce pro dva = Připojit. -->
       <form id="formular-hry" class="deska visi">
-        <label for="jmeno">Tvoje jméno do žebříčku</label>
-        <input id="jmeno" name="jmeno" type="text" maxlength="16" autocomplete="nickname" placeholder="Sahur">
-        <button type="submit" class="prkno tlacitko-hrat">Hrát</button>
-        <button type="button" id="tlacitko-zebricek" class="prkno">Žebříček</button>
-        <button type="button" id="tlacitko-ovladani" class="prkno">Ovládání</button>
+        <button type="button" id="zpet" class="zpet" aria-label="Zpět" hidden>←</button>
+
+        <div id="obrazovka-hlavni" class="obrazovka">
+          <button type="button" id="tlacitko-hrat" class="prkno tlacitko-hrat">Hrát</button>
+          <button type="button" id="tlacitko-zebricek" class="prkno">Žebříček</button>
+          <button type="button" id="tlacitko-ovladani" class="prkno">Ovládání</button>
+        </div>
+
+        <div id="obrazovka-hrat" class="obrazovka" hidden>
+          <label for="jmeno" class="skryte">Jméno</label>
+          <input id="jmeno" name="jmeno" type="text" maxlength="16" autocomplete="nickname" placeholder="Jméno">
+          <button type="submit" id="tlacitko-sam" class="prkno">Jeden hráč</button>
+          <button type="button" id="tlacitko-dva" class="prkno">Dva hráči</button>
+        </div>
+
+        <!-- Hra pro dva (js/coop/coop.js). Kód se ukáže místo "Založit hru". -->
+        <div id="obrazovka-coop" class="obrazovka" hidden>
+          <button type="button" id="zalozit" class="prkno">Založit hru</button>
+          <div id="muj-kod" hidden>
+            <output id="kod-hry"></output>
+            <button type="button" id="kopirovat" class="prkno" aria-label="Zkopírovat odkaz">Zkopírovat</button>
+          </div>
+          <label for="kod" class="skryte">Kód od kamaráda</label>
+          <input id="kod" name="kod" type="text" maxlength="5" autocomplete="off" spellcheck="false" placeholder="Kód">
+          <button type="button" id="pripojit" class="prkno">Připojit</button>
+          <p id="hlaseni" role="status"></p>
+        </div>
       </form>
 
       <p id="autor">Petr Nosek</p>

@@ -2,46 +2,56 @@
 // menu.js – obrázek v úvodním menu (Sahur ve večerní krajině)
 // =============================================================
 // Kreslí se na plátno #menu-pozadi, které leží pod dřevěnými deskami
-// (ty jsou HTML, viz index.html). Obrázek se nehýbe, proto ho stačí
-// nakreslit jednou při načtení. Sahura kreslí stejný kód jako ve hře,
-// jen je zvětšený.
+// (ty jsou HTML, viz index.html). Obrázek se nehýbe, překreslí se jen
+// při změně (v menu pro dva přibude vpravo Cappuccino). Postavy kreslí
+// stejný kód jako ve hře, jen jsou zvětšené.
 // =============================================================
 
 import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, HRAC, BARVY } from './config.js';
 import { Hrac } from './hrac.js';
 import { vykresliSahura } from './sahur.js';
+import { vykresliCappuccina } from './coop/cappuccino.js';
 
 // Plátno má dvojnásobné rozlišení, ať je obrázek ostrý i na velkém monitoru.
 const ROZLISENI = 2;
 const ZEM = 640; // y, kde začíná tráva
 const SAHUR = { x: 225, y: 688, zvetseni: 3.6 }; // kde stojí a kolikrát je větší než ve hře
+const CAPPUCCINO = { x: 990, y: SAHUR.y }; // naproti Sahurovi, nohy vedle posuvníku zvuku
 
-/** Nakreslí celý obrázek menu. Volá se jednou při startu. */
-export function nakresliMenu() {
+/**
+ * Nakreslí celý obrázek menu.
+ * @param {{sahur?: number, cappuccino?: number}} [postavy] – průhlednost
+ *   postav (1 = plná, 0 = není vidět). Kdo ještě není ve hře, je napůl.
+ */
+export function nakresliMenu({ sahur = 1, cappuccino = 0 } = {}) {
   const platno = document.getElementById('menu-pozadi');
   platno.width = SIRKA_PLATNA * ROZLISENI;
   platno.height = VYSKA_PLATNA * ROZLISENI;
   const ctx = platno.getContext('2d');
   ctx.scale(ROZLISENI, ROZLISENI); // kreslíme v souřadnicích 1280 × 720
   krajina(ctx);
-  sahur(ctx);
+  postava(ctx, SAHUR.x, 1, sahur, vykresliSahura);
+  postava(ctx, CAPPUCCINO.x, -1, cappuccino, vykresliCappuccina);
 }
 
-/** Sahur vlevo vedle desky, pod ním stín. */
-function sahur(ctx) {
+/** Zvětšená postava vedle desky, pod ní stín. smer -1 = kouká doleva. */
+function postava(ctx, x, smer, pruhlednost, kresba) {
+  if (pruhlednost <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = pruhlednost;
   ctx.fillStyle = 'rgba(43, 26, 14, 0.25)';
   ctx.beginPath();
-  ctx.ellipse(SAHUR.x, SAHUR.y, 105, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, SAHUR.y, 105, 12, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Hráč stojí na podlaze hry; posuneme ho nohama na místo a zvětšíme.
   const hrac = new Hrac(0, UROVEN_PODLAHY - HRAC.vyska);
   hrac.cas = 1; // okamžik, kdy nemrká
-  ctx.save();
-  ctx.translate(SAHUR.x, SAHUR.y);
+  hrac.smer = smer;
+  ctx.translate(x, SAHUR.y);
   ctx.scale(SAHUR.zvetseni, SAHUR.zvetseni);
   ctx.translate(-hrac.sirka / 2, -UROVEN_PODLAHY);
-  vykresliSahura(ctx, hrac);
+  kresba(ctx, hrac);
   ctx.restore();
 }
 

@@ -45,7 +45,7 @@ export class Spojeni {
     this.cislo = 0;
     this.pripravPrimeSpojeni();
     this.vstupDoMistnosti();
-    if (!zaklada) this.hlidac = setTimeout(() => this.ukonci('S tímhle kódem nikdo nečeká, nebo se nejde spojit.'), LIMIT_SPOJENI);
+    if (!zaklada) this.hlidac = setTimeout(() => this.ukonci('Kód nenalezen'), LIMIT_SPOJENI);
   }
 
   // ------------------------------------------------------------
@@ -61,7 +61,7 @@ export class Spojeni {
     });
     this.mistnost.addEventListener('message', (udalost) => {
       const { event, payload } = JSON.parse(udalost.data);
-      if (event === 'phx_reply' && payload.status === 'error') this.ukonci('Server spojení odmítl. Zkus to za chvíli.');
+      if (event === 'phx_reply' && payload.status === 'error') this.ukonci('Server teď nejde, zkus to za chvíli');
       else if (event === 'phx_reply' && !this.vMistnosti) {
         this.vMistnosti = true;
         if (!this.zaklada) this.vzkaz({ jsemTu: true });
@@ -69,7 +69,7 @@ export class Spojeni {
     });
     this.mistnost.addEventListener('close', () => {
       clearInterval(this.tep);
-      if (!this.otevreno) this.ukonci('Spojení se serverem spadlo. Zkus to znovu.');
+      if (!this.otevreno) this.ukonci('Spojení spadlo');
     });
   }
 
@@ -89,7 +89,7 @@ export class Spojeni {
     try {
       if (jsemTu && this.zaklada && !this.obsazeno) {
         this.obsazeno = true;
-        this.hlidac = setTimeout(() => this.ukonci('Nepodařilo se spojit. Zkuste to znovu, nebo jiný internet.'), LIMIT_SPOJENI);
+        this.hlidac = setTimeout(() => this.ukonci('Nepodařilo se spojit'), LIMIT_SPOJENI);
         await primo.setLocalDescription();
         this.vzkaz({ popis: primo.localDescription });
       } else if (popis && popis.type === (this.zaklada ? 'answer' : 'offer')) {
@@ -120,7 +120,7 @@ export class Spojeni {
     });
     this.primo.addEventListener('connectionstatechange', () => {
       if (this.primo.connectionState === 'failed') {
-        this.ukonci(this.otevreno ? 'Spojení s kamarádem spadlo.' : 'Vaše sítě se neumí spojit přímo. Zkuste jiný internet.');
+        this.ukonci(this.otevreno ? 'Spojení spadlo' : 'Vaše sítě se neumí spojit, zkuste jiný internet');
       }
     });
     // "negotiated" = oba si kanály založí sami pod stejným číslem.
@@ -138,7 +138,7 @@ export class Spojeni {
     };
     for (const kanal of [this.spolehlivy, this.rychly]) {
       kanal.addEventListener('open', otevrel);
-      kanal.addEventListener('close', () => this.ukonci('Kamarád se odpojil.'));
+      kanal.addEventListener('close', () => this.ukonci('Kamarád se odpojil'));
     }
     this.spolehlivy.addEventListener('message', ({ data }) => {
       this.naposledy = performance.now();
@@ -154,7 +154,7 @@ export class Spojeni {
   /** Každou sekundu: dáme vědět, že žijeme, a zkontrolujeme kamaráda. */
   hlidejTicho() {
     this.posliZpravu({ ziju: true });
-    if (performance.now() - this.naposledy > TICHO) this.ukonci('Kamarád přestal odpovídat.');
+    if (performance.now() - this.naposledy > TICHO) this.ukonci('Kamarád neodpovídá');
   }
 
   /** Spolehlivá zpráva (jména, začátek hry). */

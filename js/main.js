@@ -12,7 +12,8 @@
 //   'prohra'  – Sahurovi došly životy; svět stojí a čeká na tlačítko
 //               (znovu TENTÝŽ boss, nebo menu),
 //   'vyhra'   – poslední boss je poražen; čas se zapíše do žebříčku,
-//               svět stojí a čeká na tlačítko (nový běh, nebo menu).
+//               svět stojí a čeká na tlačítko (nový běh, nebo menu),
+//   'coop'    – hra pro dva; řídí ji js/coop/coop.js.
 // Při pauze, prohře a výhře visí přes plátno dřevěná deska (deska.js).
 //
 // Hra je "boss rush": bossové jdou po sobě (BOSSOVE ve svet.js).
@@ -37,6 +38,10 @@ import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
 import { vykresliProstredi } from './prostredi.js';
 import { pripravZvuky, zahraj, ztichni } from './zvuky.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
+import {
+  pripravCoop, zalozHru, pripojSe, zrusCoop, krokCoop, vykresliCoop, deskaCoop,
+} from './coop/coop.js';
+import { DELKA_KODU } from './coop/spojeni.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -355,7 +360,13 @@ function zpetDoMenu() {
   ukazMenu();
 }
 
-pripravDesku({ pokracovat: pokracuj, znovu: hrajZnovu, menu: zpetDoMenu, ne: zrusOtazku });
+// Deska je jedna pro obě hry; ve hře pro dva tlačítka obslouží coop.js.
+pripravDesku({
+  pokracovat: () => (stav === 'coop' ? deskaCoop.pokracovat() : pokracuj()),
+  znovu: () => (stav === 'coop' ? deskaCoop.znovu() : hrajZnovu()),
+  menu: () => (stav === 'coop' ? deskaCoop.menu() : zpetDoMenu()),
+  ne: zrusOtazku,
+});
 
 /**
  * Klávesy na desce při pauze a prohře. Esc se nejdřív zeptá, ať hráč
@@ -476,12 +487,29 @@ if (NA_POCITACI) window.ladeni = {
 const menu = document.getElementById('menu');
 const formularHry = document.getElementById('formular-hry');
 const poleJmena = document.getElementById('jmeno');
+const poleKodu = document.getElementById('kod');
 const oknoOvladani = document.getElementById('okno-ovladani');
 const oknoZebricek = document.getElementById('okno-zebricek');
 const seznamZebricku = document.getElementById('seznam-zebricku');
+const tlacitkoZpet = document.getElementById('zpet');
+const tlacitkaSJmenem = [document.getElementById('tlacitko-sam'), document.getElementById('tlacitko-dva')];
+const tlacitkoZalozit = document.getElementById('zalozit');
+const tlacitkoPripojit = document.getElementById('pripojit');
+const mujKod = document.getElementById('muj-kod');
+const kodHry = document.getElementById('kod-hry');
+const tlacitkoKopirovat = document.getElementById('kopirovat');
+const hlaseni = document.getElementById('hlaseni');
+
+// Obrazovky menu a kam z nich vede šipka zpět.
+const OBRAZOVKY = { hlavni: null, hrat: 'hlavni', coop: 'hrat' };
+let obrazovka = 'hlavni';
+
+// Odkaz od kamaráda (?kod=ABCDE): po zadání jména se rovnou připojí.
+let kodZOdkazu = (new URLSearchParams(window.location.search).get('kod') ?? '').trim().toUpperCase();
+if (kodZOdkazu.length !== DELKA_KODU) kodZOdkazu = '';
 
 /** Ukáže menu. (Aréna a hráč musí existovat, i když nejsou vidět.) */
-function ukazMenu() {
+function ukazMenu(kam = 'hlavni') {
   ztichni();
   svet = vytvorArenu();
   hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
@@ -489,22 +517,148 @@ function ukazMenu() {
   stav = 'menu';
   poleJmena.value = nactiJmeno();
   menu.hidden = false;
+  prepniObrazovku(kam);
 }
 
-// Hrát (tlačítko i Enter v políčku jména odešlou formulář).
-formularHry.addEventListener('submit', (udalost) => {
-  udalost.preventDefault(); // jinak by prohlížeč stránku znovu načetl
-  ulozJmeno(poleJmena.value);
-  // Některá akce nemá klávesu – okno ukáže červeně, která to je.
-  if (!ovladaniKompletni()) {
-    oknoOvladani.showModal();
-    return;
+/** Přepne obrazovku menu (hlavni / hrat / coop). */
+function prepniObrazovku(kam) {
+  obrazovka = kam;
+  for (const jmeno of Object.keys(OBRAZOVKY)) {
+    document.getElementById(`obrazovka-${jmeno}`).hidden = jmeno !== kam;
   }
+  tlacitkoZpet.hidden = OBRAZOVKY[kam] === null;
+  hlidejJmeno();
+  if (kam === 'coop') ukazCoopMenu('nic');
+  else nakresliMenu();
+  // Kurzor rovnou tam, kde se píše.
+  if (kam === 'hrat' && poleJmena.value.trim() === '') poleJmena.focus();
+  else document.activeElement?.blur();
+}
+
+/** Bez jména se dál nejde. */
+function hlidejJmeno() {
+  const bezJmena = poleJmena.value.trim() === '';
+  for (const tlacitko of tlacitkaSJmenem) tlacitko.disabled = bezJmena;
+}
+
+/**
+ * Obrazovka pro dva podle toho, jak je na tom spojení:
+ * 'nic' – ještě nic nezačalo, 'zaklada' – čeká se na kamaráda,
+ * 'pripojuje' – připojuje se ke kamarádovi.
+ * Postavy vedle desky: kdo ještě není ve hře, je poloprůhledný.
+ */
+function ukazCoopMenu(faze, kod = '') {
+  tlacitkoZalozit.hidden = faze === 'zaklada';
+  mujKod.hidden = faze !== 'zaklada';
+  kodHry.textContent = kod;
+  tlacitkoKopirovat.textContent = 'Zkopírovat';
+  poleKodu.hidden = faze === 'zaklada';
+  tlacitkoPripojit.hidden = faze === 'zaklada';
+  tlacitkoZalozit.disabled = faze !== 'nic';
+  tlacitkoPripojit.disabled = faze !== 'nic';
+  poleKodu.disabled = faze !== 'nic';
+  if (faze !== 'nic') hlaseni.textContent = '';
+  const pul = 0.35;
+  nakresliMenu({ sahur: faze === 'pripojuje' ? pul : 1, cappuccino: faze === 'zaklada' ? pul : faze === 'nic' ? pul : 1 });
+}
+
+/** Je hra připravená začít? Chybí-li klávesa v ovládání, ukáže okno. */
+function muzeHrat() {
+  ulozJmeno(poleJmena.value);
+  if (ovladaniKompletni()) return true;
+  oknoOvladani.showModal();
+  return false;
+}
+
+function hrajSam() {
+  if (poleJmena.value.trim() === '' || !muzeHrat()) return;
   menu.hidden = true;
   vstup.konecKroku(); // Enter na tlačítku nemá přeskočit úvod bosse
-  // Fokus pryč z formuláře, ať klávesy patří hře.
+  // Enter by jinak dál "mačkal" tlačítko, které má fokus.
   document.activeElement.blur();
   novaHra();
+}
+
+function pripojKKodu(kod) {
+  if (kod.length !== DELKA_KODU) {
+    hlaseni.textContent = 'Kód má 5 znaků';
+    return;
+  }
+  if (!muzeHrat()) return;
+  ukazCoopMenu('pripojuje');
+  pripojSe(kod, nactiJmeno());
+}
+
+// Enter: na obrazovce Hrát = Jeden hráč, na obrazovce pro dva = Připojit.
+formularHry.addEventListener('submit', (udalost) => {
+  udalost.preventDefault(); // jinak by prohlížeč stránku znovu načetl
+  if (obrazovka === 'hrat') hrajSam();
+  else if (obrazovka === 'coop' && !poleKodu.disabled) pripojKKodu(poleKodu.value.trim().toUpperCase());
+});
+
+document.getElementById('tlacitko-hrat').addEventListener('click', () => prepniObrazovku('hrat'));
+poleJmena.addEventListener('input', hlidejJmeno);
+
+document.getElementById('tlacitko-dva').addEventListener('click', () => {
+  if (poleJmena.value.trim() === '') return;
+  ulozJmeno(poleJmena.value);
+  prepniObrazovku('coop');
+  hlaseni.textContent = '';
+  if (kodZOdkazu !== '') {
+    poleKodu.value = kodZOdkazu;
+    kodZOdkazu = '';
+    pripojKKodu(poleKodu.value);
+  }
+});
+
+tlacitkoZalozit.addEventListener('click', () => {
+  if (!muzeHrat()) return;
+  hlaseni.textContent = '';
+  const kod = zalozHru(nactiJmeno());
+  ukazCoopMenu('zaklada', kod);
+});
+
+tlacitkoPripojit.addEventListener('click', () => pripojKKodu(poleKodu.value.trim().toUpperCase()));
+
+// Kopíruje rovnou odkaz: kamarád ho otevře, zadá jméno a je připojený.
+tlacitkoKopirovat.addEventListener('click', async () => {
+  const odkaz = `${window.location.origin}${window.location.pathname}?kod=${kodHry.textContent}`;
+  try {
+    await navigator.clipboard.writeText(odkaz);
+    tlacitkoKopirovat.textContent = 'Zkopírováno';
+  } catch {
+    tlacitkoKopirovat.textContent = 'Nejde';
+  }
+});
+
+/** Šipka zpět (i Esc): o obrazovku výš, rozjednané spojení se zruší. */
+function zpet() {
+  const kam = OBRAZOVKY[obrazovka];
+  if (kam === null) return;
+  zrusCoop();
+  prepniObrazovku(kam);
+}
+tlacitkoZpet.addEventListener('click', zpet);
+window.addEventListener('keydown', (udalost) => {
+  if (stav !== 'menu' || menu.hidden || udalost.code !== 'Escape') return;
+  if (document.querySelector('dialog[open]') !== null) return; // Esc zavírá okno
+  zpet();
+});
+
+pripravCoop({
+  vstup,
+  zacalo() {
+    stav = 'coop';
+    menu.hidden = true;
+    document.activeElement?.blur();
+  },
+  konec(duvod) {
+    // Zpět v menu ukončí spojení samo – tam už je obrazovka přepnutá.
+    if (stav !== 'coop' && obrazovka !== 'coop') return;
+    poleKodu.value = '';
+    ukazMenu('coop');
+    hlaseni.textContent = duvod;
+  },
 });
 
 document.getElementById('tlacitko-ovladani').addEventListener('click', () => {
@@ -560,8 +714,17 @@ async function naplnZebricek() {
 pripravOvladani();
 pripravZvuky();
 nakresliMenu();
-ukazMenu();
+ukazMenu(kodZOdkazu === '' ? 'hlavni' : 'hrat');
+// Kód z odkazu z adresy zmizí, ať se po obnovení stránky nepřipojuje znovu.
+if (kodZOdkazu !== '') window.history.replaceState(null, '', window.location.pathname);
 spustSmycku((dt) => {
+  if (stav === 'coop') {
+    krokCoop(dt);
+    return;
+  }
   aktualizuj(dt);
   sledujBoj();
-}, vykresli);
+}, () => {
+  if (stav === 'coop') vykresliCoop(ctx);
+  else vykresli();
+});
