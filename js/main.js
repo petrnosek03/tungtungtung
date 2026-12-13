@@ -23,18 +23,24 @@
 // =============================================================
 
 import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, OVLADANI, OVLADANI_DESKY, HRAC, BARVY } from './config.js';
-import { spustSmycku } from './smycka.js';
+import { spustSmycku, aktualniFps } from './smycka.js';
 import { Vstup } from './vstup.js';
 import { Hrac } from './hrac.js';
 import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from './svet.js';
-import { vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni } from './rozhrani.js';
+import {
+  vykresliZivoty, vykresliZivotyBosse, vykresliCas, formatujCas, vykresliUzdraveni, vykresliUkazatele,
+} from './rozhrani.js';
 import {
   pripravDesku, ukazDesku, prepisTextDesky, schovejDesku, zeptejSeNaMenu, zrusOtazku, ptaSe,
 } from './deska.js';
 import { nakresliMenu } from './menu.js';
+import { POSTAVY, druhaPostava, ikonaZivota } from './postavy.js';
 import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
+import {
+  pripravNastaveni, otevriNastaveni, nastaveniOtevrene, nastaveni, poZmeneNastaveni,
+} from './nastaveni.js';
 import { vykresliProstredi } from './prostredi.js';
 import { pripravZvuky, zahraj, ztichni } from './zvuky.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
@@ -135,12 +141,12 @@ function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHra
   uzdraveni = null;
   if (sUvodem) {
     // Sahur stojí rovnou na zemi; boss předvede úvod.
-    hrac = new Hrac(60, UROVEN_PODLAHY - HRAC.vyska);
+    hrac = new POSTAVY[nastaveni.postava](60, UROVEN_PODLAHY - HRAC.vyska);
     scenka = svet.boss.vytvorUvod(videneUvody.has(poradi));
     videneUvody.add(poradi);
     stav = 'uvod';
   } else {
-    hrac = new Hrac(60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
+    hrac = new POSTAVY[nastaveni.postava](60, UROVEN_PODLAHY - 200); // začne kousek nad zemí a dopadne
     scenka = null;
     stav = 'hra';
   }
@@ -315,7 +321,7 @@ function ukazVyhru() {
   const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
   ukazDesku({
     nadpis: `${svet.boss.plneJmeno} ${porazen}!`,
-    text: onlineBeh === null ? text : `${text}   ·   Ukládám…`,
+    text: onlineBeh === null ? text : `${text}      Ukládám…`,
     znovu: 'Hrát znovu',
   });
   if (onlineBeh === null) return;
@@ -327,7 +333,7 @@ function ukazVyhru() {
     let konec = 'Do žebříčku se nezapsalo';
     if (misto === 1) konec = 'Nový rekord!';
     else if (misto !== null) konec = `${misto}. místo v žebříčku`;
-    prepisTextDesky(`${text}   ·   ${konec}`);
+    prepisTextDesky(`${text}      ${konec}`);
   });
 }
 
@@ -365,6 +371,7 @@ pripravDesku({
   pokracovat: () => (stav === 'coop' ? deskaCoop.pokracovat() : pokracuj()),
   znovu: () => (stav === 'coop' ? deskaCoop.znovu() : hrajZnovu()),
   menu: () => (stav === 'coop' ? deskaCoop.menu() : zpetDoMenu()),
+  nastaveni: () => otevriNastaveni(undefined, true),
   ne: zrusOtazku,
 });
 
@@ -373,6 +380,7 @@ pripravDesku({
  * omylem nepřijde o rozehraný běh.
  */
 function klavesaNaDesce(udalost) {
+  if (nastaveniOtevrene()) return; // klávesy patří oknu Nastavení
   if ((stav !== 'pauza' && stav !== 'prohra') || !deskaReaguje() || udalost.repeat) return;
   // Ctrl+R (nové načtení stránky) a podobné zkratky necháme prohlížeči.
   if (udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
@@ -446,13 +454,14 @@ function vykresli() {
       y = kamera.y + (y - kamera.y) * kamera.zoom;
     }
     x = Math.min(Math.max(x, 40), SIRKA_PLATNA - 60);
-    vykresliUzdraveni(ctx, x, y, uzdraveni / DELKA_UZDRAVENI);
+    vykresliUzdraveni(ctx, x, y, uzdraveni / DELKA_UZDRAVENI, ikonaZivota(hrac));
   }
 
   // 4) Rozhraní: životy hráče, životy bosse a čas.
-  vykresliZivoty(ctx, hrac.zivoty);
+  vykresliZivoty(ctx, hrac.zivoty, ikonaZivota(hrac));
   vykresliZivotyBosse(ctx, svet.boss);
   vykresliCas(ctx, svet.cas);
+  if (nastaveni.ukazatele === 'ano') vykresliUkazatele(ctx, `${aktualniFps()} FPS`);
 
   // 5) Přechod mezi bossy: černá, která přibývá a zase ubývá.
   //    Průhlednost 0 → 1 (v půlce) → 0.
@@ -488,7 +497,6 @@ const menu = document.getElementById('menu');
 const formularHry = document.getElementById('formular-hry');
 const poleJmena = document.getElementById('jmeno');
 const poleKodu = document.getElementById('kod');
-const oknoOvladani = document.getElementById('okno-ovladani');
 const oknoZebricek = document.getElementById('okno-zebricek');
 const seznamZebricku = document.getElementById('seznam-zebricku');
 const tlacitkoZpet = document.getElementById('zpet');
@@ -529,7 +537,7 @@ function prepniObrazovku(kam) {
   tlacitkoZpet.hidden = OBRAZOVKY[kam] === null;
   hlidejJmeno();
   if (kam === 'coop') ukazCoopMenu('nic');
-  else nakresliMenu();
+  else nakresliMenu({ vlevo: [nastaveni.postava, 1] });
   // Kurzor rovnou tam, kde se píše.
   if (kam === 'hrat' && poleJmena.value.trim() === '') poleJmena.focus();
   else document.activeElement?.blur();
@@ -558,15 +566,16 @@ function ukazCoopMenu(faze, kod = '') {
   tlacitkoPripojit.disabled = faze !== 'nic';
   poleKodu.disabled = faze !== 'nic';
   if (faze !== 'nic') hlaseni.textContent = '';
-  const pul = 0.35;
-  nakresliMenu({ sahur: faze === 'pripojuje' ? pul : 1, cappuccino: faze === 'zaklada' ? pul : faze === 'nic' ? pul : 1 });
+  // Vlevo já (moje postava z Preferencí), vpravo kamarád – poloprůhledný,
+  // dokud se nepřipojí (pak už hra začne).
+  nakresliMenu({ vlevo: [nastaveni.postava, 1], vpravo: [druhaPostava(nastaveni.postava), 0.35] });
 }
 
 /** Je hra připravená začít? Chybí-li klávesa v ovládání, ukáže okno. */
 function muzeHrat() {
   ulozJmeno(poleJmena.value);
   if (ovladaniKompletni()) return true;
-  oknoOvladani.showModal();
+  otevriNastaveni('ovladani');
   return false;
 }
 
@@ -645,6 +654,11 @@ window.addEventListener('keydown', (udalost) => {
   zpet();
 });
 
+// Jiná postava v Preferencích → hned ji ukázat v menu.
+poZmeneNastaveni((klic) => {
+  if (klic === 'postava' && stav === 'menu') prepniObrazovku(obrazovka);
+});
+
 pripravCoop({
   vstup,
   zacalo() {
@@ -661,8 +675,8 @@ pripravCoop({
   },
 });
 
-document.getElementById('tlacitko-ovladani').addEventListener('click', () => {
-  oknoOvladani.showModal();
+document.getElementById('tlacitko-nastaveni').addEventListener('click', () => {
+  otevriNastaveni();
 });
 
 document.getElementById('tlacitko-zebricek').addEventListener('click', () => {
@@ -712,8 +726,8 @@ async function naplnZebricek() {
 
 // --- Start: nejdřív menu ---
 pripravOvladani();
+pripravNastaveni();
 pripravZvuky();
-nakresliMenu();
 ukazMenu(kodZOdkazu === '' ? 'hlavni' : 'hrat');
 // Kód z odkazu z adresy zmizí, ať se po obnovení stránky nepřipojuje znovu.
 if (kodZOdkazu !== '') window.history.replaceState(null, '', window.location.pathname);

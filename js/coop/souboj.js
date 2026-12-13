@@ -21,24 +21,18 @@
 // =============================================================
 
 import { HRAC, OVLADANI, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
-import { Hrac } from '../hrac.js';
-import { Cappuccino, vykresliZrnkoZivota } from './cappuccino.js';
+import { POSTAVY, ikonaZivota } from '../postavy.js';
 import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from '../svet.js';
 import { vykresliProstredi } from '../prostredi.js';
-import { vykresliZivotyBosse, vykresliCas, vykresliMicekZivota, vykresliUzdraveni } from '../rozhrani.js';
+import { vykresliZivotyBosse, vykresliCas, vykresliUzdraveni } from '../rozhrani.js';
 import { zahraj, ztichni } from '../zvuky.js';
 
 const NASOBEK_ZIVOTU = 2; // boss má dvakrát tolik životů (střílejí dva)
 const START_X = [60, 130];
 const DELKA_PRECHODU = 0.7;  // s – ztmavnutí mezi bossy (jako main.js)
-const DELKA_UZDRAVENI = 1.0;
-
-/** Sahur má životy jako míčky, Cappuccino jako kávová zrna. */
-function ikonaZivota(hrac) {
-  return hrac instanceof Cappuccino ? vykresliZrnkoZivota : vykresliMicekZivota;
-} // s – "+1" nad hlavou
+const DELKA_UZDRAVENI = 1.0; // s – "+1" nad hlavou
 
 /** Co hráč v jednom kroku dělá: každá akce je jeden bit jednoho čísla. */
 export const BIT = {
@@ -89,8 +83,11 @@ export class Souboj {
    * @param {[string, string]} jmena
    * @param {number} ja – který z hráčů sedí u tohohle počítače (jen pro kresbu)
    * @param {number} [prvniBoss] – pro zkoušení: začít u N-tého bosse (0 = první)
+   * @param {number} [procentoZivotu] – pro zkoušení: bossové začnou oslabení
+   * @param {string[]} [postavy] – za koho hraje zakladatel a kamarád
    */
-  constructor(seminko, jmena, ja, prvniBoss = 0, procentoZivotu = 100) {
+  constructor(seminko, jmena, ja, prvniBoss = 0, procentoZivotu = 100, postavy = ['sahur', 'cappuccino']) {
+    this.postavy = postavy;
     this.procentoZivotu = procentoZivotu; // na zkoušení: bossové začnou oslabení
     this.nahoda = nahodaZeSeminka(seminko);
     this.jmena = jmena;
@@ -118,8 +115,8 @@ export class Souboj {
     this.svet.cas = cas;
     this.svet.boss.maxZivoty *= NASOBEK_ZIVOTU;
     this.svet.boss.zivoty = this.svet.boss.maxZivoty * this.procentoZivotu / 100;
-    // Zakladatel hry je Sahur, kdo se připojil, je Cappuccino Assassino.
-    this.hraci = [Hrac, Cappuccino].map((Postava, i) => new Postava(START_X[i], UROVEN_PODLAHY - HRAC.vyska));
+    // Každý hraje za postavu z Preferencí; chtějí-li oba stejnou, kamarád dostane tu druhou.
+    this.hraci = this.postavy.map((nazev, i) => new POSTAVY[nazev](START_X[i], UROVEN_PODLAHY - HRAC.vyska));
     this.hraci.forEach((hrac, i) => {
       hrac.zivoty = zivoty[i];
     });

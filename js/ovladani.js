@@ -57,7 +57,7 @@ const MRTVE_KLAVESY = { Equal: '´', Backslash: '¨' };
 // na klávesnici a na české tam je jiné písmeno než na anglické.
 let napsane = {};
 
-const okno = document.getElementById('okno-ovladani');
+const okno = document.getElementById('okno-nastaveni');
 const poznamka = document.getElementById('poznamka-ovladani');
 const tlacitka = [...okno.querySelectorAll('[data-akce]')];
 const BEZNA_POZNAMKA = poznamka.textContent;
@@ -91,8 +91,8 @@ function prekresli(veta = null) {
   }
   const chybi = chybejici();
   if (veta !== null) poznamka.textContent = veta;
-  else if (menena !== null) poznamka.textContent = 'Klávesa nebo tlačítko myši. Esc to zruší.';
-  else if (chybi.length > 0) poznamka.textContent = `Ještě nastav: ${chybi.join(', ')}.`;
+  else if (menena !== null) poznamka.textContent = 'Stiskni klávesu nebo tlačítko myši';
+  else if (chybi.length > 0) poznamka.textContent = `Chybí: ${chybi.join(', ')}`;
   else poznamka.textContent = BEZNA_POZNAMKA;
 }
 
@@ -151,7 +151,7 @@ function vyberKlavesu(udalost) {
   if (kod === 'Escape') {
     zrus();
   } else if (zkratka || !POVOLENE.test(kod)) {
-    prekresli('Tahle klávesa použít nejde, zkus jinou. Esc to zruší.');
+    prekresli('Tahle klávesa nejde');
   } else {
     // Číslice necháme podle kódu: česká klávesa 2 píše "ě".
     if (znak.length === 1 && !/^(Digit|Numpad)/.test(kod)) {
@@ -178,7 +178,7 @@ function vyberTlacitkoMysi(udalost) {
   udalost.preventDefault();
   const kod = TLACITKA_MYSI[udalost.button];
   if (kod === undefined) {
-    prekresli('Tohle tlačítko použít nejde, zkus jiné. Esc to zruší.');
+    prekresli('Tohle tlačítko nejde');
     return;
   }
   ignorujKlik = udalost.button === 0 && naTlacitku !== null;

@@ -12,26 +12,29 @@ import { Hrac } from './hrac.js';
 import { vykresliSahura } from './sahur.js';
 import { vykresliCappuccina } from './coop/cappuccino.js';
 
+const KRESBY = { sahur: vykresliSahura, cappuccino: vykresliCappuccina };
+
 // Plátno má dvojnásobné rozlišení, ať je obrázek ostrý i na velkém monitoru.
 const ROZLISENI = 2;
 const ZEM = 640; // y, kde začíná tráva
 const SAHUR = { x: 225, y: 688, zvetseni: 3.6 }; // kde stojí a kolikrát je větší než ve hře
-const CAPPUCCINO = { x: 990, y: SAHUR.y }; // naproti Sahurovi, nohy vedle posuvníku zvuku
+const VPRAVO = 990; // x postavy naproti (v menu pro dva)
 
 /**
  * Nakreslí celý obrázek menu.
- * @param {{sahur?: number, cappuccino?: number}} [postavy] – průhlednost
- *   postav (1 = plná, 0 = není vidět). Kdo ještě není ve hře, je napůl.
+ * @param {{vlevo?: [string, number], vpravo?: [string, number]}} [postavy] –
+ *   kdo stojí vlevo a vpravo a jak moc je vidět: ['sahur', 1] = plný Sahur,
+ *   ['cappuccino', 0.35] = poloprůhledný Cappuccino (ještě není ve hře).
  */
-export function nakresliMenu({ sahur = 1, cappuccino = 0 } = {}) {
+export function nakresliMenu({ vlevo = ['sahur', 1], vpravo = null } = {}) {
   const platno = document.getElementById('menu-pozadi');
   platno.width = SIRKA_PLATNA * ROZLISENI;
   platno.height = VYSKA_PLATNA * ROZLISENI;
   const ctx = platno.getContext('2d');
   ctx.scale(ROZLISENI, ROZLISENI); // kreslíme v souřadnicích 1280 × 720
   krajina(ctx);
-  postava(ctx, SAHUR.x, 1, sahur, vykresliSahura);
-  postava(ctx, CAPPUCCINO.x, -1, cappuccino, vykresliCappuccina);
+  postava(ctx, SAHUR.x, 1, vlevo[1], KRESBY[vlevo[0]]);
+  if (vpravo !== null) postava(ctx, VPRAVO, -1, vpravo[1], KRESBY[vpravo[0]]);
 }
 
 /** Zvětšená postava vedle desky, pod ní stín. smer -1 = kouká doleva. */

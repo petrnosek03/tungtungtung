@@ -37,12 +37,18 @@
            Enter odešle formulář: na obrazovce Hrát = Jeden hráč,
            na obrazovce pro dva = Připojit. -->
       <form id="formular-hry" class="deska visi">
-        <button type="button" id="zpet" class="zpet" aria-label="Zpět" hidden>←</button>
+        <button type="button" id="zpet" class="zpet" aria-label="Zpět" hidden>
+          <!-- Šipka do U stočená doleva: oblouk a hrot. -->
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
 
         <div id="obrazovka-hlavni" class="obrazovka">
           <button type="button" id="tlacitko-hrat" class="prkno tlacitko-hrat">Hrát</button>
           <button type="button" id="tlacitko-zebricek" class="prkno">Žebříček</button>
-          <button type="button" id="tlacitko-ovladani" class="prkno">Ovládání</button>
+          <button type="button" id="tlacitko-nastaveni" class="prkno">Nastavení</button>
         </div>
 
         <div id="obrazovka-hrat" class="obrazovka" hidden>
@@ -76,6 +82,7 @@
         <h2 id="deska-nadpis">Pauza</h2>
         <p id="deska-text"></p>
         <button type="button" id="deska-pokracovat" class="prkno">Pokračovat</button>
+        <button type="button" id="deska-nastaveni" class="prkno">Nastavení</button>
         <button type="button" id="deska-znovu" class="prkno"></button>
         <button type="button" id="deska-menu" class="prkno">Zpět do menu</button>
         <!-- Jen u otázky "Opravdu do menu?" (Esc na desce). -->
@@ -85,31 +92,89 @@
       </div>
     </section>
 
-    <!-- Hlasitost (js/zvuky.js). Je vidět v menu a na desce, při hře ne. -->
-    <label id="hlasitost">Zvuk <input id="posuvnik-hlasitosti" type="range" min="0" max="100" step="5" value="70"></label>
   </div>
 
   <!-- Vyskakovací okna. <dialog> umí prohlížeč sám: zavírá se i klávesou Esc. -->
-  <dialog id="okno-ovladani" class="deska" aria-labelledby="nadpis-ovladani">
+  <!-- Nastavení: záložky nahoře, pod nimi jedna sekce (js/nastaveni.js). -->
+  <dialog id="okno-nastaveni" class="deska" aria-labelledby="nadpis-nastaveni">
     <div class="hlavicka-okna">
-      <h2 id="nadpis-ovladani">Ovládání</h2>
+      <h2 id="nadpis-nastaveni">Nastavení</h2>
       <button type="button" class="zavrit" aria-label="Zavřít">✕</button>
     </div>
-    <!-- Kliknutím na klávesu si ji hráč změní (js/ovladani.js). -->
-    <table>
-      <tbody>
-        <tr><td><button type="button" class="klavesa" data-akce="vlevo">A</button></td><th scope="row">chůze vlevo</th></tr>
-        <tr><td><button type="button" class="klavesa" data-akce="vpravo">D</button></td><th scope="row">chůze vpravo</th></tr>
-        <tr><td><button type="button" class="klavesa" data-akce="skok">W</button></td><th scope="row">skok</th></tr>
-        <tr><td><button type="button" class="klavesa" data-akce="skrceni">S</button></td><th scope="row">skrčení</th></tr>
-        <tr><td><button type="button" class="klavesa" data-akce="kotoul">levé tlačítko myši</button></td><th scope="row">kotoul</th></tr>
-        <tr><td><button type="button" class="klavesa" data-akce="zarizeni">pravé tlačítko myši</button></td><th scope="row">použití zařízení</th></tr>
-      </tbody>
-    </table>
-    <div class="pata-okna">
-      <p id="poznamka-ovladani" class="poznamka" aria-live="polite">Klikni na klávesu a změň ji. Esc&nbsp;=&nbsp;pauza, míčky létají samy.</p>
-      <button type="button" id="vychozi-ovladani" class="klavesa">Výchozí ovládání</button>
+    <div class="zalozky" role="tablist">
+      <button type="button" role="tab" data-sekce="zvuk">Zvuk</button>
+      <button type="button" role="tab" data-sekce="ovladani">Ovládání</button>
+      <button type="button" role="tab" data-sekce="obraz">Obraz</button>
+      <button type="button" role="tab" data-sekce="preference">Preference</button>
     </div>
+
+    <section class="sekce" data-sekce="zvuk" role="tabpanel">
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row"><label for="posuvnik-hlasitosti">Hlasitost</label></th>
+            <td><input id="posuvnik-hlasitosti" type="range" min="0" max="100" step="5" value="70"> <output id="hodnota-hlasitosti"></output></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Kliknutím na klávesu si ji hráč změní (js/ovladani.js). -->
+    <section class="sekce" data-sekce="ovladani" role="tabpanel">
+      <table>
+        <tbody>
+          <tr><td><button type="button" class="klavesa" data-akce="vlevo">A</button></td><th scope="row">chůze vlevo</th></tr>
+          <tr><td><button type="button" class="klavesa" data-akce="vpravo">D</button></td><th scope="row">chůze vpravo</th></tr>
+          <tr><td><button type="button" class="klavesa" data-akce="skok">W</button></td><th scope="row">skok</th></tr>
+          <tr><td><button type="button" class="klavesa" data-akce="skrceni">S</button></td><th scope="row">skrčení</th></tr>
+          <tr><td><button type="button" class="klavesa" data-akce="kotoul">levé tlačítko myši</button></td><th scope="row">kotoul</th></tr>
+          <tr><td><button type="button" class="klavesa" data-akce="zarizeni">pravé tlačítko myši</button></td><th scope="row">použití zařízení</th></tr>
+        </tbody>
+      </table>
+      <div class="pata-okna">
+        <p id="poznamka-ovladani" class="poznamka" aria-live="polite">Klikni na klávesu a změň ji</p>
+        <button type="button" id="vychozi-ovladani" class="klavesa">Výchozí</button>
+      </div>
+    </section>
+
+    <!-- Volby jako řada prken: vybrané svítí (data-volba = uložená hodnota). -->
+    <section class="sekce" data-sekce="obraz" role="tabpanel">
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row">Limit FPS</th>
+            <td class="volby" data-nastaveni="limitFps">
+              <button type="button" class="klavesa" data-volba="0">Bez limitu</button>
+              <button type="button" class="klavesa" data-volba="240">240</button>
+              <button type="button" class="klavesa" data-volba="144">144</button>
+              <button type="button" class="klavesa" data-volba="60">60</button>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Ukazatele výkonu</th>
+            <td class="volby" data-nastaveni="ukazatele">
+              <button type="button" class="klavesa" data-volba="ne">Vypnuto</button>
+              <button type="button" class="klavesa" data-volba="ano">Zapnuto</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sekce" data-sekce="preference" role="tabpanel">
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row">Postava</th>
+            <td class="volby" data-nastaveni="postava">
+              <button type="button" class="klavesa" data-volba="sahur">Sahur</button>
+              <button type="button" class="klavesa" data-volba="cappuccino">Cappuccino</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p id="poznamka-preference" class="poznamka" hidden>Platí od dalšího souboje</p>
+    </section>
   </dialog>
 
   <dialog id="okno-zebricek" class="deska" aria-labelledby="nadpis-zebricku">

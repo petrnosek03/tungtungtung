@@ -12,6 +12,7 @@ const text = document.getElementById('deska-text');
 const napoveda = document.getElementById('deska-napoveda');
 const pokracovat = document.getElementById('deska-pokracovat');
 const znovu = document.getElementById('deska-znovu');
+const nastaveni = document.getElementById('deska-nastaveni');
 const menu = document.getElementById('deska-menu');
 const ano = document.getElementById('deska-ano');
 const ne = document.getElementById('deska-ne');
@@ -19,11 +20,12 @@ let posledni = null; // co na desce visí (vrátí se po "Ne")
 
 /**
  * Řekne desce, co mají tlačítka dělat. Volá se jednou při startu.
- * @param {{pokracovat: function, znovu: function, menu: function, ne: function}} akce
+ * @param {{pokracovat: function, znovu: function, menu: function, ne: function, nastaveni: function}} akce
  */
 export function pripravDesku(akce) {
   pokracovat.addEventListener('click', akce.pokracovat);
   znovu.addEventListener('click', akce.znovu);
+  nastaveni.addEventListener('click', akce.nastaveni);
   menu.addEventListener('click', akce.menu);
   ano.addEventListener('click', akce.menu);
   ne.addEventListener('click', akce.ne);
@@ -39,7 +41,7 @@ export function pripravDesku(akce) {
  * @param {string} obsah.text – řádek pod nadpisem
  * @param {string} obsah.znovu – nápis na tlačítku restartu
  * @param {number} [obsah.zivoty] – kolik míčků na něm nakreslit
- * @param {boolean} [obsah.pauza] – ukázat i tlačítko Pokračovat?
+ * @param {boolean} [obsah.pauza] – ukázat i tlačítka Pokračovat a Nastavení?
  * @param {string} [obsah.napoveda] – jaké klávesy fungují (pod deskou)
  */
 export function ukazDesku(obsah) {
@@ -49,6 +51,7 @@ export function ukazDesku(obsah) {
   text.textContent = obsah.text;
   napoveda.textContent = obsah.napoveda ?? '';
   pokracovat.hidden = !obsah.pauza;
+  nastaveni.hidden = !obsah.pauza;
   znovu.textContent = obsah.znovu;
   const zivoty = obsah.zivoty ?? 0;
   for (let i = 0; i < zivoty; i++) {
@@ -67,6 +70,7 @@ export function zeptejSeNaMenu() {
   text.textContent = 'Rozehraný běh skončí';
   napoveda.textContent = 'Enter = ano      Esc = ne';
   pokracovat.hidden = true;
+  nastaveni.hidden = true;
   ukazTlacitkaOtazky(true);
 }
 

@@ -10,7 +10,10 @@ import { SIRKA_PLATNA, OVLADANI, OVLADANI_DESKY, BARVY, KROKU_ZA_SEKUNDU, HRAC }
 import { ztichni } from '../zvuky.js';
 import { MAX_DELKA_JMENA } from '../zebricek.js';
 import { ukazDesku, schovejDesku } from '../deska.js';
-import { formatujCas } from '../rozhrani.js';
+import { nastaveni, nastaveniOtevrene } from '../nastaveni.js';
+import { POSTAVY, druhaPostava } from '../postavy.js';
+import { formatujCas, vykresliUkazatele } from '../rozhrani.js';
+import { aktualniFps } from '../smycka.js';
 import { Spojeni, novyKod } from './spojeni.js';
 import { Souhra } from './souhra.js';
 import { Souboj, BIT, napis } from './souboj.js';
@@ -19,7 +22,7 @@ const PINGU = 8; // kolikrát změřit odezvu před začátkem
 // Na zkoušení (rozhoduje ten, kdo hru založí), stejně jako ve hře pro jednoho:
 //   ?boss=2    začne u Patapima,
 //   ?zivoty=10 bossové začnou na 10 % životů,
-//   ?mereni    ukáže odezvu, záseky a snímky za sekundu (hledání lagu).
+//   ?mereni    ukáže odezvu, záseky a FPS (i bez zapnutí v Nastavení).
 const parametry = new URLSearchParams(window.location.search);
 const parametrBoss = Number(parametry.get('boss'));
 const PRVNI_BOSS = [1, 2, 3].includes(parametrBoss) ? parametrBoss - 1 : 0;
@@ -46,6 +49,7 @@ function jsemPryc() {
 let pingy = [];
 let mojeJmeno = '';
 let jmenoKamarada = '';
+let postavaKamarada = 'cappuccino';
 
 /**
  * Volá main.js jednou při startu.
@@ -83,7 +87,7 @@ function zahaj(kod, zaklada, jmeno) {
   mojeJmeno = jmeno;
   const tohle = new Spojeni(kod, zaklada, {
     spojeno() {
-      spojeni.posliZpravu({ jmeno: mojeJmeno });
+      spojeni.posliZpravu({ jmeno: mojeJmeno, postava: nastaveni.postava });
     },
     zprava: (zprava) => prislaZprava(zprava, zaklada),
     vstupy(data) {
@@ -98,6 +102,7 @@ function zahaj(kod, zaklada, jmeno) {
 function prislaZprava(zprava, zaklada) {
   if (zprava.jmeno !== undefined) {
     jmenoKamarada = String(zprava.jmeno).slice(0, MAX_DELKA_JMENA);
+    postavaKamarada = zprava.postava in POSTAVY ? zprava.postava : 'cappuccino';
     // Zakladatel změří odezvu a podle ní určí zpoždění stisků.
     if (zaklada) {
       pingy = [];
@@ -118,6 +123,8 @@ function prislaZprava(zprava, zaklada) {
       seminko: crypto.getRandomValues(new Int32Array(1))[0],
       zpozdeni,
       jmena: [mojeJmeno, jmenoKamarada],
+      // Zakladatel hraje svou postavu, kamarád svou – chtějí-li stejnou, dostane tu druhou.
+      postavy: [nastaveni.postava, postavaKamarada === nastaveni.postava ? druhaPostava(nastaveni.postava) : postavaKamarada],
       prvniBoss: PRVNI_BOSS,
       procentoZivotu: PROCENTO_ZIVOTU,
     };
@@ -128,9 +135,15 @@ function prislaZprava(zprava, zaklada) {
   }
 }
 
-function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 100 }, ja) {
+/** Postavy ze zprávy, jen pokud jsou to opravdu dvě známé postavy. */
+function platnePostavy(postavy) {
+  const platne = Array.isArray(postavy) && postavy.length === 2 && postavy.every((nazev) => nazev in POSTAVY);
+  return platne ? postavy : undefined;
+}
+
+function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 100, postavy }, ja) {
   souhra = new Souhra({
-    souboj: new Souboj(seminko, jmena, ja, prvniBoss, procentoZivotu),
+    souboj: new Souboj(seminko, jmena, ja, prvniBoss, procentoZivotu, platnePostavy(postavy)),
     ja,
     zpozdeni,
     posli: (data) => spojeni.posliVstupy(data),
@@ -176,7 +189,7 @@ export const deskaCoop = {
 };
 
 window.addEventListener('keydown', (udalost) => {
-  if (souhra === null || udalost.repeat || udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
+  if (souhra === null || nastaveniOtevrene() || udalost.repeat || udalost.ctrlKey || udalost.metaKey || udalost.altKey) return;
   const { stav } = souhra.souboj;
   if (!['pauza', 'prohra', 'vyhra'].includes(stav)) return;
   if (udalost.code === OVLADANI_DESKY.restart) bityDesky |= BIT.znovu;
@@ -231,22 +244,14 @@ function krokujNaPozadi() {
 
 // Měření pro hledání lagu: snímky za sekundu (pomalý počítač) vedle
 // odezvy a záseků (internet).
-let snimku = 0;
-let fps = 0;
-setInterval(() => {
-  fps = snimku;
-  snimku = 0;
-}, 1000);
 
 /** Nakreslí hru pro dva (volá herní smyčka v main.js). */
 export function vykresliCoop(ctx) {
-  snimku += 1;
   posledniSnimek = performance.now();
   if (souhra === null) return;
   souhra.souboj.vykresli(ctx);
-  if (MERENI) {
-    const mereni = `odezva ${Math.round(souhra.odezva)} ms   záseky ${souhra.zaseky}   ${fps} fps`;
-    napis(ctx, mereni, SIRKA_PLATNA - 30, 116, 14, BARVY.pozadi, 'right');
+  if (MERENI || nastaveni.ukazatele === 'ano') {
+    vykresliUkazatele(ctx, `${aktualniFps()} FPS   odezva ${Math.round(souhra.odezva)} ms   záseky ${souhra.zaseky}`);
   }
   if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
 }

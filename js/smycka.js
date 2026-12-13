@@ -31,6 +31,19 @@ const KROK = 1 / KROKU_ZA_SEKUNDU;
 // čtvrt sekundy najednou nikdy nedoháníme.
 const MAX_DELTA = 0.25;
 
+// Kolik snímků se za poslední sekundu opravdu nakreslilo (ukazatel FPS).
+let snimku = 0;
+let fps = 0;
+setInterval(() => {
+  fps = snimku;
+  snimku = 0;
+}, 1000);
+
+/** Snímky za sekundu (kolikrát se za poslední sekundu kreslilo). */
+export function aktualniFps() {
+  return fps;
+}
+
 /**
  * Spustí nekonečnou herní smyčku.
  * @param {function(number):void} aktualizuj – zavolá se s délkou kroku (v sekundách)
@@ -64,6 +77,7 @@ export function spustSmycku(aktualizuj, vykresli) {
     // Vykreslujeme jen jednou za snímek – kreslit vícekrát by
     // nemělo smysl, uživatel by stejně viděl jen ten poslední.
     vykresli();
+    snimku += 1;
 
     // Požádáme prohlížeč o další snímek → tím vzniká nekonečná smyčka.
     requestAnimationFrame(snimek);

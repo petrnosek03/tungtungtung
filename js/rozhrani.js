@@ -13,11 +13,11 @@ import { HRAC, SIRKA_PLATNA, BARVY } from './config.js';
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} zivoty – kolik životů hráči zbývá
  */
-export function vykresliZivoty(ctx, zivoty) {
+export function vykresliZivoty(ctx, zivoty, ikona = vykresliMicekZivota) {
   for (let i = 0; i < HRAC.zivoty; i++) {
     const x = 40 + i * 44; // míčky vedle sebe s rozestupem 44 px
     const y = 80;
-    vykresliMicekZivota(ctx, x, y, 16, i < zivoty);
+    ikona(ctx, x, y, 16, i < zivoty);
   }
 }
 
@@ -78,6 +78,25 @@ export function vykresliZivotyBosse(ctx, boss) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} sekundy
  */
+/**
+ * Ukazatele výkonu (FPS, odezva…) malým písmem pod časem.
+ * Jen když si je hráč zapne v Nastavení.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} text
+ */
+export function vykresliUkazatele(ctx, text) {
+  ctx.save();
+  ctx.font = 'bold 15px Georgia, serif';
+  ctx.textAlign = 'right';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = BARVY.pozadi;
+  ctx.strokeText(text, SIRKA_PLATNA - 30, 114);
+  ctx.fillStyle = BARVY.text;
+  ctx.fillText(text, SIRKA_PLATNA - 30, 114);
+  ctx.restore();
+}
+
 export function vykresliCas(ctx, sekundy) {
   ctx.font = 'bold 28px Georgia, serif';
   ctx.textAlign = 'right';
