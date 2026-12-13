@@ -11,7 +11,7 @@ import { ztichni } from '../zvuky.js';
 import { MAX_DELKA_JMENA, OnlineBeh, textMista } from '../zebricek.js';
 import { ukazDesku, schovejDesku, prepisTextDesky } from '../deska.js';
 import { nastaveni, nastaveniOtevrene } from '../nastaveni.js';
-import { POSTAVY, druhaPostava } from '../postavy.js';
+import { POSTAVY, druhaPostava, obrazekZivota } from '../postavy.js';
 import { platnaObtiznost, zivotyPoRestartu } from '../obtiznost.js';
 import { formatujCas, vykresliUkazatele } from '../rozhrani.js';
 import { aktualniFps } from '../smycka.js';
@@ -226,7 +226,11 @@ function srovnejDesku() {
   if (stav === 'uvod') textVyhry = ''; // nový souboj – staré místo pryč
   const cas = formatujCas(souboj.svet.cas);
   // Restart jako ve hře pro jednoho: u prvního bosse plné životy, dál dva.
-  const spolecne = { znovu: 'Restart bosse', zivoty: zivotyPoRestartu(souboj.obtiznost, souboj.svet.poradi) };
+  const spolecne = {
+    znovu: 'Restart bosse',
+    zivoty: zivotyPoRestartu(souboj.obtiznost, souboj.svet.poradi),
+    ikona: obrazekZivota(souboj.hraci[souboj.ja]), // ikona mé postavy
+  };
   if (stav === 'pauza' && kdoJePryc >= 0) {
     ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} je mimo hru` });
   } else if (stav === 'pauza') {

@@ -37,7 +37,7 @@ import {
   pripravDesku, ukazDesku, prepisTextDesky, schovejDesku, zeptejSeNaMenu, zrusOtazku, ptaSe,
 } from './deska.js';
 import { nakresliMenu } from './menu.js';
-import { POSTAVY, druhaPostava, ikonaZivota } from './postavy.js';
+import { POSTAVY, druhaPostava, ikonaZivota, obrazekZivota, jmenoPostavy } from './postavy.js';
 import { pripravVolbuObtiznosti, ukazVolbuObtiznosti, seznamOtevreny, zavriSeznam } from './volbaObtiznosti.js';
 import { OBTIZNOSTI, platnaObtiznost, zivotyPoRestartu as zivotyPoRestartuObtiznosti } from './obtiznost.js';
 import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
@@ -300,6 +300,7 @@ function pozastav() {
     pauza: true,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
+    ikona: obrazekZivota(hrac),
     napoveda: 'Mezerník = pokračovat      R = restart      Esc = menu',
   });
 }
@@ -314,10 +315,11 @@ function pokracuj() {
 
 function ukazProhru() {
   ukazDesku({
-    nadpis: 'Sahur padl!',
+    nadpis: `${jmenoPostavy(hrac)} padl!`,
     text: svet.poradi === 0 ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(svet.cas)}`,
     znovu: 'Restart bosse',
     zivoty: zivotyPoRestartu(),
+    ikona: obrazekZivota(hrac),
     napoveda: 'R = restart      Esc = menu',
   });
 }

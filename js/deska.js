@@ -40,7 +40,8 @@ export function pripravDesku(akce) {
  * @param {string} obsah.nadpis
  * @param {string} obsah.text – řádek pod nadpisem
  * @param {string} obsah.znovu – nápis na tlačítku restartu
- * @param {number} [obsah.zivoty] – kolik míčků na něm nakreslit
+ * @param {number} [obsah.zivoty] – kolik životů na něm nakreslit
+ * @param {string} [obsah.ikona] – obrázek života (výchozí míček, viz postavy.js)
  * @param {boolean} [obsah.pauza] – ukázat i tlačítka Pokračovat a Nastavení?
  * @param {string} [obsah.napoveda] – jaké klávesy fungují (pod deskou)
  */
@@ -56,7 +57,7 @@ export function ukazDesku(obsah) {
   const zivoty = obsah.zivoty ?? 0;
   for (let i = 0; i < zivoty; i++) {
     const micek = document.createElement('img');
-    micek.src = 'favicon.svg'; // ikona stránky je baseballový míček
+    micek.src = obsah.ikona ?? 'favicon.svg'; // ikona stránky je baseballový míček
     // Popisek pro čtečky obrazovky stačí u prvního míčku.
     micek.alt = i === 0 ? ` (životy: ${zivoty})` : '';
     znovu.append(micek);
