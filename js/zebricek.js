@@ -45,11 +45,15 @@ async function zavolej(funkce, parametry = {}) {
 }
 
 /**
- * Načte 100 nejlepších hráčů, od nejrychlejšího.
- * @returns {Promise<{jmeno: string, cas: number}[]>}
+ * Načte 100 nejlepších hráčů jednoho žebříčku, od nejrychlejšího.
+ * Žebříčků je šest: režim × obtížnost.
+ * @param {'sam'|'dva'} rezim – jeden hráč / dva hráči
+ * @param {string} obtiznost – 'lehka', 'normalni', 'krvava'
+ * @returns {Promise<{jmeno: string, cas: number}[]>} u dvojice je
+ *   jmeno "Kuba & Petr"
  */
-export function nactiZebricek() {
-  return zavolej('nacti_zebricek');
+export function nactiZebricek(rezim, obtiznost) {
+  return zavolej('nacti_zebricek', { p_rezim: rezim, p_obtiznost: obtiznost });
 }
 
 /**
@@ -57,11 +61,15 @@ export function nactiZebricek() {
  * na předchozí), hra na ně ale nečeká a nezasekne se.
  */
 export class OnlineBeh {
-  constructor() {
+  /**
+   * @param {'sam'|'dva'} rezim – jeden hráč / dva hráči
+   * @param {string} obtiznost – 'lehka', 'normalni', 'krvava'
+   */
+  constructor(rezim, obtiznost) {
     this.krok = 0; // pořadové číslo zprávy
     // "fronta" je slib (Promise), na který se věší další zprávy.
     // Její výsledek je token, nebo null, když se něco pokazilo.
-    this.fronta = zavolej('zacni_beh').catch(() => null);
+    this.fronta = zavolej('zacni_beh', { p_rezim: rezim, p_obtiznost: obtiznost }).catch(() => null);
   }
 
   /**
@@ -84,17 +92,25 @@ export class OnlineBeh {
 
   /**
    * Konec běhu: pošle jméno a čas.
+   * @param {string} [kamarad] – jméno kamaráda (jen ve hře pro dva)
    * @returns {Promise<number|null>} místo v žebříčku, nebo null (nezapsalo se)
    */
-  async dokonci(jmeno, cas) {
+  async dokonci(jmeno, cas, kamarad = null) {
     const token = await this.fronta;
     if (token === null) return null;
     try {
-      return await zavolej('dokonci_beh', { p_token: token, p_jmeno: jmeno, p_cas: cas });
+      return await zavolej('dokonci_beh', { p_token: token, p_jmeno: jmeno, p_cas: cas, p_jmeno2: kamarad });
     } catch {
       return null;
     }
   }
+}
+
+/** Co napsat na desku podle odpovědi serveru (místo, nebo null). */
+export function textMista(misto) {
+  if (misto === 1) return 'Nový rekord!';
+  if (misto !== null) return `${misto}. místo v žebříčku`;
+  return 'Do žebříčku se nezapsalo';
 }
 
 /** Uložené jméno hráče (nebo prázdný text). Pamatuje si ho prohlížeč. */

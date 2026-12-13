@@ -46,7 +46,7 @@ import {
 } from './nastaveni.js';
 import { vykresliProstredi } from './prostredi.js';
 import { pripravZvuky, zahraj, ztichni } from './zvuky.js';
-import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno } from './zebricek.js';
+import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno, textMista } from './zebricek.js';
 import {
   pripravCoop, zalozHru, pripojSe, zrusCoop, krokCoop, vykresliCoop, deskaCoop,
 } from './coop/coop.js';
@@ -119,8 +119,7 @@ const TESTOVACI_BEH = NA_POCITACI || TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BO
  */
 function novaHra(nahoda = Math.random, sUvodem = true) {
   obtiznostBehu = platnaObtiznost(nastaveni.obtiznost);
-  // Žebříček zatím zná jen Normální obtížnost – ostatní se nezapisují.
-  onlineBeh = TESTOVACI_BEH || obtiznostBehu !== 'normalni' ? null : new OnlineBeh();
+  onlineBeh = TESTOVACI_BEH ? null : new OnlineBeh('sam', obtiznostBehu);
   zacniBosse(TEST_PRVNI_BOSS, 0, nahoda, sUvodem);
 }
 
@@ -338,10 +337,7 @@ function ukazVyhru() {
   const beh = onlineBeh;
   beh.dokonci(nactiJmeno(), svet.cas).then((misto) => {
     if (stav !== 'vyhra' || beh !== onlineBeh) return;
-    let konec = 'Do žebříčku se nezapsalo';
-    if (misto === 1) konec = 'Nový rekord!';
-    else if (misto !== null) konec = `${misto}. místo v žebříčku`;
-    prepisTextDesky(`${text}      ${konec}`);
+    prepisTextDesky(`${text}      ${textMista(misto)}`);
   });
 }
 
@@ -705,8 +701,32 @@ document.getElementById('tlacitko-nastaveni').addEventListener('click', () => {
   otevriNastaveni();
 });
 
+// Žebříček se otevře na Jednom hráči a obtížnosti zvolené v menu.
+const zebricekVolba = { rezim: 'sam', obtiznost: 'normalni' };
+const zalozkyZebricku = [...oknoZebricek.querySelectorAll('[data-zebricek-rezim], [data-zebricek-obtiznost]')];
+for (const zalozka of zalozkyZebricku) {
+  zalozka.addEventListener('click', () => {
+    if (zalozka.dataset.zebricekRezim) zebricekVolba.rezim = zalozka.dataset.zebricekRezim;
+    else zebricekVolba.obtiznost = zalozka.dataset.zebricekObtiznost;
+    ukazZebricek();
+  });
+}
+
+/** Vyznačí vybrané záložky a načte jejich žebříček. */
+function ukazZebricek() {
+  for (const zalozka of zalozkyZebricku) {
+    const vybrana = zalozka.dataset.zebricekRezim === zebricekVolba.rezim
+      || zalozka.dataset.zebricekObtiznost === zebricekVolba.obtiznost;
+    zalozka.classList.toggle('vybrana', vybrana);
+    zalozka.setAttribute('aria-selected', String(vybrana));
+  }
+  naplnZebricek(zebricekVolba.rezim, zebricekVolba.obtiznost);
+}
+
 document.getElementById('tlacitko-zebricek').addEventListener('click', () => {
-  naplnZebricek();
+  zebricekVolba.rezim = 'sam';
+  zebricekVolba.obtiznost = platnaObtiznost(nastaveni.obtiznost);
+  ukazZebricek();
   oknoZebricek.showModal();
 });
 
@@ -715,8 +735,11 @@ for (const tlacitko of document.querySelectorAll('dialog .zavrit')) {
   tlacitko.addEventListener('click', () => tlacitko.closest('dialog').close());
 }
 
-/** Načte žebříček ze serveru a vypíše ho do seznamu v okně. */
-async function naplnZebricek() {
+let nacitani = 0; // pořadí načítání – pomalá stará odpověď nepřepíše novou
+
+/** Načte jeden žebříček ze serveru a vypíše ho do seznamu v okně. */
+async function naplnZebricek(rezim, obtiznost) {
+  const toto = ++nacitani;
   // Místo seznamu jen jedna věta (načítá se, chyba, prázdno).
   const napis = (veta) => {
     const radek = document.createElement('li');
@@ -727,13 +750,14 @@ async function naplnZebricek() {
   napis('Načítám…');
   let zebricek;
   try {
-    zebricek = await nactiZebricek();
+    zebricek = await nactiZebricek(rezim, obtiznost);
   } catch {
-    napis('Žebříček se nepodařilo načíst. Zkus to za chvíli.');
+    if (toto === nacitani) napis('Žebříček se nepodařilo načíst, zkus to za chvíli');
     return;
   }
+  if (toto !== nacitani) return; // mezitím přišla jiná záložka
   if (zebricek.length === 0) {
-    napis('Zatím nikdo nedokončil. Buď první!');
+    napis('Zatím nikdo, buď první!');
     return;
   }
   seznamZebricku.replaceChildren();

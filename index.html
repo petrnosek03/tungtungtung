@@ -198,9 +198,19 @@
       <h2 id="nadpis-zebricku">Žebříček</h2>
       <button type="button" class="zavrit" aria-label="Zavřít">✕</button>
     </div>
+    <!-- Šest žebříčků: režim × obtížnost. Záložky přepíná main.js. -->
+    <div class="zalozky" role="tablist" aria-label="Režim">
+      <button type="button" role="tab" data-zebricek-rezim="sam">Jeden hráč</button>
+      <button type="button" role="tab" data-zebricek-rezim="dva">Dva hráči</button>
+    </div>
+    <div class="zalozky" role="tablist" aria-label="Obtížnost">
+      <button type="button" role="tab" data-zebricek-obtiznost="lehka">Lehká</button>
+      <button type="button" role="tab" data-zebricek-obtiznost="normalni">Normální</button>
+      <button type="button" role="tab" data-zebricek-obtiznost="krvava">Krvavý měsíc</button>
+    </div>
     <!-- Řádky doplní main.js podle uložených běhů. -->
     <ol id="seznam-zebricku"></ol>
-    <p class="poznamka">Od každého hráče se počítá jen nejlepší čas.</p>
+    <p class="poznamka">Od každého jen nejlepší čas</p>
   </dialog>
 
   <noscript>

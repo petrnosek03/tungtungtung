@@ -8,8 +8,8 @@
 
 import { SIRKA_PLATNA, OVLADANI, OVLADANI_DESKY, BARVY, KROKU_ZA_SEKUNDU, HRAC } from '../config.js';
 import { ztichni } from '../zvuky.js';
-import { MAX_DELKA_JMENA } from '../zebricek.js';
-import { ukazDesku, schovejDesku } from '../deska.js';
+import { MAX_DELKA_JMENA, OnlineBeh, textMista } from '../zebricek.js';
+import { ukazDesku, schovejDesku, prepisTextDesky } from '../deska.js';
 import { nastaveni, nastaveniOtevrene } from '../nastaveni.js';
 import { POSTAVY, druhaPostava } from '../postavy.js';
 import { platnaObtiznost, zivotyPoRestartu } from '../obtiznost.js';
@@ -31,6 +31,9 @@ const PRVNI_BOSS = [1, 2, 3].includes(parametrBoss) ? parametrBoss - 1 : 0;
 const parametrZivoty = Number(parametry.get('zivoty'));
 const PROCENTO_ZIVOTU = parametrZivoty >= 1 && parametrZivoty <= 100 ? parametrZivoty : 100;
 const MERENI = parametry.has('mereni');
+// Testovací hra (na počítači, ?boss=, ?zivoty=) se do žebříčku nezapisuje.
+const TESTOVACI = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  || PRVNI_BOSS !== 0 || PROCENTO_ZIVOTU !== 100;
 
 let vstup = null;         // klávesnice a myš (dostaneme od main.js)
 let ui = null;            // co main.js chce vědět (viz pripravCoop)
@@ -52,6 +55,12 @@ let pingy = [];
 let mojeJmeno = '';
 let jmenoKamarada = '';
 let postavaKamarada = 'cappuccino';
+
+// Žebříček: běh hlásí serveru jen zakladatel (viz zebricek.js).
+let onlineBeh = null;     // hlášený běh, nebo null
+let behSvet = null;       // aréna, pro kterou už šlo "start"
+let bojBezi = false;      // běžel souboj při minulém kroku?
+let textVyhry = '';       // co psát na desku po výhře (místo v žebříčku)
 
 /**
  * Volá main.js jednou při startu.
@@ -135,6 +144,9 @@ function prislaZprava(zprava, zaklada) {
     zacniHru(zacatek, 0);
   } else if (zprava.zacatek !== undefined) {
     zacniHru(zprava.zacatek, 1);
+  } else if (typeof zprava.misto === 'number' || zprava.misto === null) {
+    // Zakladatel nám poslal, kolikátí jsme v žebříčku.
+    ukazMisto(zprava.misto);
   }
 }
 
@@ -155,6 +167,10 @@ function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 10
   });
   videnyStav = null;
   bityDesky = 0;
+  onlineBeh = null;
+  behSvet = null;
+  bojBezi = false;
+  textVyhry = '';
   vstup.konecKroku();
   ui.zacalo();
 }
@@ -207,6 +223,7 @@ function srovnejDesku() {
   if (ted === videnyStav) return;
   videnyStav = ted;
   const { stav } = souboj;
+  if (stav === 'uvod') textVyhry = ''; // nový souboj – staré místo pryč
   const cas = formatujCas(souboj.svet.cas);
   // Restart jako ve hře pro jednoho: u prvního bosse plné životy, dál dva.
   const spolecne = { znovu: 'Restart bosse', zivoty: zivotyPoRestartu(souboj.obtiznost, souboj.svet.poradi) };
@@ -219,7 +236,8 @@ function srovnejDesku() {
   } else if (stav === 'vyhra') {
     const { boss } = souboj.svet;
     const nadpis = `${boss.plneJmeno} ${boss.zenskyRod ? 'poražena' : 'poražen'}!`;
-    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: cas });
+    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: textVyhry === '' ? cas : `${cas}      ${textVyhry}` });
+    ulozVyhru();
   } else {
     schovejDesku();
   }
@@ -235,7 +253,55 @@ export function krokCoop(dt) {
   zapamatujPolohy(objektySveta(souhra.souboj.svet, souhra.souboj.hraci));
   posledniTik = performance.now();
   souhra.tik(dt);
-  if (souhra !== null) srovnejDesku(); // tik mohl hru ukončit
+  if (souhra === null) return; // tik mohl hru ukončit
+  sledujBeh();
+  srovnejDesku();
+}
+
+/**
+ * Zakladatel hlásí serveru, kdy souboj běží a kdy stojí (jako
+ * sledujBoj v main.js). Nový běh začíná prvním bossem – i restart
+ * prvního bosse je nový běh od 0:00.
+ */
+function sledujBeh() {
+  const { souboj } = souhra;
+  if (souboj.ja !== 0 || TESTOVACI) return;
+  const { svet } = souboj;
+  const bezi = souboj.stav === 'hra';
+  if (bezi === bojBezi) return;
+  bojBezi = bezi;
+  if (!bezi) {
+    onlineBeh?.ohlas(svet.boss.porazen ? 'porazen' : 'stop', svet.poradi);
+  } else if (svet === behSvet) {
+    onlineBeh?.ohlas('pokracuj', svet.poradi);
+  } else {
+    if (svet.poradi === 0) onlineBeh = new OnlineBeh('dva', souboj.obtiznost);
+    behSvet = svet;
+    onlineBeh?.ohlas('start', svet.poradi);
+  }
+}
+
+/** Po výhře: zakladatel zapíše dvojici a pošle kamarádovi, kolikátí jsou. */
+function ulozVyhru() {
+  const { souboj } = souhra;
+  if (souboj.ja !== 0 || onlineBeh === null) return;
+  const beh = onlineBeh;
+  onlineBeh = null; // zapisuje se jen jednou
+  const tato = souhra;
+  prepisTextDesky(`${formatujCas(souboj.svet.cas)}      Ukládám…`);
+  beh.dokonci(mojeJmeno, souboj.svet.cas, jmenoKamarada).then((misto) => {
+    if (souhra !== tato) return; // mezitím hra skončila
+    spojeni.posliZpravu({ misto });
+    ukazMisto(misto);
+  });
+}
+
+/** Napíše na desku výhry místo v žebříčku. */
+function ukazMisto(misto) {
+  textVyhry = textMista(misto);
+  if (souhra?.souboj.stav === 'vyhra') {
+    prepisTextDesky(`${formatujCas(souhra.souboj.svet.cas)}      ${textVyhry}`);
+  }
 }
 
 /**
