@@ -464,7 +464,7 @@ function vykresli() {
   // 4) Rozhraní: životy hráče, životy bosse a čas.
   vykresliZivoty(ctx, hrac.zivoty, ikonaZivota(hrac));
   vykresliZivotyBosse(ctx, svet.boss);
-  vykresliCas(ctx, svet.cas, obtiznostBehu === 'krvava');
+  vykresliCas(ctx, svet.cas, obtiznostBehu);
   if (nastaveni.ukazatele === 'ano') vykresliUkazatele(ctx, `${aktualniFps()} FPS`);
 
   // 5) Přechod mezi bossy: černá, která přibývá a zase ubývá.
@@ -541,7 +541,7 @@ function prepniObrazovku(kam) {
   tlacitkoZpet.hidden = OBRAZOVKY[kam] === null;
   hlidejJmeno();
   if (kam === 'coop') ukazCoopMenu('nic');
-  else nakresliMenu({ vlevo: [nastaveni.postava, 1], krvavy: krvavyMesic() });
+  else nakresliMenu({ vlevo: [nastaveni.postava, 1], obtiznost: platnaObtiznost(nastaveni.obtiznost) });
   ukazVolbuObtiznosti(true);
   // Kurzor rovnou tam, kde se píše.
   if (kam === 'hrat' && poleJmena.value.trim() === '') poleJmena.focus();
@@ -576,15 +576,11 @@ function ukazCoopMenu(faze, kod = kodHry.textContent) {
   if (faze !== 'nic') hlaseni.textContent = '';
   // Vlevo já (moje postava z Preferencí), vpravo kamarád – poloprůhledný,
   // dokud se nepřipojí (pak už hra začne).
-  nakresliMenu({ vlevo: [nastaveni.postava, 1], vpravo: [druhaPostava(nastaveni.postava), 0.35], krvavy: krvavyMesic() });
+  nakresliMenu({ vlevo: [nastaveni.postava, 1], vpravo: [druhaPostava(nastaveni.postava), 0.35], obtiznost: platnaObtiznost(nastaveni.obtiznost) });
   // Obtížnost volí zakladatel – kdo se připojuje, ji nemění.
   ukazVolbuObtiznosti(faze !== 'pripojuje');
 }
 
-/** Je zvolený Krvavý měsíc? (menu je pak noční) */
-function krvavyMesic() {
-  return platnaObtiznost(nastaveni.obtiznost) === 'krvava';
-}
 
 /** Je hra připravená začít? Chybí-li klávesa v ovládání, ukáže okno. */
 function muzeHrat() {

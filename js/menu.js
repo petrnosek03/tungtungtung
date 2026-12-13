@@ -5,11 +5,13 @@
 // (ty jsou HTML, viz index.html). Obrázek se nehýbe, překreslí se jen
 // při změně (v menu pro dva přibude vpravo Cappuccino). Postavy kreslí
 // stejný kód jako ve hře, jen jsou zvětšené.
-// V Krvavém měsíci (obtížnost) je noc: rudé nebe, za deskou velký
-// krvavý měsíc a postavy se mračí rudýma očima.
+// Každá obtížnost má svou denní dobu: Lehká den s duhou a veselé
+// postavy, Normální západ slunce, Krvavý měsíc noc s rudým měsícem
+// a postavy se mračí rudýma očima.
 // =============================================================
 
 import { kresliMesic } from './mesic.js';
+import { kresliDuhu } from './duha.js';
 
 import { SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, HRAC, BARVY } from './config.js';
 import { Hrac } from './hrac.js';
@@ -30,19 +32,20 @@ const VPRAVO = 990; // x postavy naproti (v menu pro dva)
  *   kdo stojí vlevo a vpravo a jak moc je vidět: ['sahur', 1] = plný Sahur,
  *   ['cappuccino', 0.35] = poloprůhledný Cappuccino (ještě není ve hře).
  */
-export function nakresliMenu({ vlevo = ['sahur', 1], vpravo = null, krvavy = false } = {}) {
+export function nakresliMenu({ vlevo = ['sahur', 1], vpravo = null, obtiznost = 'normalni' } = {}) {
+  const barvy = KRAJINY[obtiznost] ?? VECER;
   const platno = document.getElementById('menu-pozadi');
   platno.width = SIRKA_PLATNA * ROZLISENI;
   platno.height = VYSKA_PLATNA * ROZLISENI;
   const ctx = platno.getContext('2d');
   ctx.scale(ROZLISENI, ROZLISENI); // kreslíme v souřadnicích 1280 × 720
-  krajina(ctx, krvavy ? NOC : VECER);
-  postava(ctx, SAHUR.x, 1, vlevo[1], KRESBY[vlevo[0]], krvavy);
-  if (vpravo !== null) postava(ctx, VPRAVO, -1, vpravo[1], KRESBY[vpravo[0]], krvavy);
+  krajina(ctx, barvy);
+  postava(ctx, SAHUR.x, 1, vlevo[1], KRESBY[vlevo[0]], barvy.nalada);
+  if (vpravo !== null) postava(ctx, VPRAVO, -1, vpravo[1], KRESBY[vpravo[0]], barvy.nalada);
 }
 
 /** Zvětšená postava vedle desky, pod ní stín. smer -1 = kouká doleva. */
-function postava(ctx, x, smer, pruhlednost, kresba, zly) {
+function postava(ctx, x, smer, pruhlednost, kresba, nalada) {
   if (pruhlednost <= 0) return;
   ctx.save();
   ctx.globalAlpha = pruhlednost;
@@ -55,7 +58,7 @@ function postava(ctx, x, smer, pruhlednost, kresba, zly) {
   const hrac = new Hrac(0, UROVEN_PODLAHY - HRAC.vyska);
   hrac.cas = 1; // okamžik, kdy nemrká
   hrac.smer = smer;
-  hrac.zly = zly;
+  hrac.nalada = nalada; // 'vesely' / 'zly' / null (viz sahur.js)
   ctx.translate(x, SAHUR.y);
   ctx.scale(SAHUR.zvetseni, SAHUR.zvetseni);
   ctx.translate(-hrac.sirka / 2, -UROVEN_PODLAHY);
@@ -68,7 +71,16 @@ function postava(ctx, x, smer, pruhlednost, kresba, zly) {
 // -------------------------------------------------------------
 
 // Barvy krajiny: večer (normálně) a noc Krvavého měsíce.
+const DEN = {
+  obloha: ['#6fb3e6', '#a9d6f2', '#e3f3fb'],
+  mrak: 'rgba(255, 255, 255, 0.92)',
+  kopceVzadu: '#9cc28a',
+  kopceVpredu: '#6fa35a',
+  trava: '#5f9a3c',
+  nalada: 'vesely',
+};
 const VECER = {
+  nalada: null,
   obloha: ['#5b6f9a', '#d99a86', '#f8d79a'],
   mrak: 'rgba(255, 238, 214, 0.75)',
   kopceVzadu: '#a9808a',
@@ -76,12 +88,15 @@ const VECER = {
   trava: '#5f8a3c',
 };
 const NOC = {
+  nalada: 'zly',
   obloha: ['#12070b', '#4a0f16', '#8a1d1c'],
   mrak: 'rgba(120, 30, 34, 0.55)',
   kopceVzadu: '#3a1418',
   kopceVpredu: '#26120f',
   trava: '#2c3a1c',
 };
+
+const KRAJINY = { lehka: DEN, normalni: VECER, krvava: NOC };
 
 function krajina(ctx, barvy) {
   const obloha = ctx.createLinearGradient(0, 0, 0, ZEM);
@@ -91,7 +106,18 @@ function krajina(ctx, barvy) {
   ctx.fillStyle = obloha;
   ctx.fillRect(0, 0, SIRKA_PLATNA, VYSKA_PLATNA);
 
-  if (barvy === NOC) {
+  if (barvy === DEN) {
+    // Slunce vysoko vpravo, pod ním duha vedle desky (konce za kopci).
+    ctx.fillStyle = 'rgba(255, 244, 196, 0.45)';
+    ctx.beginPath();
+    ctx.arc(1170, 85, 66, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff0b0';
+    ctx.beginPath();
+    ctx.arc(1170, 85, 45, 0, Math.PI * 2);
+    ctx.fill();
+    kresliDuhu(ctx, 1045, 600, 230, 17);
+  } else if (barvy === NOC) {
     hvezdy(ctx);
     kresliMesic(ctx, 1065, 335, 145); // vpravo vedle desky, ať je celý vidět
   } else {

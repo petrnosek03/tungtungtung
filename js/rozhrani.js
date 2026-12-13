@@ -6,6 +6,7 @@
 // =============================================================
 
 import { kresliMesic } from './mesic.js';
+import { kresliDuhu } from './duha.js';
 import { HRAC, SIRKA_PLATNA, BARVY } from './config.js';
 
 /**
@@ -99,17 +100,16 @@ export function vykresliUkazatele(ctx, text) {
 }
 
 /**
- * Čas běhu vpravo nahoře. V Krvavém měsíci je vlevo od něj malý
- * rudý měsíc, ať je vidět, v jaké obtížnosti se hraje.
- * @param {boolean} [krvavy]
+ * Čas běhu vpravo nahoře. Vlevo od něj značka obtížnosti, ať je vidět,
+ * v jaké se hraje: Lehká malá duha, Krvavý měsíc rudý měsíc.
+ * @param {string} [obtiznost] – 'lehka', 'normalni', 'krvava'
  */
-export function vykresliCas(ctx, sekundy, krvavy = false) {
+export function vykresliCas(ctx, sekundy, obtiznost = 'normalni') {
   ctx.font = 'bold 28px Georgia, serif';
   ctx.textAlign = 'right';
-  if (krvavy) {
-    const sirka = ctx.measureText(formatujCas(sekundy)).width;
-    kresliMesic(ctx, SIRKA_PLATNA - 30 - sirka - 22, 78, 12, false);
-  }
+  const vlevo = SIRKA_PLATNA - 30 - ctx.measureText(formatujCas(sekundy)).width;
+  if (obtiznost === 'krvava') kresliMesic(ctx, vlevo - 22, 78, 12, false);
+  if (obtiznost === 'lehka') kresliDuhu(ctx, vlevo - 24, 88, 15, 2.6);
   // Světlý obrys – čitelné i na tmavých korunách stromů.
   ctx.lineWidth = 5;
   ctx.strokeStyle = BARVY.pozadi;

@@ -169,10 +169,11 @@ export function vyrazSahura(hrac) {
 
 /**
  * Bod 0,0 obličeje je mezi očima. Kouká trochu dopředu (o 1 px).
- * hrac.zly (jen v menu Krvavého měsíce): zamračený s rudýma očima.
+ * hrac.nalada (jen v menu): 'zly' (Krvavý měsíc) = zamračený s rudýma
+ * očima, 'vesely' (Lehká) = zvednuté obočí a růžové tváře.
  */
 function vykresliOblicej(ctx, telo, vyraz, hrac) {
-  if (hrac.zly) vyraz = 'zly';
+  if (hrac.nalada) vyraz = hrac.nalada;
   const nahore = telo.spodek - telo.vyska;
   // Na nízkém špalku (skrčení, kotoul) je obličej širší a sražený.
   const nizky = telo.vyska < 45;
@@ -182,6 +183,16 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
   ctx.scale(telo.sirka / 31, sy);
 
   vykresliRysy(ctx);
+  if (vyraz === 'vesely') {
+    // Růžové tváře pod očima.
+    ctx.save();
+    ctx.fillStyle = 'rgba(240, 110, 110, 0.45)';
+    elipsa(ctx, -9.5, 8.5, 3.6, 2.2);
+    ctx.fill();
+    elipsa(ctx, 10, 8.5, 3.4, 2.2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   const zavrene = hrac.cas % 6 < 0.1; // mrkne jen málokdy – pořád zírá
   for (const x of [-6.5, 6.5]) {
@@ -190,7 +201,7 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
 
   // Klenuté obočí; při leknutí vyletí nahoru. Zlý se mračí:
   // obočí jde šikmo dolů k nosu.
-  const oboci = vyraz === 'zasah' ? -11.5 : -9.3;
+  const oboci = vyraz === 'zasah' || vyraz === 'vesely' ? -11.5 : -9.3;
   ctx.strokeStyle = BARVY.hracOboci;
   ctx.lineWidth = vyraz === 'zly' ? 3 : 2.4;
   if (vyraz === 'zly') {

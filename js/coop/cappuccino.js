@@ -360,11 +360,19 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
       usecka(ctx, x + 4, -4, x - 4, 4);
       continue;
     }
+    if (hrac.nalada === 'vesely') {
+      // Veselý (menu Lehké): oči přimhouřené úsměvem jako "^ ^"
+      // a obočí rovně nahoře.
+      ctx.lineWidth = 2.6;
+      oblouk(ctx, x - 6, 2, x, -5, x + 6, 2);
+      usecka(ctx, strana * 13.5, -11, strana * 3.5, -11.5);
+      continue;
+    }
     if (zavrene && vyraz !== 'zasah') {
       ctx.lineWidth = 2.2;
       oblouk(ctx, x - 6, 0, x, 4, x + 6, 0);
     } else {
-      vykresliOko(ctx, x, vyraz, hrac.zly);
+      vykresliOko(ctx, x, vyraz, hrac.nalada === 'zly');
     }
     // Zamračené obočí: u nosu níž. Leknutému vyletí nahoru.
     const lek = vyraz === 'zasah';

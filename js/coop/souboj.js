@@ -352,7 +352,7 @@ export class Souboj {
     }
 
     vykresliZivotyBosse(ctx, svet.boss);
-    vykresliCas(ctx, svet.cas, this.obtiznost === 'krvava');
+    vykresliCas(ctx, svet.cas, this.obtiznost);
     this.hraci.forEach((hrac, i) => {
       const y = 62 + i * 46;
       napis(ctx, this.jmena[i], 24, y + 6, 18, BARVA_JMENA[i], 'left');

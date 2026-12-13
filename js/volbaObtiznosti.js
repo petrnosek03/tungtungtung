@@ -35,6 +35,7 @@ function ukaz() {
   const vybrana = platnaObtiznost(nastaveni.obtiznost);
   nazev.textContent = OBTIZNOSTI[vybrana].nazev;
   tlacitko.classList.toggle('krvavy', vybrana === 'krvava');
+  tlacitko.classList.toggle('lehky', vybrana === 'lehka');
   for (const volba of volby) {
     volba.setAttribute('aria-selected', String(volba.dataset.obtiznost === vybrana));
   }

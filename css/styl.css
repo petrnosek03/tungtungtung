@@ -850,3 +850,18 @@ dialog th {
   background: #a3241f;
   box-shadow: inset 0 calc(var(--j) * 0.3) 0 #c9443a;
 }
+
+/* Lehká: světle zelené prkno a zelená položka v seznamu. */
+#obtiznost-tlacitko.lehky {
+  background-color: #a8d47e;
+}
+
+#obtiznost-tlacitko.lehky:hover,
+#obtiznost-tlacitko.lehky:focus-visible {
+  background-color: #bde293;
+}
+
+#obtiznost-seznam button[data-obtiznost="lehka"][aria-selected="true"] {
+  background: #a8d47e;
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #d3efb5;
+}
