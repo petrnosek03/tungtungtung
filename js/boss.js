@@ -58,6 +58,13 @@ export class Boss {
     this.maxZivoty = nastaveni.zivoty;
     this.zivoty = nastaveni.zivoty;
 
+    // Na koho míří právě začatý útok (jen mířené útoky, jinak null)
+    // a kolik s od začátku útoku uběhlo – ve hře pro dva nad ním
+    // problikne šipka. Na hru to nemá vliv, jen se to kreslí.
+    this.mireneUtoky = new Set(nastaveni.mireneUtoky ?? []);
+    this.cilUtoku = null;
+    this.casCile = 0;
+
     this.utok = null;            // právě probíhající útok (objekt), nebo null
     this.nazevUtoku = null;      // jeho název, např. 'nalet'
     this.posledniUtoky = [];     // názvy dvou posledních útoků (aby se neopakovaly)
@@ -170,6 +177,7 @@ export class Boss {
    */
   aktualizuj(dt, svet, hrac) {
     this.cas += dt;
+    this.casCile += dt;
     this.casZasahu = odectiCas(this.casZasahu, dt);
 
     if (this.utok !== null) {
@@ -214,6 +222,8 @@ export class Boss {
     this.posledniUtoky = [nazev, ...this.posledniUtoky].slice(0, 2);
     this.uzVKole.add(nazev);
     this.nazevUtoku = nazev;
+    this.cilUtoku = this.mireneUtoky.has(nazev) ? hrac : null;
+    this.casCile = 0;
     this.utok = this.tovarna[nazev]();
     this.utok.zacni(this, svet, hrac);
   }

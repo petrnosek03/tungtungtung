@@ -98,6 +98,9 @@ export const BOMBARDIRO = {
   // Životy všech bossů jsou spočítané tak, aby souboj trval asi 50 s.
   // Bombardiro jich má míň, protože je často ve vzduchu a míčky ho minou.
   zivoty: 140,
+  // Útoky, které míří na jednoho hráče – ve hře pro dva nad ním na
+  // začátku útoku problikne šipka (ostatní jdou po celé aréně).
+  mireneUtoky: ['kulomet', 'stremhlav', 'mladata'],
   klidX: 900,              // kde se boss vznáší na začátku souboje (levý horní roh)
   klidY: 50,               // a v jaké výšce přelétá horem (kulomet)
   pauzaNaZacatku: 0.6,     // s – než zaútočí poprvé (po úvodní scénce)
@@ -323,6 +326,7 @@ export const PATAPIM = {
   vyska: 440,           // od chodidel po vršek hlavy
   rychlostPosunu: 1500, // px/s – před kameny a kořeny doběhne ke zdi
   zivoty: 220,          // souboj asi 50 s (stojí na zemi, míčky ho skoro vždy trefí)
+  mireneUtoky: ['seskok', 'kamen', 'koreny'], // šipka nad cílem (viz BOMBARDIRO)
   startX: 920,          // kde stojí na začátku (levý okraj)
   pauzaNaZacatku: 0.6,
   // Stejně krátké pauzy jako Bombardiro – nemotorný, ale neúnavný.
@@ -522,6 +526,7 @@ export const BALLERINA = {
   sirka: 140,           // obdélník pro míčky (tutu je nejširší místo)
   vyska: 330,           // od špičky po pěnu v šálku
   zivoty: 210,          // souboj asi 50 s
+  mireneUtoky: ['stuha', 'talirky', 'noty', 'jete', 'pena', 'valcik'], // šipka nad cílem
   startX: 980,          // střed, kde stojí na začátku
   pauzaNaZacatku: 0.6,
   pauzaMeziUtoky: [0.2, 0.06],

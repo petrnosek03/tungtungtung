@@ -27,7 +27,9 @@ import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from '../svet.js';
 import { vykresliProstredi } from '../prostredi.js';
-import { vykresliZivotyBosse, vykresliCas, vykresliUzdraveni } from '../rozhrani.js';
+import { vykresliZivotyBosse, vykresliCas, vykresliUzdraveni, vykresliSipkuCile } from '../rozhrani.js';
+
+const SIPKA_CILE = { doba: 1, nadHlavou: 22 }; // s, px nad hlavou (hrot šipky)
 import { zahraj, ztichni } from '../zvuky.js';
 
 const NASOBEK_ZIVOTU = 2; // boss má dvakrát tolik životů (střílejí dva)
@@ -311,6 +313,19 @@ export class Souboj {
   // ------------------------------------------------------------
 
   /** @param {CanvasRenderingContext2D} ctx */
+  /**
+   * Šipka nad hráčem, na kterého boss právě začal mířený útok:
+   * třikrát problikne (asi 1 s), pak zmizí.
+   */
+  vykresliCil(ctx, boss) {
+    const cil = boss.cilUtoku;
+    if (cil === null || cil.mrtvy || boss.porazen || !['hra', 'pauza'].includes(this.stav)) return;
+    if (boss.casCile >= SIPKA_CILE.doba) return;
+    // Svítí v sudých šestinách doby: svítí, zhasne, svítí, zhasne, svítí, zhasne.
+    if (Math.floor(boss.casCile / (SIPKA_CILE.doba / 6)) % 2 === 1) return;
+    vykresliSipkuCile(ctx, cil.x + cil.sirka / 2, cil.y - SIPKA_CILE.nadHlavou);
+  }
+
   vykresli(ctx) {
     const { svet, scenka } = this;
     ctx.fillStyle = BARVY.pozadi;
@@ -335,6 +350,7 @@ export class Souboj {
     // Vlastní postava až nakonec, ať ji kamarád nezakryje.
     for (const i of [1 - this.ja, this.ja]) this.vykresliHrace(ctx, i);
     vykresliPoprediSveta(ctx, svet);
+    this.vykresliCil(ctx, svet.boss);
     scenka?.vykresli(ctx);
     ctx.restore();
 

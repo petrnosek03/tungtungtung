@@ -191,3 +191,29 @@ export function vykresliUzdraveni(ctx, x, y, postup, ikona = vykresliMicekZivota
   ctx.fillText('+1', x + 4, vyska + 11);
   ctx.restore();
 }
+
+/**
+ * Červená šipka dolů – ukazuje, na koho boss míří (hra pro dva).
+ * @param {number} x – střed
+ * @param {number} y – hrot šipky
+ */
+export function vykresliSipkuCile(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);        // hrot
+  ctx.lineTo(-15, -16);
+  ctx.lineTo(-6, -16);
+  ctx.lineTo(-6, -32);
+  ctx.lineTo(6, -32);
+  ctx.lineTo(6, -16);
+  ctx.lineTo(15, -16);
+  ctx.closePath();
+  ctx.fillStyle = '#e0352b';
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = BARVY.hracObrys;
+  ctx.stroke();
+  ctx.restore();
+}
