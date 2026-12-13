@@ -263,17 +263,36 @@ h2.deska,
   outline: none;
 }
 
+/* Políčka jsou "vydlabané" prkno: stejný tvar a písmo jako tlačítka,
+   jen tmavší a se stínem nahoře, jako by bylo vyřezané do desky. */
 #jmeno,
 #kod {
+  box-sizing: border-box;
   width: calc(var(--j) * 26);
-  padding: calc(var(--j) * 0.5) calc(var(--j) * 1);
-  font: inherit;
-  font-size: calc(var(--j) * 1.8);
+  padding: calc(var(--j) * 0.7) calc(var(--j) * 1);
+  font-family: inherit;
+  font-size: calc(var(--j) * 2.4);
+  font-weight: bold;
+  letter-spacing: inherit;
   text-align: center;
-  color: #2b1a0e;
-  background: #f3e8cc;
+  color: #1c0f06;
+  background: #b97f47;
   border: calc(var(--j) * 0.3) solid #2b1a0e;
   border-radius: calc(var(--j) * 0.6);
+  box-shadow: inset 0 calc(var(--j) * 0.35) 0 #8f5b2e;
+  caret-color: #1c0f06;
+}
+
+#jmeno::placeholder,
+#kod::placeholder {
+  color: #6b4320;
+  opacity: 1;
+}
+
+#jmeno:focus,
+#kod:focus {
+  outline: none;
+  background: #c98d52;
 }
 
 #kod {
