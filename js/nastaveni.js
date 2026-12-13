@@ -17,6 +17,7 @@ const VYCHOZI = {
   limitFps: '0',      // '0' = bez limitu, jinak nejvýš tolik snímků za sekundu
   ukazatele: 'ne',    // ukazovat ve hře FPS (a ve hře pro dva odezvu)?
   postava: 'sahur',   // za koho se hraje: 'sahur' nebo 'cappuccino'
+  obtiznost: 'normalni', // volí se v menu (prkno pod deskou), ne v tomhle okně
 };
 
 /** Aktuální volby. Čte je hra (např. nastaveni.postava). */
@@ -79,6 +80,14 @@ export function otevriNastaveni(kterou, behemHry = false) {
 /** Je okno otevřené? (Klávesy hry pak nemají nic dělat.) */
 export function nastaveniOtevrene() {
   return okno.open;
+}
+
+/** Změní volbu odjinud než z okna (např. obtížnost z menu) a uloží ji. */
+export function zmenNastaveni(klic, hodnota) {
+  nastaveni[klic] = hodnota;
+  uloz();
+  prekresli();
+  for (const posluchac of posluchaci) posluchac(klic);
 }
 
 /** Zavolá funkci po každé změně volby (dostane její název). */

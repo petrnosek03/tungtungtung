@@ -12,6 +12,7 @@ import { MAX_DELKA_JMENA } from '../zebricek.js';
 import { ukazDesku, schovejDesku } from '../deska.js';
 import { nastaveni, nastaveniOtevrene } from '../nastaveni.js';
 import { POSTAVY, druhaPostava } from '../postavy.js';
+import { platnaObtiznost, zivotyPoRestartu } from '../obtiznost.js';
 import { formatujCas, vykresliUkazatele } from '../rozhrani.js';
 import { aktualniFps } from '../smycka.js';
 import { objektySveta, zapamatujPolohy, kresliPlynule } from '../plynulost.js';
@@ -125,6 +126,7 @@ function prislaZprava(zprava, zaklada) {
       zpozdeni,
       jmena: [mojeJmeno, jmenoKamarada],
       // Zakladatel hraje svou postavu, kamarád svou – chtějí-li stejnou, dostane tu druhou.
+      obtiznost: platnaObtiznost(nastaveni.obtiznost),
       postavy: [nastaveni.postava, postavaKamarada === nastaveni.postava ? druhaPostava(nastaveni.postava) : postavaKamarada],
       prvniBoss: PRVNI_BOSS,
       procentoZivotu: PROCENTO_ZIVOTU,
@@ -142,9 +144,9 @@ function platnePostavy(postavy) {
   return platne ? postavy : undefined;
 }
 
-function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 100, postavy }, ja) {
+function zacniHru({ seminko, zpozdeni, jmena, prvniBoss = 0, procentoZivotu = 100, postavy, obtiznost }, ja) {
   souhra = new Souhra({
-    souboj: new Souboj(seminko, jmena, ja, prvniBoss, procentoZivotu, platnePostavy(postavy)),
+    souboj: new Souboj(seminko, jmena, ja, prvniBoss, procentoZivotu, platnePostavy(postavy), platnaObtiznost(obtiznost)),
     ja,
     zpozdeni,
     posli: (data) => spojeni.posliVstupy(data),
@@ -207,7 +209,7 @@ function srovnejDesku() {
   const { stav } = souboj;
   const cas = formatujCas(souboj.svet.cas);
   // Restart jako ve hře pro jednoho: u prvního bosse plné životy, dál dva.
-  const spolecne = { znovu: 'Restart bosse', zivoty: souboj.svet.poradi === 0 ? HRAC.zivoty : HRAC.zivotyPoRestartu };
+  const spolecne = { znovu: 'Restart bosse', zivoty: zivotyPoRestartu(souboj.obtiznost, souboj.svet.poradi) };
   if (stav === 'pauza' && kdoJePryc >= 0) {
     ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} je mimo hru` });
   } else if (stav === 'pauza') {

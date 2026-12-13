@@ -80,8 +80,13 @@ export class Boss {
     return this.zivoty <= 0;
   }
 
-  /** Zuří? (druhá fáze: pod polovinou životů) */
+  /**
+   * Zuří? (druhá fáze: pod polovinou životů). Obtížnost to může změnit:
+   * Lehká nikdy, Krvavý měsíc pořád (viz obtiznost.js).
+   */
   get zurivy() {
+    if (this.zurivost === 'nikdy') return false;
+    if (this.zurivost === 'vzdy') return true;
     return this.zivoty < this.maxZivoty / 2;
   }
 

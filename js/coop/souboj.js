@@ -22,6 +22,7 @@
 
 import { HRAC, OVLADANI, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { POSTAVY, ikonaZivota } from '../postavy.js';
+import { OBTIZNOSTI } from '../obtiznost.js';
 import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
 } from '../svet.js';
@@ -85,9 +86,11 @@ export class Souboj {
    * @param {number} [prvniBoss] – pro zkoušení: začít u N-tého bosse (0 = první)
    * @param {number} [procentoZivotu] – pro zkoušení: bossové začnou oslabení
    * @param {string[]} [postavy] – za koho hraje zakladatel a kamarád
+   * @param {string} [obtiznost] – 'lehka', 'normalni', 'krvava' (volí zakladatel)
    */
-  constructor(seminko, jmena, ja, prvniBoss = 0, procentoZivotu = 100, postavy = ['sahur', 'cappuccino']) {
+  constructor(seminko, jmena, ja, prvniBoss = 0, procentoZivotu = 100, postavy = ['sahur', 'cappuccino'], obtiznost = 'normalni') {
     this.postavy = postavy;
+    this.obtiznost = obtiznost;
     this.procentoZivotu = procentoZivotu; // na zkoušení: bossové začnou oslabení
     this.nahoda = nahodaZeSeminka(seminko);
     this.jmena = jmena;
@@ -111,7 +114,7 @@ export class Souboj {
    */
   zacniBosse(poradi, cas, zivoty) {
     ztichni();
-    this.svet = vytvorArenu(this.nahoda, poradi);
+    this.svet = vytvorArenu(this.nahoda, poradi, this.obtiznost);
     this.svet.cas = cas;
     this.svet.boss.maxZivoty *= NASOBEK_ZIVOTU;
     this.svet.boss.zivoty = this.svet.boss.maxZivoty * this.procentoZivotu / 100;
@@ -132,11 +135,16 @@ export class Souboj {
   /** Tlačítko "Restart bosse": u prvního bosse nový běh, jinak znovu tentýž se 2 životy. */
   restart() {
     if (this.svet.poradi === 0) this.novyBeh();
-    else this.zacniBosse(this.svet.poradi, this.svet.cas, [HRAC.zivotyPoRestartu, HRAC.zivotyPoRestartu]);
+    else this.zacniBosse(this.svet.poradi, this.svet.cas, [this.poRestartu, this.poRestartu]);
   }
 
   get dalsiBoss() {
     return this.svet.poradi + 1 < BOSSOVE.length;
+  }
+
+  /** S kolika životy se vrací padlý (a začíná restart) podle obtížnosti. */
+  get poRestartu() {
+    return OBTIZNOSTI[this.obtiznost].zivotyPoRestartu;
   }
 
   get zivi() {
@@ -212,7 +220,7 @@ export class Souboj {
     this.casPrechodu += dt;
     if (!this.prechodPrepnut && this.casPrechodu >= DELKA_PRECHODU / 2) {
       this.prechodPrepnut = true;
-      const zivoty = this.hraci.map((hrac) => (hrac.mrtvy ? HRAC.zivotyPoRestartu : hrac.zivoty));
+      const zivoty = this.hraci.map((hrac) => (hrac.mrtvy ? this.poRestartu : hrac.zivoty));
       const casPrechodu = this.casPrechodu;
       this.zacniBosse(this.svet.poradi + 1, this.svet.cas, zivoty);
       this.stav = 'prechod'; // úvod počká na konec přechodu
@@ -239,6 +247,7 @@ export class Souboj {
       this.scenka = null;
       this.stav = 'hra';
       zahraj('tungTungTung');
+      if (this.svet.boss.zurivost === 'vzdy') zahraj('zurivost'); // Krvavý měsíc
     }
   }
 
@@ -343,7 +352,7 @@ export class Souboj {
     }
 
     vykresliZivotyBosse(ctx, svet.boss);
-    vykresliCas(ctx, svet.cas);
+    vykresliCas(ctx, svet.cas, this.obtiznost === 'krvava');
     this.hraci.forEach((hrac, i) => {
       const y = 62 + i * 46;
       napis(ctx, this.jmena[i], 24, y + 6, 18, BARVA_JMENA[i], 'left');

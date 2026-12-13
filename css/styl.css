@@ -721,3 +721,132 @@ dialog th {
   padding: 1rem;
   text-align: center;
 }
+
+/* --- Obtížnost: prkno pod deskou menu a rozbalovací seznam --- */
+#obtiznost {
+  position: relative;
+  margin-top: calc(var(--j) * 2.2);
+}
+
+#obtiznost-tlacitko {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: calc(var(--j) * 1);
+  min-width: calc(var(--j) * 22);
+  padding: calc(var(--j) * 0.5) calc(var(--j) * 2.4) calc(var(--j) * 0.7);
+  font-family: inherit;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 calc(var(--j) * 0.12) 0 rgba(255, 226, 173, 0.4);
+  cursor: pointer;
+}
+
+/* Provazy jen k desce nad ním. */
+#obtiznost-tlacitko::before {
+  height: calc(var(--j) * 2.6);
+  left: 22%;
+  right: 22%;
+}
+
+#obtiznost-tlacitko small {
+  grid-column: 1 / -1;
+  font-size: calc(var(--j) * 1.4);
+}
+
+#obtiznost-nazev {
+  font-size: calc(var(--j) * 2.4);
+}
+
+#obtiznost-tlacitko svg {
+  width: calc(var(--j) * 2.4);
+  height: calc(var(--j) * 2.4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+#obtiznost-tlacitko[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+#obtiznost-tlacitko:hover,
+#obtiznost-tlacitko:focus-visible {
+  background-color: #dba468;
+  outline: none;
+}
+
+/* Seznam se rozbalí nahoru přes desku menu (dole už je jen tráva). */
+#obtiznost-seznam {
+  position: absolute;
+  bottom: calc(100% + var(--j) * 0.8);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--j) * 0.8);
+  width: calc(var(--j) * 46);
+  padding: calc(var(--j) * 1.4) calc(var(--j) * 3);
+  box-shadow: 0 calc(var(--j) * 0.6) calc(var(--j) * 2) rgba(0, 0, 0, 0.45);
+}
+
+#obtiznost-seznam[hidden] {
+  display: none;
+}
+
+#obtiznost-seznam button {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--j) * 0.2);
+  padding: calc(var(--j) * 0.6) calc(var(--j) * 1.4);
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: #1c0f06;
+  background: #e3b677;
+  border: calc(var(--j) * 0.3) solid #2b1a0e;
+  border-radius: calc(var(--j) * 0.6);
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #f5d6a3;
+  cursor: pointer;
+}
+
+#obtiznost-seznam strong {
+  font-size: calc(var(--j) * 2.1);
+}
+
+#obtiznost-seznam span {
+  font-size: calc(var(--j) * 1.45);
+}
+
+#obtiznost-seznam button:hover,
+#obtiznost-seznam button:focus-visible {
+  background: #f6d365;
+  outline: none;
+}
+
+#obtiznost-seznam button[aria-selected="true"] {
+  background: #f6d365;
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #fff0b8;
+}
+
+/* Krvavý měsíc: tmavě rudé prkno a rudá položka v seznamu. */
+#obtiznost-tlacitko.krvavy {
+  color: #ffd9cc;
+  background-color: #7a1a18;
+  text-shadow: 0 calc(var(--j) * 0.12) 0 rgba(0, 0, 0, 0.5);
+}
+
+#obtiznost-tlacitko.krvavy:hover,
+#obtiznost-tlacitko.krvavy:focus-visible {
+  background-color: #94221f;
+}
+
+#obtiznost-seznam button[data-obtiznost="krvava"][aria-selected="true"] {
+  color: #ffe4da;
+  background: #a3241f;
+  box-shadow: inset 0 calc(var(--j) * 0.3) 0 #c9443a;
+}

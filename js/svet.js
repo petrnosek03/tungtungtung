@@ -19,6 +19,7 @@ import { Bombardiro } from './bombardiro/bombardiro.js';
 import { Patapim } from './patapim/patapim.js';
 import { Ballerina } from './ballerina/ballerina.js';
 import { aktualizujPredmet } from './predmety.js';
+import { OBTIZNOSTI } from './obtiznost.js';
 import { zahraj } from './zvuky.js';
 
 // Bossové v pořadí, v jakém na ně Sahur narazí.
@@ -42,16 +43,23 @@ export const BOSSOVE = [Bombardiro, Patapim, Ballerina];
  *     nebo novém pokusu se čas nenuluje, ale pokračuje (viz main.js).
  * @param {function():number} [nahoda] – zdroj náhody pro bosse (pro testy)
  * @param {number} [poradi] – kolikátý boss (0 = první)
+ * @param {string} [obtiznost] – 'lehka', 'normalni', 'krvava' (obtiznost.js)
  */
-export function vytvorArenu(nahoda = Math.random, poradi = 0) {
+export function vytvorArenu(nahoda = Math.random, poradi = 0, obtiznost = 'normalni') {
+  const pravidla = OBTIZNOSTI[obtiznost];
+  const boss = new BOSSOVE[poradi](nahoda);
+  boss.zurivost = pravidla.zurivost;
+  boss.maxZivoty = Math.round(boss.maxZivoty * pravidla.zivotyBosse);
+  boss.zivoty = Math.round(boss.zivoty * pravidla.zivotyBosse);
   return {
+    obtiznost,
     plosiny: [
       // new Plosina(170, 470, 230),  // levá   (150 px nad podlahou)
       // new Plosina(525, 360, 230),  // střední (260 px nad podlahou)
       // new Plosina(880, 470, 230),  // pravá
     ],
     micky: [],
-    boss: new BOSSOVE[poradi](nahoda),
+    boss,
     poradi,
     strelyBosse: [],
     predmet: null,

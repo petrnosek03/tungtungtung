@@ -72,6 +72,22 @@
         </div>
       </form>
 
+      <!-- Obtížnost: malé prkno pod deskou. Klik rozbalí nad ním seznam
+           tří obtížností s jedním řádkem popisu (js/volbaObtiznosti.js). -->
+      <div id="obtiznost">
+        <div id="obtiznost-seznam" class="deska" role="listbox" aria-label="Obtížnost" hidden>
+          <button type="button" role="option" data-obtiznost="lehka"><strong>Lehká</strong><span></span></button>
+          <button type="button" role="option" data-obtiznost="normalni"><strong>Normální</strong><span></span></button>
+          <button type="button" role="option" data-obtiznost="krvava"><strong>Krvavý měsíc</strong><span></span></button>
+        </div>
+        <button type="button" id="obtiznost-tlacitko" class="deska visi" aria-haspopup="listbox" aria-expanded="false" aria-controls="obtiznost-seznam">
+          <small>Obtížnost</small>
+          <span id="obtiznost-nazev">Normální</span>
+          <!-- Šipka dolů: dá se rozbalit. Po rozbalení se otočí. -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </div>
+
       <p id="autor">Petr Nosek</p>
     </section>
 

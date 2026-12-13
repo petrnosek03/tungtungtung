@@ -157,6 +157,9 @@ function vykresliSpalek(ctx, telo, barva) {
 // ------------------------------------------------------------
 
 /** Jak se Sahur právě tváří: 'usmev', 'zasah' nebo 'mrtvy'. */
+/** Duhovka zlé postavy (menu Krvavého měsíce). */
+export const ZLE_OKO = '#d0141c';
+
 export function vyrazSahura(hrac) {
   if (hrac.mrtvy) return 'mrtvy';
   // První půlvteřinu po zásahu se lekne.
@@ -164,8 +167,12 @@ export function vyrazSahura(hrac) {
   return 'usmev';
 }
 
-/** Bod 0,0 obličeje je mezi očima. Kouká trochu dopředu (o 1 px). */
+/**
+ * Bod 0,0 obličeje je mezi očima. Kouká trochu dopředu (o 1 px).
+ * hrac.zly (jen v menu Krvavého měsíce): zamračený s rudýma očima.
+ */
 function vykresliOblicej(ctx, telo, vyraz, hrac) {
+  if (hrac.zly) vyraz = 'zly';
   const nahore = telo.spodek - telo.vyska;
   // Na nízkém špalku (skrčení, kotoul) je obličej širší a sražený.
   const nizky = telo.vyska < 45;
@@ -181,12 +188,18 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
     vykresliOko(ctx, x, vyraz, zavrene);
   }
 
-  // Klenuté obočí; při leknutí vyletí nahoru.
+  // Klenuté obočí; při leknutí vyletí nahoru. Zlý se mračí:
+  // obočí jde šikmo dolů k nosu.
   const oboci = vyraz === 'zasah' ? -11.5 : -9.3;
   ctx.strokeStyle = BARVY.hracOboci;
-  ctx.lineWidth = 2.4;
-  oblouk(ctx, -12.5, oboci + 2.5, -8, oboci - 3.5, -2.5, oboci + 1.5);
-  oblouk(ctx, 2.5, oboci + 1.5, 8, oboci - 3.5, 12, oboci + 2.5);
+  ctx.lineWidth = vyraz === 'zly' ? 3 : 2.4;
+  if (vyraz === 'zly') {
+    oblouk(ctx, -13, oboci - 2.5, -8, oboci - 1.5, -2.5, oboci + 4.5);
+    oblouk(ctx, 2.5, oboci + 4.5, 8, oboci - 1.5, 12.5, oboci - 2.5);
+  } else {
+    oblouk(ctx, -12.5, oboci + 2.5, -8, oboci - 3.5, -2.5, oboci + 1.5);
+    oblouk(ctx, 2.5, oboci + 1.5, 8, oboci - 3.5, 12, oboci + 2.5);
+  }
   ctx.strokeStyle = BARVY.hracObrys;
 
   vykresliPusu(ctx, vyraz);
@@ -234,7 +247,7 @@ function vykresliOko(ctx, x, vyraz, zavrene) {
     const zornickaX = x + (vyraz === 'zasah' ? 0 : 0.8);
     if (vyraz !== 'zasah') {
       elipsa(ctx, zornickaX, 0, 3.1, 3.1);
-      ctx.fillStyle = BARVY.hracDuhovka;
+      ctx.fillStyle = vyraz === 'zly' ? ZLE_OKO : BARVY.hracDuhovka;
       ctx.fill();
     }
     elipsa(ctx, zornickaX, 0, 1.6, 1.6);

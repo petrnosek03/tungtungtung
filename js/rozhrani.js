@@ -5,6 +5,7 @@
 // které se nehýbou se světem – životy, později třeba čas.
 // =============================================================
 
+import { kresliMesic } from './mesic.js';
 import { HRAC, SIRKA_PLATNA, BARVY } from './config.js';
 
 /**
@@ -97,9 +98,18 @@ export function vykresliUkazatele(ctx, text) {
   ctx.restore();
 }
 
-export function vykresliCas(ctx, sekundy) {
+/**
+ * Čas běhu vpravo nahoře. V Krvavém měsíci je vlevo od něj malý
+ * rudý měsíc, ať je vidět, v jaké obtížnosti se hraje.
+ * @param {boolean} [krvavy]
+ */
+export function vykresliCas(ctx, sekundy, krvavy = false) {
   ctx.font = 'bold 28px Georgia, serif';
   ctx.textAlign = 'right';
+  if (krvavy) {
+    const sirka = ctx.measureText(formatujCas(sekundy)).width;
+    kresliMesic(ctx, SIRKA_PLATNA - 30 - sirka - 22, 78, 12, false);
+  }
   // Světlý obrys – čitelné i na tmavých korunách stromů.
   ctx.lineWidth = 5;
   ctx.strokeStyle = BARVY.pozadi;

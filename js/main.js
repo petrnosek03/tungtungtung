@@ -38,6 +38,8 @@ import {
 } from './deska.js';
 import { nakresliMenu } from './menu.js';
 import { POSTAVY, druhaPostava, ikonaZivota } from './postavy.js';
+import { pripravVolbuObtiznosti, ukazVolbuObtiznosti, seznamOtevreny, zavriSeznam } from './volbaObtiznosti.js';
+import { OBTIZNOSTI, platnaObtiznost, zivotyPoRestartu as zivotyPoRestartuObtiznosti } from './obtiznost.js';
 import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
 import {
   pripravNastaveni, otevriNastaveni, nastaveniOtevrene, nastaveni, poZmeneNastaveni,
@@ -77,6 +79,7 @@ const videneUvody = new Set();
 const DELKA_PRECHODU = 0.7;
 let casPrechodu = 0;
 let prechodPrepnut = false;
+let obtiznostBehu = 'normalni'; // obtížnost právě hraného běhu (obtiznost.js)
 let onlineBeh = null;   // běh hlášený serveru kvůli žebříčku, nebo null (testovací)
 let bojBezi = false;    // co jsme serveru hlásili naposled: běží souboj?
 let bojOhlasen = false; // ohlásili jsme už začátek tohoto souboje?
@@ -115,7 +118,9 @@ const TESTOVACI_BEH = NA_POCITACI || TEST_ZIVOTY_BOSSE !== null || TEST_PRVNI_BO
  * @param {boolean} [sUvodem] – začít úvodní scénkou? (testy ji vypnou)
  */
 function novaHra(nahoda = Math.random, sUvodem = true) {
-  onlineBeh = TESTOVACI_BEH ? null : new OnlineBeh();
+  obtiznostBehu = platnaObtiznost(nastaveni.obtiznost);
+  // Žebříček zatím zná jen Normální obtížnost – ostatní se nezapisují.
+  onlineBeh = TESTOVACI_BEH || obtiznostBehu !== 'normalni' ? null : new OnlineBeh();
   zacniBosse(TEST_PRVNI_BOSS, 0, nahoda, sUvodem);
 }
 
@@ -130,7 +135,7 @@ function novaHra(nahoda = Math.random, sUvodem = true) {
  */
 function zacniBosse(poradi, cas, nahoda = Math.random, sUvodem = true, zivotyHrace = HRAC.zivoty) {
   ztichni();
-  svet = vytvorArenu(nahoda, poradi);
+  svet = vytvorArenu(nahoda, poradi, obtiznostBehu);
   svet.cas = cas;
   bojOhlasen = false;
   // Testovací start: adresa s "?zivoty=45" začne souboje s bossy
@@ -274,13 +279,15 @@ function zacniSouboj() {
   scenka = null;
   stav = 'hra';
   zahraj('tungTungTung', hrac.x);
+  // Krvavý měsíc: boss zuří od začátku, ať je to slyšet hned.
+  if (svet.boss.zurivost === 'vzdy') zahraj('zurivost');
 }
 
 // --- Dřevěná deska: pauza, prohra, výhra ---
 
 /** S kolika životy začne restart právě hraného bosse. */
 function zivotyPoRestartu() {
-  return svet.poradi === 0 ? HRAC.zivoty : HRAC.zivotyPoRestartu;
+  return zivotyPoRestartuObtiznosti(obtiznostBehu, svet.poradi);
 }
 
 /** Esc v souboji: zastaví hru a ukáže desku. */
@@ -461,7 +468,7 @@ function vykresli() {
   // 4) Rozhraní: životy hráče, životy bosse a čas.
   vykresliZivoty(ctx, hrac.zivoty, ikonaZivota(hrac));
   vykresliZivotyBosse(ctx, svet.boss);
-  vykresliCas(ctx, svet.cas);
+  vykresliCas(ctx, svet.cas, obtiznostBehu === 'krvava');
   if (nastaveni.ukazatele === 'ano') vykresliUkazatele(ctx, `${aktualniFps()} FPS`);
 
   // 5) Přechod mezi bossy: černá, která přibývá a zase ubývá.
@@ -538,7 +545,8 @@ function prepniObrazovku(kam) {
   tlacitkoZpet.hidden = OBRAZOVKY[kam] === null;
   hlidejJmeno();
   if (kam === 'coop') ukazCoopMenu('nic');
-  else nakresliMenu({ vlevo: [nastaveni.postava, 1] });
+  else nakresliMenu({ vlevo: [nastaveni.postava, 1], krvavy: krvavyMesic() });
+  ukazVolbuObtiznosti(true);
   // Kurzor rovnou tam, kde se píše.
   if (kam === 'hrat' && poleJmena.value.trim() === '') poleJmena.focus();
   else document.activeElement?.blur();
@@ -556,7 +564,10 @@ function hlidejJmeno() {
  * 'pripojuje' – připojuje se ke kamarádovi.
  * Postavy vedle desky: kdo ještě není ve hře, je poloprůhledný.
  */
-function ukazCoopMenu(faze, kod = '') {
+let fazeCoop = 'nic'; // poslední fáze obrazovky pro dva (pro překreslení)
+
+function ukazCoopMenu(faze, kod = kodHry.textContent) {
+  fazeCoop = faze;
   tlacitkoZalozit.hidden = faze === 'zaklada';
   mujKod.hidden = faze !== 'zaklada';
   kodHry.textContent = kod;
@@ -569,7 +580,14 @@ function ukazCoopMenu(faze, kod = '') {
   if (faze !== 'nic') hlaseni.textContent = '';
   // Vlevo já (moje postava z Preferencí), vpravo kamarád – poloprůhledný,
   // dokud se nepřipojí (pak už hra začne).
-  nakresliMenu({ vlevo: [nastaveni.postava, 1], vpravo: [druhaPostava(nastaveni.postava), 0.35] });
+  nakresliMenu({ vlevo: [nastaveni.postava, 1], vpravo: [druhaPostava(nastaveni.postava), 0.35], krvavy: krvavyMesic() });
+  // Obtížnost volí zakladatel – kdo se připojuje, ji nemění.
+  ukazVolbuObtiznosti(faze !== 'pripojuje');
+}
+
+/** Je zvolený Krvavý měsíc? (menu je pak noční) */
+function krvavyMesic() {
+  return platnaObtiznost(nastaveni.obtiznost) === 'krvava';
 }
 
 /** Je hra připravená začít? Chybí-li klávesa v ovládání, ukáže okno. */
@@ -652,12 +670,19 @@ tlacitkoZpet.addEventListener('click', zpet);
 window.addEventListener('keydown', (udalost) => {
   if (stav !== 'menu' || menu.hidden || udalost.code !== 'Escape') return;
   if (document.querySelector('dialog[open]') !== null) return; // Esc zavírá okno
+  if (seznamOtevreny()) {
+    zavriSeznam(); // Esc nejdřív zavře rozbalenou obtížnost
+    return;
+  }
   zpet();
 });
 
 // Jiná postava v Preferencích → hned ji ukázat v menu.
 poZmeneNastaveni((klic) => {
-  if (klic === 'postava' && stav === 'menu') prepniObrazovku(obrazovka);
+  if ((klic === 'postava' || klic === 'obtiznost') && stav === 'menu') {
+    if (obrazovka === 'coop') ukazCoopMenu(fazeCoop);
+    else prepniObrazovku(obrazovka);
+  }
 });
 
 pripravCoop({
@@ -728,6 +753,7 @@ async function naplnZebricek() {
 // --- Start: nejdřív menu ---
 pripravOvladani();
 pripravNastaveni();
+pripravVolbuObtiznosti();
 pripravZvuky();
 ukazMenu(kodZOdkazu === '' ? 'hlavni' : 'hrat');
 // Kód z odkazu z adresy zmizí, ať se po obnovení stránky nepřipojuje znovu.

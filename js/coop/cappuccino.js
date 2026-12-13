@@ -15,7 +15,7 @@
 import { BARVY, HRAC, KOTOUL, UROVEN_PODLAHY } from '../config.js';
 import { Hrac } from '../hrac.js';
 import { Mic } from '../mic.js';
-import { vykresliNohy, koncetina, vyrazSahura, elipsa, usecka, oblouk } from '../sahur.js';
+import { vykresliNohy, koncetina, vyrazSahura, elipsa, usecka, oblouk, ZLE_OKO } from '../sahur.js';
 
 const OBRYS = 2.5; // tloušťka obrysu, stejná jako u Sahura
 
@@ -361,7 +361,7 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
       ctx.lineWidth = 2.2;
       oblouk(ctx, x - 6, 0, x, 4, x + 6, 0);
     } else {
-      vykresliOko(ctx, x, vyraz);
+      vykresliOko(ctx, x, vyraz, hrac.zly);
     }
     // Zamračené obočí: u nosu níž. Leknutému vyletí nahoru.
     const lek = vyraz === 'zasah';
@@ -371,7 +371,7 @@ function vykresliOblicej(ctx, telo, vyraz, hrac) {
   ctx.restore();
 }
 
-function vykresliOko(ctx, x, vyraz) {
+function vykresliOko(ctx, x, vyraz, zly = false) {
   const lek = vyraz === 'zasah';
   ctx.save();
   elipsa(ctx, x, 0, 7, 7.2);
@@ -382,7 +382,7 @@ function vykresliOko(ctx, x, vyraz) {
   const zx = x + (lek ? 0 : 1);
   if (!lek) {
     elipsa(ctx, zx, 0.5, 4.8, 4.8);
-    ctx.fillStyle = KELIMEK.duhovka;
+    ctx.fillStyle = zly ? ZLE_OKO : KELIMEK.duhovka; // zlý = menu Krvavého měsíce
     ctx.fill();
   }
   elipsa(ctx, zx, 0.5, lek ? 1.8 : 3.2, lek ? 1.8 : 3.2);

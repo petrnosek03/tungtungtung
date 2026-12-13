@@ -66,6 +66,9 @@ js/smycka.js    herní smyčka s pevným časovým krokem, limit FPS
 js/plynulost.js plynulé kreslení mezi kroky (rychlé monitory)
 js/nastaveni.js okno Nastavení: záložky a uložené volby
 js/postavy.js   za koho se hraje (Sahur, Cappuccino)
+js/obtiznost.js pravidla obtížností (Lehká, Normální, Krvavý měsíc)
+js/volbaObtiznosti.js  prkno s obtížností pod deskou menu
+js/mesic.js     krvavý měsíc (menu a vedle času ve hře)
 js/vstup.js     klávesnice a myš → stav "drží / právě stiskl"
 js/ovladani.js  přenastavení kláves (Nastavení → Ovládání)
 js/zvuky.js     přehrávání zvuků a hlasitost

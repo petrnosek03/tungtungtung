@@ -17,6 +17,7 @@
 import { RPG, UROVEN_PODLAHY, SIRKA_PLATNA, BARVY } from './config.js';
 import { prekryvaji } from './kolize.js';
 import { zahraj } from './zvuky.js';
+import { OBTIZNOSTI } from './obtiznost.js';
 
 /**
  * Předmět, který spadne z nebe, leží a dá se sebrat.
@@ -89,7 +90,8 @@ export function aktualizujPredmet(dt, svet, hraci) {
   // Jen když žádný neleží, nikdo žádné zařízení nemá a nic nepoložil
   // (vždy jen jedno najednou). Boss ho může i odložit (odlozPredmet).
   const prah = boss.prahyZarizeni[svet.dalsiPrah];
-  const volno = svet.predmet === null && hraci.every((hrac) => hrac.zarizeni === null) && svet.mydlo === null;
+  const volno = svet.predmet === null && hraci.every((hrac) => hrac.zarizeni === null) && svet.mydlo === null
+    && OBTIZNOSTI[svet.obtiznost].zarizeni; // v Krvavém měsíci nic nepadá
   if (prah !== undefined && boss.podilZivotu <= prah && volno && !boss.porazen && !boss.odlozPredmet) {
     svet.dalsiPrah += 1;
     // Kolem středu arény: náhodně až o RPG.odStredu vlevo nebo vpravo.
