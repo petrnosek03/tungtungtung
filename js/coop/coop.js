@@ -15,6 +15,7 @@ import { POSTAVY, druhaPostava, obrazekZivota } from '../postavy.js';
 import { platnaObtiznost, zivotyPoRestartu } from '../obtiznost.js';
 import { formatujCas, vykresliUkazatele } from '../rozhrani.js';
 import { aktualniFps } from '../smycka.js';
+import { preloz } from '../jazyk.js';
 import { objektySveta, zapamatujPolohy, kresliPlynule } from '../plynulost.js';
 import { Spojeni, novyKod } from './spojeni.js';
 import { Souhra } from './souhra.js';
@@ -215,6 +216,11 @@ window.addEventListener('keydown', (udalost) => {
   if (udalost.code === OVLADANI_DESKY.pokracovat && !(udalost.target instanceof HTMLButtonElement)) bityDesky |= BIT.pokracovat;
 });
 
+/** Po změně jazyka v pauze: příští krok napíše desku znovu. */
+export function prekresliDeskuCoop() {
+  videnyStav = null;
+}
+
 /** Deska se mění podle stavu souboje – ten je na obou počítačích stejný. */
 function srovnejDesku() {
   const { souboj } = souhra;
@@ -227,20 +233,20 @@ function srovnejDesku() {
   const cas = formatujCas(souboj.svet.cas);
   // Restart jako ve hře pro jednoho: u prvního bosse plné životy, dál dva.
   const spolecne = {
-    znovu: 'Restart bosse',
+    znovu: preloz('Restart bosse'),
     zivoty: zivotyPoRestartu(souboj.obtiznost, souboj.svet.poradi),
     ikona: obrazekZivota(souboj.hraci[souboj.ja]), // ikona mé postavy
   };
   if (stav === 'pauza' && kdoJePryc >= 0) {
-    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: `${souboj.jmena[kdoJePryc]} je mimo hru` });
+    ukazDesku({ ...spolecne, nadpis: preloz('Pauza'), text: preloz('{kdo} je mimo hru', { kdo: souboj.jmena[kdoJePryc] }) });
   } else if (stav === 'pauza') {
-    ukazDesku({ ...spolecne, nadpis: 'Pauza', text: cas, pauza: true, napoveda: 'Mezerník = pokračovat      R = restart' });
+    ukazDesku({ ...spolecne, nadpis: preloz('Pauza'), text: cas, pauza: true, napoveda: preloz('Mezerník = pokračovat      R = restart') });
   } else if (stav === 'prohra') {
-    ukazDesku({ ...spolecne, nadpis: 'Padli jste oba!', text: cas, napoveda: 'R = restart' });
+    ukazDesku({ ...spolecne, nadpis: preloz('Padli jste oba!'), text: cas, napoveda: 'R = restart' });
   } else if (stav === 'vyhra') {
     const { boss } = souboj.svet;
-    const nadpis = `${boss.plneJmeno} ${boss.zenskyRod ? 'poražena' : 'poražen'}!`;
-    ukazDesku({ znovu: 'Hrát znovu', nadpis, text: textVyhry === '' ? cas : `${cas}      ${textVyhry}` });
+    const nadpis = preloz(boss.zenskyRod ? '{kdo} poražena!' : '{kdo} poražen!', { kdo: boss.plneJmeno });
+    ukazDesku({ znovu: preloz('Hrát znovu'), nadpis, text: textVyhry === '' ? cas : `${cas}      ${textVyhry}` });
     ulozVyhru();
   } else {
     schovejDesku();
@@ -292,7 +298,7 @@ function ulozVyhru() {
   const beh = onlineBeh;
   onlineBeh = null; // zapisuje se jen jednou
   const tato = souhra;
-  prepisTextDesky(`${formatujCas(souboj.svet.cas)}      Ukládám…`);
+  prepisTextDesky(`${formatujCas(souboj.svet.cas)}      ${preloz('Ukládám…')}`);
   beh.dokonci(mojeJmeno, souboj.svet.cas, jmenoKamarada).then((misto) => {
     if (souhra !== tato) return; // mezitím hra skončila
     spojeni.posliZpravu({ misto });
@@ -328,9 +334,12 @@ export function vykresliCoop(ctx, alfa = 1) {
   const { souboj } = souhra;
   kresliPlynule(objektySveta(souboj.svet, souboj.hraci), alfa, () => souboj.vykresli(ctx));
   if (MERENI || nastaveni.ukazatele === 'ano') {
-    vykresliUkazatele(ctx, `${aktualniFps()} FPS   odezva ${Math.round(souhra.odezva)} ms   záseky ${souhra.zaseky}`);
+    vykresliUkazatele(ctx, preloz(
+      '{fps} FPS   odezva {ms} ms   záseky {zaseky}',
+      { fps: aktualniFps(), ms: Math.round(souhra.odezva), zaseky: souhra.zaseky },
+    ));
   }
-  if (souhra.ceka > 0.4) napis(ctx, 'Čeká se na kamaráda', SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
+  if (souhra.ceka > 0.4) napis(ctx, preloz('Čeká se na kamaráda'), SIRKA_PLATNA / 2, 160, 30, BARVY.pozadi);
 }
 
 // Jen na vlastním počítači: přístup pro zkoušení z konzole.

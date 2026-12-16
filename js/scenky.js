@@ -19,6 +19,7 @@ import { SCENKY, BOMBARDIRO, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY }
 import { Bomba } from './bombardiro/bomba.js';
 import { Rozpad } from './bombardiro/rozpad.js';
 import { zahraj } from './zvuky.js';
+import { preloz } from './jazyk.js';
 
 // -------------------------------------------------------------
 // Úvod bosse
@@ -143,7 +144,7 @@ export function vykresliJmenovku(ctx, postup, jmeno, vyzva = null) {
   if (vyzva !== null) {
     // Výzva pod cedulí: jen text, zlehka se pohupuje. Tmavý obrys
     // kolem světlých písmen = čitelné v každé aréně.
-    const text = 'Stiskni libovolnou klávesu pro začátek souboje';
+    const text = preloz('Stiskni libovolnou klávesu pro začátek souboje');
     const y = stredY + 98 + Math.sin(vyzva * 3) * 4;
     ctx.font = 'bold 26px Georgia, serif';
     ctx.textAlign = 'center';

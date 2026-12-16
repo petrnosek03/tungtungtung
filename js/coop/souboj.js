@@ -22,6 +22,7 @@
 
 import { HRAC, OVLADANI, SIRKA_PLATNA, VYSKA_PLATNA, UROVEN_PODLAHY, BARVY } from '../config.js';
 import { POSTAVY, ikonaZivota } from '../postavy.js';
+import { preloz } from '../jazyk.js';
 import { OBTIZNOSTI } from '../obtiznost.js';
 import {
   BOSSOVE, vytvorArenu, uklidArenu, aktualizujSvet, vykresliPozadiSveta, vykresliPoprediSveta,
@@ -376,7 +377,7 @@ export class Souboj {
     });
     if (this.stav === 'uvod' && scenka.cekaNaKlavesu && this.pripraven.some(Boolean)) {
       const chybi = this.pripraven.indexOf(false);
-      const text = chybi === this.ja ? 'Čeká se na tebe' : 'Čeká se na kamaráda';
+      const text = preloz(chybi === this.ja ? 'Čeká se na tebe' : 'Čeká se na kamaráda');
       napis(ctx, text, SIRKA_PLATNA / 2, VYSKA_PLATNA / 2 + 100, 24, BARVY.pozadi);
     }
     if (this.stav === 'prechod') {

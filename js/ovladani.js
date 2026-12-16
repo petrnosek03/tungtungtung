@@ -14,6 +14,7 @@
 
 import { OVLADANI } from './config.js';
 import { TLACITKA_MYSI } from './vstup.js';
+import { preloz } from './jazyk.js';
 
 const KLIC_OVLADANI = 'tungtung-ovladani';
 
@@ -67,33 +68,35 @@ let ignorujKlik = false;  // klik, kterým hráč vybral levé tlačítko myši
 
 /** Jak klávesu ukázat hráči. */
 function nazevKlavesy(kod) {
-  return NAZVY[kod] ?? napsane[kod] ?? kod.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
+  const nazev = NAZVY[kod] ?? napsane[kod];
+  if (nazev !== undefined) return preloz(nazev);
+  return kod.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
 }
 
 /** Názvy akcí, které nemají žádnou klávesu. */
 function chybejici() {
-  return Object.keys(AKCE).filter((akce) => OVLADANI[akce] === null).map((akce) => AKCE[akce]);
+  return Object.keys(AKCE).filter((akce) => OVLADANI[akce] === null).map((akce) => preloz(AKCE[akce]));
 }
 
-/** Přepíše tlačítka a větu pod nimi podle současného stavu. */
-function prekresli(veta = null) {
+/** Přepíše tlačítka a větu pod nimi podle současného stavu (a jazyka). */
+export function prekresliOvladani(veta = null) {
   for (const tlacitko of tlacitka) {
     const akce = tlacitko.dataset.akce;
     const kod = OVLADANI[akce];
     const ceka = akce === menena;
-    let text = 'chybí';
-    if (ceka) text = 'stiskni klávesu…';
+    let text = preloz('chybí');
+    if (ceka) text = preloz('stiskni klávesu…');
     else if (kod !== null) text = nazevKlavesy(kod);
     tlacitko.textContent = text;
-    tlacitko.setAttribute('aria-label', `${AKCE[akce]}: ${text}`);
+    tlacitko.setAttribute('aria-label', `${preloz(AKCE[akce])}: ${text}`);
     tlacitko.classList.toggle('ceka', ceka);
     tlacitko.classList.toggle('chybi', kod === null && !ceka);
   }
   const chybi = chybejici();
-  if (veta !== null) poznamka.textContent = veta;
-  else if (menena !== null) poznamka.textContent = 'Stiskni klávesu nebo tlačítko myši';
-  else if (chybi.length > 0) poznamka.textContent = `Chybí: ${chybi.join(', ')}`;
-  else poznamka.textContent = BEZNA_POZNAMKA;
+  if (veta !== null) poznamka.textContent = preloz(veta);
+  else if (menena !== null) poznamka.textContent = preloz('Stiskni klávesu nebo tlačítko myši');
+  else if (chybi.length > 0) poznamka.textContent = preloz('Chybí: {akce}', { akce: chybi.join(', ') });
+  else poznamka.textContent = preloz(BEZNA_POZNAMKA);
 }
 
 function uloz() {
@@ -130,12 +133,12 @@ function nastav(kod) {
   OVLADANI[menena] = kod;
   menena = null;
   uloz();
-  prekresli();
+  prekresliOvladani();
 }
 
 function zrus() {
   menena = null;
-  prekresli();
+  prekresliOvladani();
 }
 
 /** Klávesa stisknutá ve chvíli, kdy okno čeká na novou. */
@@ -151,7 +154,7 @@ function vyberKlavesu(udalost) {
   if (kod === 'Escape') {
     zrus();
   } else if (zkratka || !POVOLENE.test(kod)) {
-    prekresli('Tahle klávesa nejde');
+    prekresliOvladani('Tahle klávesa nejde');
   } else {
     // Číslice necháme podle kódu: česká klávesa 2 píše "ě".
     if (znak.length === 1 && !/^(Digit|Numpad)/.test(kod)) {
@@ -178,7 +181,7 @@ function vyberTlacitkoMysi(udalost) {
   udalost.preventDefault();
   const kod = TLACITKA_MYSI[udalost.button];
   if (kod === undefined) {
-    prekresli('Tohle tlačítko nejde');
+    prekresliOvladani('Tohle tlačítko nejde');
     return;
   }
   ignorujKlik = udalost.button === 0 && naTlacitku !== null;
@@ -188,7 +191,7 @@ function vyberTlacitkoMysi(udalost) {
 /** Načte uložené klávesy a oživí okno. Volá se jednou při startu. */
 export function pripravOvladani() {
   nacti();
-  prekresli();
+  prekresliOvladani();
   for (const tlacitko of tlacitka) {
     tlacitko.addEventListener('click', () => {
       if (ignorujKlik) {
@@ -196,7 +199,7 @@ export function pripravOvladani() {
         return;
       }
       menena = tlacitko.dataset.akce;
-      prekresli();
+      prekresliOvladani();
     });
   }
   document.getElementById('vychozi-ovladani').addEventListener('click', () => {

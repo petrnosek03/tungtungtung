@@ -38,19 +38,21 @@ import {
 } from './deska.js';
 import { nakresliMenu } from './menu.js';
 import { POSTAVY, druhaPostava, ikonaZivota, obrazekZivota, jmenoPostavy } from './postavy.js';
-import { pripravVolbuObtiznosti, ukazVolbuObtiznosti, seznamOtevreny, zavriSeznam } from './volbaObtiznosti.js';
+import { pripravVolbuObtiznosti, prekresliObtiznost, ukazVolbuObtiznosti, seznamOtevreny, zavriSeznam } from './volbaObtiznosti.js';
 import { OBTIZNOSTI, platnaObtiznost, zivotyPoRestartu as zivotyPoRestartuObtiznosti } from './obtiznost.js';
-import { pripravOvladani, ovladaniKompletni } from './ovladani.js';
+import { pripravOvladani, prekresliOvladani, ovladaniKompletni } from './ovladani.js';
 import {
-  pripravNastaveni, otevriNastaveni, nastaveniOtevrene, nastaveni, poZmeneNastaveni,
+  pripravNastaveni, otevriNastaveni, nastaveniOtevrene, nastaveni, poZmeneNastaveni, ukazHlasitost,
 } from './nastaveni.js';
 import { vykresliProstredi } from './prostredi.js';
 import { pripravZvuky, zahraj, ztichni } from './zvuky.js';
 import { nactiZebricek, OnlineBeh, nactiJmeno, ulozJmeno, textMista } from './zebricek.js';
 import {
-  pripravCoop, zalozHru, pripojSe, zrusCoop, krokCoop, vykresliCoop, deskaCoop,
+  pripravCoop, zalozHru, pripojSe, zrusCoop, krokCoop, vykresliCoop, deskaCoop, prekresliDeskuCoop,
 } from './coop/coop.js';
 import { DELKA_KODU } from './coop/spojeni.js';
+import { preloz, nastavJazyk } from './jazyk.js';
+import { pripravVolbuJazyka } from './volbaJazyka.js';
 
 // --- Plátno ---
 // <canvas> je HTML prvek, do kterého se dá kreslit JavaScriptem.
@@ -294,14 +296,18 @@ function pozastav() {
   stavPredPauzou = stav;
   stav = 'pauza';
   ztichni();
+  ukazPauzu();
+}
+
+function ukazPauzu() {
   ukazDesku({
-    nadpis: 'Pauza',
-    text: `Čas: ${formatujCas(svet.cas)}`,
+    nadpis: preloz('Pauza'),
+    text: preloz('Čas: {cas}', { cas: formatujCas(svet.cas) }),
     pauza: true,
-    znovu: 'Restart bosse',
+    znovu: preloz('Restart bosse'),
     zivoty: zivotyPoRestartu(),
     ikona: obrazekZivota(hrac),
-    napoveda: 'Mezerník = pokračovat      R = restart      Esc = menu',
+    napoveda: preloz('Mezerník = pokračovat      R = restart      Esc = menu'),
   });
 }
 
@@ -315,9 +321,11 @@ function pokracuj() {
 
 function ukazProhru() {
   ukazDesku({
-    nadpis: `${jmenoPostavy(hrac)} padl!`,
-    text: svet.poradi === 0 ? 'Nový pokus začne od 0:00' : `Čas běží dál: ${formatujCas(svet.cas)}`,
-    znovu: 'Restart bosse',
+    nadpis: preloz('{kdo} padl!', { kdo: jmenoPostavy(hrac) }),
+    text: svet.poradi === 0
+      ? preloz('Nový pokus začne od 0:00')
+      : preloz('Čas běží dál: {cas}', { cas: formatujCas(svet.cas) }),
+    znovu: preloz('Restart bosse'),
     zivoty: zivotyPoRestartu(),
     ikona: obrazekZivota(hrac),
     napoveda: 'R = restart      Esc = menu',
@@ -325,13 +333,13 @@ function ukazProhru() {
 }
 
 function ukazVyhru() {
-  const text = `Čas: ${formatujCas(svet.cas)}`;
+  const text = preloz('Čas: {cas}', { cas: formatujCas(svet.cas) });
   // Ballerina je žena → "poražena".
-  const porazen = svet.boss.zenskyRod ? 'poražena' : 'poražen';
+  const porazen = svet.boss.zenskyRod ? '{kdo} poražena!' : '{kdo} poražen!';
   ukazDesku({
-    nadpis: `${svet.boss.plneJmeno} ${porazen}!`,
-    text: onlineBeh === null ? text : `${text}      Ukládám…`,
-    znovu: 'Hrát znovu',
+    nadpis: preloz(porazen, { kdo: svet.boss.plneJmeno }),
+    text: onlineBeh === null ? text : `${text}      ${preloz('Ukládám…')}`,
+    znovu: preloz('Hrát znovu'),
   });
   if (onlineBeh === null) return;
   // Odpověď serveru přijde za chvilku. Mezitím mohl hráč začít nový
@@ -569,7 +577,7 @@ function ukazCoopMenu(faze, kod = kodHry.textContent) {
   tlacitkoZalozit.hidden = faze === 'zaklada';
   mujKod.hidden = faze !== 'zaklada';
   kodHry.textContent = kod;
-  tlacitkoKopirovat.textContent = 'Zkopírovat';
+  tlacitkoKopirovat.textContent = preloz('Zkopírovat');
   poleKodu.hidden = faze === 'zaklada';
   tlacitkoPripojit.hidden = faze === 'zaklada';
   tlacitkoZalozit.disabled = faze !== 'nic';
@@ -603,7 +611,7 @@ function hrajSam() {
 
 function pripojKKodu(kod) {
   if (kod.length !== DELKA_KODU) {
-    hlaseni.textContent = 'Kód má 5 znaků';
+    hlaseni.textContent = preloz('Kód má 5 znaků');
     return;
   }
   if (!muzeHrat()) return;
@@ -647,9 +655,9 @@ tlacitkoKopirovat.addEventListener('click', async () => {
   const odkaz = `${window.location.origin}${window.location.pathname}?kod=${kodHry.textContent}`;
   try {
     await navigator.clipboard.writeText(odkaz);
-    tlacitkoKopirovat.textContent = 'Zkopírováno';
+    tlacitkoKopirovat.textContent = preloz('Zkopírováno');
   } catch {
-    tlacitkoKopirovat.textContent = 'Nejde';
+    tlacitkoKopirovat.textContent = preloz('Nejde');
   }
 });
 
@@ -669,6 +677,22 @@ window.addEventListener('keydown', (udalost) => {
     return;
   }
   zpet();
+});
+
+/** Přepíše do zvoleného jazyka všechno, co je právě na stránce. */
+function zmenJazyk() {
+  nastavJazyk(nastaveni.jazyk);
+  prekresliObtiznost();
+  prekresliOvladani();
+  ukazHlasitost();
+  tlacitkoKopirovat.textContent = preloz('Zkopírovat');
+  hlaseni.textContent = '';
+  // Nastavení jde otevřít i z pauzy – pod ním visí deska.
+  if (stav === 'pauza') ukazPauzu();
+  else if (stav === 'coop') prekresliDeskuCoop();
+}
+poZmeneNastaveni((klic) => {
+  if (klic === 'jazyk') zmenJazyk();
 });
 
 // Jiná postava v Preferencích → hned ji ukázat v menu.
@@ -691,7 +715,7 @@ pripravCoop({
     if (stav !== 'coop' && obrazovka !== 'coop') return;
     poleKodu.value = '';
     ukazMenu('coop');
-    hlaseni.textContent = duvod;
+    hlaseni.textContent = preloz(duvod);
   },
 });
 
@@ -742,7 +766,7 @@ async function naplnZebricek(rezim, obtiznost) {
   const napis = (veta) => {
     const radek = document.createElement('li');
     radek.className = 'veta';
-    radek.textContent = veta;
+    radek.textContent = preloz(veta);
     seznamZebricku.replaceChildren(radek); // zároveň smaže staré řádky
   };
   napis('Načítám…');
@@ -776,7 +800,9 @@ async function naplnZebricek(rezim, obtiznost) {
 pripravOvladani();
 pripravNastaveni();
 pripravVolbuObtiznosti();
+pripravVolbuJazyka();
 pripravZvuky();
+zmenJazyk(); // uložený jazyk
 ukazMenu(kodZOdkazu === '' ? 'hlavni' : 'hrat');
 // Kód z odkazu z adresy zmizí, ať se po obnovení stránky nepřipojuje znovu.
 if (kodZOdkazu !== '') window.history.replaceState(null, '', window.location.pathname);

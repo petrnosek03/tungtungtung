@@ -10,6 +10,8 @@
 // a výchozí hodnota v VYCHOZI níž.
 // =============================================================
 
+import { preloz } from './jazyk.js';
+
 const KLIC = 'tungtung-nastaveni';
 
 /** Výchozí volby (hodnoty jsou řetězce, jako v data-volba). */
@@ -18,6 +20,7 @@ const VYCHOZI = {
   ukazatele: 'ne',    // ukazovat ve hře FPS (a ve hře pro dva odezvu)?
   postava: 'sahur',   // za koho se hraje: 'sahur' nebo 'cappuccino'
   obtiznost: 'normalni', // volí se v menu (prkno pod deskou), ne v tomhle okně
+  jazyk: 'cs',        // jazyk textů (jazyk.js), vybírá se v rozbalovacím seznamu
 };
 
 /** Aktuální volby. Čte je hra (např. nastaveni.postava). */
@@ -115,8 +118,9 @@ function prekresli() {
   }
 }
 
-function ukazHlasitost() {
-  hodnotaHlasitosti.textContent = `${posuvnik.value} %`;
+/** Číslo vedle posuvníku (volá se i po změně jazyka). */
+export function ukazHlasitost() {
+  hodnotaHlasitosti.textContent = preloz('{hlasitost} %', { hlasitost: posuvnik.value });
 }
 
 function uloz() {

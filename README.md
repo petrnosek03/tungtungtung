@@ -65,6 +65,9 @@ js/config.js    všechna nastavitelná čísla (fyzika, ovládání, boss, barvy
 js/smycka.js    herní smyčka s pevným časovým krokem, limit FPS
 js/plynulost.js plynulé kreslení mezi kroky (rychlé monitory)
 js/nastaveni.js okno Nastavení: záložky a uložené volby
+js/jazyk.js     překlad textů (čeština je v kódu, ostatní jazyky ve slovnících)
+js/anglictina.js  anglický slovník
+js/volbaJazyka.js  rozbalovací seznam jazyků (Nastavení → Preference)
 js/postavy.js   za koho se hraje (Sahur, Cappuccino)
 js/obtiznost.js pravidla obtížností (Lehká, Normální, Krvavý měsíc)
 js/volbaObtiznosti.js  prkno s obtížností pod deskou menu

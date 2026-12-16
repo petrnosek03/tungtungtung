@@ -8,6 +8,7 @@
 
 import { OBTIZNOSTI, platnaObtiznost } from './obtiznost.js';
 import { nastaveni, zmenNastaveni } from './nastaveni.js';
+import { preloz } from './jazyk.js';
 
 const tlacitko = document.getElementById('obtiznost-tlacitko');
 const seznam = document.getElementById('obtiznost-seznam');
@@ -30,23 +31,23 @@ function otevriSeznam() {
   seznam.querySelector('[aria-selected="true"]')?.focus();
 }
 
-/** Prkno a seznam podle uložené obtížnosti. */
-function ukaz() {
+/** Prkno a seznam podle uložené obtížnosti (a jazyka). */
+export function prekresliObtiznost() {
   const vybrana = platnaObtiznost(nastaveni.obtiznost);
-  nazev.textContent = OBTIZNOSTI[vybrana].nazev;
+  nazev.textContent = preloz(OBTIZNOSTI[vybrana].nazev);
   tlacitko.classList.toggle('krvavy', vybrana === 'krvava');
   tlacitko.classList.toggle('lehky', vybrana === 'lehka');
   for (const volba of volby) {
+    volba.querySelector('span').textContent = preloz(OBTIZNOSTI[volba.dataset.obtiznost].popis);
     volba.setAttribute('aria-selected', String(volba.dataset.obtiznost === vybrana));
   }
 }
 
 export function pripravVolbuObtiznosti() {
   for (const volba of volby) {
-    volba.querySelector('span').textContent = OBTIZNOSTI[volba.dataset.obtiznost].popis;
     volba.addEventListener('click', () => {
       zmenNastaveni('obtiznost', volba.dataset.obtiznost);
-      ukaz();
+      prekresliObtiznost();
       zavriSeznam();
       tlacitko.focus();
     });
@@ -56,7 +57,7 @@ export function pripravVolbuObtiznosti() {
   document.addEventListener('pointerdown', (udalost) => {
     if (seznamOtevreny() && !udalost.target.closest('#obtiznost')) zavriSeznam();
   });
-  ukaz();
+  prekresliObtiznost();
 }
 
 /** Prkno je vidět, jen když se dá obtížnost změnit (ne při připojování). */

@@ -187,9 +187,25 @@
               <button type="button" class="klavesa" data-volba="cappuccino">Cappuccino</button>
             </td>
           </tr>
+          <!-- Rozbalovací seznam jazyků (js/volbaJazyka.js). -->
+          <tr>
+            <th scope="row">Jazyk</th>
+            <td>
+              <div id="jazyk">
+                <button type="button" id="jazyk-tlacitko" class="klavesa" aria-haspopup="listbox" aria-expanded="false" aria-controls="jazyk-seznam">
+                  <span id="jazyk-nazev">Čeština</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+                <div id="jazyk-seznam" role="listbox" aria-label="Jazyk" hidden>
+                  <button type="button" class="klavesa" role="option" data-jazyk="cs" lang="cs">Čeština</button>
+                  <button type="button" class="klavesa" role="option" data-jazyk="en" lang="en">English</button>
+                </div>
+              </div>
+            </td>
+          </tr>
         </tbody>
       </table>
-      <p id="poznamka-preference" class="poznamka" hidden>Platí od dalšího souboje</p>
+      <p id="poznamka-preference" class="poznamka" hidden>Změna postavy platí od dalšího souboje</p>
     </section>
   </dialog>
 

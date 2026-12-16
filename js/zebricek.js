@@ -12,6 +12,8 @@
 // Bez internetu se hraje normálně, jen se běh nezapíše.
 // =============================================================
 
+import { preloz } from './jazyk.js';
+
 const ADRESA = 'https://hsgkmyayvuuimofnzucv.supabase.co/rest/v1/rpc/';
 // Veřejný klíč: smí ho vidět každý, dovoluje jen volat naše funkce.
 const KLIC = 'sb_publishable_Btc1aaycJjJjWa9K6TPBDA_mlGAwV99';
@@ -108,9 +110,9 @@ export class OnlineBeh {
 
 /** Co napsat na desku podle odpovědi serveru (místo, nebo null). */
 export function textMista(misto) {
-  if (misto === 1) return 'Nový rekord!';
-  if (misto !== null) return `${misto}. místo v žebříčku`;
-  return 'Do žebříčku se nezapsalo';
+  if (misto === 1) return preloz('Nový rekord!');
+  if (misto !== null) return preloz('{misto}. místo v žebříčku', { misto });
+  return preloz('Do žebříčku se nezapsalo');
 }
 
 /** Uložené jméno hráče (nebo prázdný text). Pamatuje si ho prohlížeč. */

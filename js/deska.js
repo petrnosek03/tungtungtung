@@ -6,6 +6,8 @@
 // stane, rozhoduje main.js.
 // =============================================================
 
+import { preloz } from './jazyk.js';
+
 const deska = document.getElementById('deska-hry');
 const nadpis = document.getElementById('deska-nadpis');
 const text = document.getElementById('deska-text');
@@ -59,7 +61,7 @@ export function ukazDesku(obsah) {
     const micek = document.createElement('img');
     micek.src = obsah.ikona ?? 'favicon.svg'; // ikona stránky je baseballový míček
     // Popisek pro čtečky obrazovky stačí u prvního míčku.
-    micek.alt = i === 0 ? ` (životy: ${zivoty})` : '';
+    micek.alt = i === 0 ? preloz(' (životy: {pocet})', { pocet: zivoty }) : '';
     znovu.append(micek);
   }
   deska.hidden = false;
@@ -67,9 +69,9 @@ export function ukazDesku(obsah) {
 
 /** Otázka "Opravdu do menu?" místo normálních tlačítek. */
 export function zeptejSeNaMenu() {
-  nadpis.textContent = 'Zpět do menu?';
-  text.textContent = 'Rozehraný běh skončí';
-  napoveda.textContent = 'Enter = ano      Esc = ne';
+  nadpis.textContent = preloz('Zpět do menu?');
+  text.textContent = preloz('Rozehraný běh skončí');
+  napoveda.textContent = preloz('Enter = ano      Esc = ne');
   pokracovat.hidden = true;
   nastaveni.hidden = true;
   ukazTlacitkaOtazky(true);
